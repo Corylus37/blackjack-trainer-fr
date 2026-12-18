@@ -155,8 +155,9 @@
   }
   function advance(){
     if(round.hands.every(x=>x.done)){playDealer();return;}
-    let i=active+1;while(i<round.hands.length&&round.hands[i].done)i++;
-    if(i>=round.hands.length){playDealer();return;}active=i;
+    const next=E.nextActiveIndex(round.hands,active);
+    if(next<0){playDealer();return;}
+    active=next;
   }
   function playDealer(){
     round.insuranceOffer=false;
