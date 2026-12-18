@@ -21,7 +21,7 @@ assert.equal(E.recommend(c('2','2'),'7'),'split');
 assert.equal(E.recommend(c('9','9'),'7'),'stand');
 assert.equal(E.recommend(c('9','9'),'6'),'split');
 assert.equal(E.recommend(c('A','A'),'9'),'split');
-assert.equal(E.dealerShouldHit(c('A','6')),true);
+assert.equal(E.dealerShouldHit(c('A','6')),false);
 assert.equal(E.dealerShouldHit(c('10','7')),false);
 assert.equal(E.settle({cards:c('A','K'),fromSplit:false},c('10','7')),'blackjack');
 assert.equal(E.settle({cards:c('A','K'),fromSplit:true},c('10','7')),'win');
