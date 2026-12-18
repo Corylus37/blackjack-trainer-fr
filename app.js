@@ -65,7 +65,7 @@
     shoe=E.createShoe();runningCount=0;cutReached=false;round=null;active=0;
     showResult('Sabot mélangé. Prêt pour une nouvelle manche.');render();
   }
-  function activeAdvice(hand){\n    if(!hand||!round?.dealer[0])return null;\n    if(!advancedStrategy)return {action:E.recommend(hand.cards,round.dealer[0].r),source:'basic'};\n    return E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut)) || {action:E.recommend(hand.cards,round.dealer[0].r),source:'basic'};\n  }\n  function render(){
+  function activeAdvice(hand){\n    if(!hand||!round?.dealer[0])return null;\n    const baseAction=E.recommend(hand.cards,round.dealer[0].r);\n    if(!advancedStrategy)return {action:baseAction,source:'basic',baseAction};\n    return E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut)) || {action:baseAction,source:'basic',baseAction};\n  }\n  function render(){
     const dc=$('dealer-cards'),pc=$('player-cards');dc.innerHTML='';pc.innerHTML='';
     if(round){
       round.dealer.forEach(c=>dc.innerHTML+=cardHTML(c));
