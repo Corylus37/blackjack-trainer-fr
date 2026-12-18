@@ -6,7 +6,8 @@ class FakeElement{
   constructor(id='',dataset={}){this.id=id;this.dataset=dataset;this.textContent='';this.innerHTML='';this.disabled=false;this.hidden=false;this.value='';this.style={};this.listeners={};this.classes=new Set();}
   addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
   click(){if(this.disabled)return;if(typeof this.onclick==='function')this.onclick();for(const fn of this.listeners.click||[])fn();}
-  focus(){}\n  setAttribute(name,value){this[name]=value;}
+  focus(){}
+  setAttribute(name,value){this[name]=value;}
   classList={add:(x)=>this.classes.add(x),remove:(x)=>this.classes.delete(x),toggle:(x,on)=>on?this.classes.add(x):this.classes.delete(x)};
 }
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
@@ -29,7 +30,11 @@ E.createShoe=()=>[
   {r:'2',s:'♠'},{r:'10',s:'♣'},{r:'5',s:'♦'},{r:'3',s:'♥'},
   {r:'2',s:'♠'},{r:'8',s:'♥'},{r:'6',s:'♦'},{r:'8',s:'♠'}
 ];
-vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);\nassert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : désactivé');\nelements.get('strategy-mode-toggle').click();\nassert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé');\nassert.equal(store.get('bjfr-advanced-strategy'),'true');
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
+assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : désactivé');
+elements.get('strategy-mode-toggle').click();
+assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé');
+assert.equal(store.get('bjfr-advanced-strategy'),'true');
 elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 16');
 elements.get('split').click();
