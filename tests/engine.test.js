@@ -26,6 +26,6 @@ assert.equal(E.dealerShouldHit(c('10','7')),false);
 assert.equal(E.settle({cards:c('A','K'),fromSplit:false},c('10','7')),'blackjack');
 assert.equal(E.settle({cards:c('A','K'),fromSplit:true},c('10','7')),'win');
 assert.equal(E.settle({cards:c('10','8'),fromSplit:false},c('10','8')),'push');
-assert.equal(E.settle({cards:c('10','9','3'),fromSplit:false},c('10','7')),'win');
+assert.equal(E.settle({cards:c('10','8','2'),fromSplit:false},c('10','7')),'win');
 const shoe=E.createShoe(()=>0.5); assert.equal(shoe.filter(x=>!x.cut).length,307); assert.equal(shoe.filter(x=>x.cut).length,1);
 console.log('Blackjack engine: all assertions passed.');
