@@ -10,7 +10,7 @@
   try { progress = {...progress, ...JSON.parse(localStorage.getItem(STORE)||'{}')}; } catch {}
   if(progress.dailyDate!==today){progress.dailyDate=today;progress.dailyHands=0;}
   const save = () => { try { localStorage.setItem(STORE,JSON.stringify(progress)); } catch {} };
-  let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
+  let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;\n  let advancedStrategy=false;\n  try { advancedStrategy=localStorage.getItem('bjfr-advanced-strategy')==='true'; } catch {}
   let savedSession=null;
   try { savedSession=JSON.parse(localStorage.getItem('bjfr-session-v1')||'null'); } catch {}
   let countCard=null, countWaiting=false, sequence=[], sequenceIndex=0, sequenceAnswer=0, sequenceActive=false;
@@ -65,7 +65,7 @@
     shoe=E.createShoe();runningCount=0;cutReached=false;round=null;active=0;
     showResult('Sabot mélangé. Prêt pour une nouvelle manche.');render();
   }
-  function render(){
+  function activeAdvice(hand){\n    if(!hand||!round?.dealer[0])return null;\n    if(!advancedStrategy)return {action:E.recommend(hand.cards,round.dealer[0].r),source:'basic'};\n    return E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut)) || {action:E.recommend(hand.cards,round.dealer[0].r),source:'basic'};\n  }\n  function render(){
     const dc=$('dealer-cards'),pc=$('player-cards');dc.innerHTML='';pc.innerHTML='';
     if(round){
       round.dealer.forEach(c=>dc.innerHTML+=cardHTML(c));
@@ -196,7 +196,7 @@
   function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;persist();}
   function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
-  $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('decline-insurance').onclick=declineInsurance;
+  $('strategy-mode-toggle').onclick=()=>{advancedStrategy=!advancedStrategy;try{localStorage.setItem('bjfr-advanced-strategy',String(advancedStrategy));}catch{}render();};\n  $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('decline-insurance').onclick=declineInsurance;
   $('reset-bankroll').onclick=()=>{if(round&&!round.done)return;bankroll=1000;bet=10;showResult('Solde virtuel réinitialisé à 1 000 unités.');render();};$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=splitPair;$('insure').onclick=insure;
   $('bet-down').onclick=()=>changeBet(-5);$('bet-up').onclick=()=>changeBet(5);
   function nextCount(){
