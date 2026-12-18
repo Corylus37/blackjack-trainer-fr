@@ -53,7 +53,7 @@
   function updateStats(){
     $('running-count').textContent=runningCount>0?'+'+runningCount:runningCount;
     const decks=Math.max(.25,cardsLeft()/52);
-    $('shoe-left').textContent='Sabot : '+cardsLeft()+' cartes';
+    $('shoe-left').textContent=(cutReached?'Réserve : ':'Avant coupe : ')+cardsLeft()+' cartes';
     $('decks-left').textContent=(cardsLeft()/52).toFixed(1).replace('.',',');
     const tc=runningCount/decks;
     $('true-count').textContent=(tc>0?'+':'')+tc.toFixed(1).replace('.',',');
