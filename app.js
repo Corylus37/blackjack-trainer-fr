@@ -15,7 +15,11 @@
   try { bankroll=Number(localStorage.getItem('bjfr-bankroll'))||1000; } catch {}
   const money=n=>Math.round(n).toLocaleString('fr-FR');
   const current=()=>round?.hands[active];
-  const cardsLeft=()=>shoe.filter(c=>!c.cut).length;
+  const cardsLeft=()=>{
+    if(cutReached)return shoe.filter(c=>!c.cut).length;
+    const marker=shoe.findIndex(c=>c.cut);
+    return marker>=0?shoe.length-marker-1:shoe.length;
+  };
   function draw(){
     let c=shoe.pop();
     while(c&&c.cut){cutReached=true;c=shoe.pop();}
