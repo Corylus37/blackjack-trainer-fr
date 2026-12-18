@@ -4,8 +4,8 @@
   const E = window.BJEngine;
   const SUITS = E.SUITS, RANKS = E.RANKS;
   const STORE = 'bjfr-progress-v1';
-  const today = new Date().toISOString().slice(0,10);
-  let progress = {xp:0, hands:0, wins:0, losses:0, pushes:0, streak:0, bestStreak:0, lastDay:'', dailyHands:0, dailyDate:today, countOK:0, countBad:0, strategyOK:0, strategyTotal:0, academyOK:0, academyTotal:0};
+  const now = new Date();\n  const today = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  let progress = {xp:0, hands:0, wins:0, losses:0, pushes:0, streak:0, bestStreak:0, lastDay:'', dailyHands:0, dailyDate:today, countOK:0, countBad:0, strategyOK:0, strategyTotal:0, academyOK:0, academyTotal:0, dailyRewardDate:''};
   try { progress = {...progress, ...JSON.parse(localStorage.getItem(STORE)||'{}')}; } catch {}
   if(progress.dailyDate!==today){progress.dailyDate=today;progress.dailyHands=0;}
   const save = () => { try { localStorage.setItem(STORE,JSON.stringify(progress)); } catch {} };
@@ -26,7 +26,7 @@
   function showResult(message,kind=''){ $('result').textContent=message; $('result').dataset.kind=kind; }
   function persist(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));}catch{}save();}
   function updateProgress(){
-    $('xp-value').textContent=progress.xp;
+    $('xp-value').textContent=progress.xp;\n    const level=1+Math.floor(progress.xp/100);\n    $('level-label').textContent='Niveau '+level+' · '+(level<3?'Apprenti':level<6?'Joueur attentif':level<10?'Stratège':'Maître du sabot');
     $('streak-value').textContent=progress.streak;
     $('hands-value').textContent=progress.hands;
     $('daily-progress').textContent=Math.min(progress.dailyHands,5)+' / 5 mains';
@@ -170,7 +170,7 @@
       else if(outcome==='push'){returned+=hand.bet;push++;}
       else lost++;
     }
-    bankroll+=returned;progress.hands++;progress.dailyHands++;progress.wins+=won;progress.losses+=lost;progress.pushes+=push;
+    bankroll+=returned;progress.hands++;progress.dailyHands++;progress.wins+=won;\n    if(progress.dailyHands>=5&&progress.dailyRewardDate!==today){progress.xp+=25;progress.dailyRewardDate=today;insuranceText+=' Défi quotidien accompli : +25 XP !';}progress.losses+=lost;progress.pushes+=push;
     if(won>lost){progress.streak++;progress.bestStreak=Math.max(progress.bestStreak,progress.streak);}else if(lost>won)progress.streak=0;
     progress.xp+=5;
     round.done=true;
