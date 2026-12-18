@@ -1,6 +1,6 @@
 # Blackjack Trainer
 
-Internationalisation initiale : français, anglais et espagnol, avec mémorisation locale de la langue choisie. L'interface et l'application restent utilisables en PWA sur mobile et ordinateur. Les règles détaillées actuellement documentées restent celles du modèle français ; les règles locales d'autres pays ne sont pas encore simulées.
+Internationalisation initiale : français, anglais et espagnol, avec mémorisation locale de la langue choisie. Les règles détaillées actuellement documentées restent celles du modèle français ; les règles locales d'autres pays ne sont pas encore simulées. Les traductions couvrent l'interface et les règles pédagogiques, mais une relecture humaine native reste nécessaire avant commercialisation.
 
 Application web progressive gratuite pour apprendre le blackjack français, s'entraîner à la stratégie de base et maîtriser le comptage Hi-Lo.
 
@@ -24,7 +24,9 @@ Application web progressive gratuite pour apprendre le blackjack français, s'en
 - Fonctionne dans un navigateur moderne sur téléphone, tablette et ordinateur.
 - Application installable (PWA) et utilisable hors ligne après le premier chargement.
 - Progression et solde conservés sur l'appareil via le stockage local du navigateur.
-- Aucun compte, aucun serveur applicatif, aucun paiement, aucune publicité et aucune donnée personnelle envoyée à un service distant.
+- Aucun compte utilisateur, aucun suivi publicitaire, aucun paiement et aucune synchronisation cloud.
+- La progression, le solde et les préférences sont stockés localement dans le navigateur. Effacer les données du site peut les supprimer.
+- Le site est hébergé par GitHub Pages ; la feuille de style charge aussi des polices Google Fonts. Ces fournisseurs peuvent recevoir les données techniques habituelles d'une requête web (par exemple adresse IP et agent utilisateur). Ne pas présenter l'application comme totalement sans transmission de données.
 - Les polices distantes sont facultatives ; le navigateur utilise des polices de secours hors ligne.
 
 ## Règles françaises modélisées
@@ -43,13 +45,19 @@ Texte officiel : https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI00004416
 
 ## À propos de la stratégie
 
-Le mode classique affiche la stratégie de base de référence pour six jeux. Le mode avancé, désactivé par défaut et mémorisé sur l'appareil, évalue par espérance mathématique les choix rester/tirer/doubler à partir de la composition exacte du sabot restant, sans approximation par le seul compte Hi-Lo. Pour les paires, il conserve la décision de séparation de la stratégie de base : l'espérance complète des branches de partage n'est pas encore modélisée. Les décisions avancées utilisent le sabot simulé et les règles S17 ; elles ne constituent ni une garantie de gain ni une certification de casino. Le compte Hi-Lo reste également disponible comme outil pédagogique.
+Le mode classique affiche un tableau pédagogique de référence six jeux / S17 / double après partage / sans abandon. Ce tableau doit être interprété avec prudence : les procédures de distribution (notamment hole card ou European no-hole-card), les règles de double et les variantes locales peuvent modifier les décisions. Une source publique spécialisée confirme notamment que 11 contre As et A-8 contre 6 changent selon S17/H17. Le mode avancé, désactivé par défaut et mémorisé sur l'appareil, évalue par espérance mathématique les choix rester/tirer/doubler à partir de la composition exacte du sabot restant, sans approximation par le seul compte Hi-Lo. Pour les paires, il conserve la décision de séparation de la stratégie de base : l'espérance complète des branches de partage n'est pas encore modélisée. Les décisions avancées utilisent le sabot simulé et les règles S17 ; elles ne constituent ni une garantie de gain ni une certification de casino. Le compte Hi-Lo reste également disponible comme outil pédagogique.
 
 ## Qualité et déploiement
 
 Chaque mise à jour passe par une vérification automatique de la syntaxe JavaScript, des règles et décisions du moteur, de l'intégrité HTML/PWA, puis le déploiement GitHub Pages.
 
 Les tests automatisés couvrent les totaux avec As, les mains souples, les valeurs Hi-Lo, les décisions de stratégie usuelles, les résultats et la composition du sabot. Ils ne remplacent pas une certification réglementaire ou un audit indépendant de casino.
+
+## Avertissement et périmètre commercial
+
+Blackjack Trainer est un outil d'apprentissage et de simulation avec crédits fictifs. Il ne permet pas de miser de l'argent réel, n'est affilié à aucun casino et ne garantit aucun résultat. Les règles et restrictions d'âge dépendent du pays et de l'établissement : chaque utilisateur doit vérifier les exigences applicables avant toute activité de jeu. Le contenu ne constitue ni un conseil financier, ni un conseil juridique, ni une incitation à jouer.
+
+Le projet ne revendique aucune certification réglementaire, validation par un casino ou audit mathématique indépendant. Avant une commercialisation, il reste nécessaire de faire relire les traductions, valider chaque profil de règles et stratégie par un spécialiste indépendant, vérifier les obligations légales locales et formaliser les conditions d'utilisation et la politique de confidentialité adaptées à l'entité éditrice.
 
 ## Licence
 
