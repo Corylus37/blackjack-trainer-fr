@@ -5,7 +5,7 @@
   const SUITS = E.SUITS, RANKS = E.RANKS;
   const STORE = 'bjfr-progress-v1';
   const today = new Date().toISOString().slice(0,10);
-  let progress = {xp:0, hands:0, wins:0, losses:0, pushes:0, streak:0, bestStreak:0, lastDay:'', dailyHands:0, dailyDate:today, countOK:0, countBad:0, strategyOK:0, strategyTotal:0};
+  let progress = {xp:0, hands:0, wins:0, losses:0, pushes:0, streak:0, bestStreak:0, lastDay:'', dailyHands:0, dailyDate:today, countOK:0, countBad:0, strategyOK:0, strategyTotal:0, academyOK:0, academyTotal:0};
   try { progress = {...progress, ...JSON.parse(localStorage.getItem(STORE)||'{}')}; } catch {}
   if(progress.dailyDate!==today){progress.dailyDate=today;progress.dailyHands=0;}
   const save = () => { try { localStorage.setItem(STORE,JSON.stringify(progress)); } catch {} };
@@ -35,7 +35,7 @@
     $('count-errors').textContent=progress.countBad;
     const attempts=progress.countOK+progress.countBad;
     $('count-accuracy').textContent=attempts?Math.round(progress.countOK/attempts*100)+'%':'—';
-    $('strategy-accuracy').textContent=progress.strategyTotal?Math.round(progress.strategyOK/progress.strategyTotal*100)+'%':'—';
+    $('strategy-table-accuracy').textContent=progress.strategyTotal?Math.round(progress.strategyOK/progress.strategyTotal*100)+'%':'—';\n    $('academy-accuracy').textContent=progress.academyTotal?Math.round(progress.academyOK/progress.academyTotal*100)+'%':'—';\n    $('academy-correct').textContent=progress.academyOK;$('academy-total').textContent=progress.academyTotal;
     $('wins-value').textContent=progress.wins;
     $('losses-value').textContent=progress.losses;
   }
@@ -63,14 +63,14 @@
       else {$('player-total').textContent='';$('hand-index').textContent='';}
     }else{$('dealer-total').textContent='';$('player-total').textContent='';$('hand-index').textContent='';}
     const h=current(),playing=!!(round&&!round.done&&h&&!h.done);
-    ['hit','stand','double','split','insure'].forEach(id=>$(id).disabled=true);
+    ['hit','stand','double','split','insure','decline-insurance'].forEach(id=>$(id).disabled=true);
     if(playing){
       $('hit').disabled=h.locked||E.total(h.cards)>=21;
       $('stand').disabled=h.locked;
       $('double').disabled=h.locked||h.cards.length!==2||bankroll<h.bet;
       $('split').disabled=h.locked||h.cards.length!==2||E.rankValue(h.cards[0].r)!==E.rankValue(h.cards[1].r)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
     }
-    $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);
+    $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);\n    $('decline-insurance').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken);
     $('deal').disabled=!!(round&&!round.done);
     $('bet-down').disabled=!!(round&&!round.done);$('bet-up').disabled=!!(round&&!round.done);
     const advice=playing&&round.dealer[0]?E.recommend(h.cards,round.dealer[0].r):null;
@@ -94,7 +94,7 @@
     else showResult(round.insuranceOffer?'Le croupier montre un As : assurance possible.':'À toi de jouer.');
     render();
   }
-  function insure(){
+  function declineInsurance(){\n    if(!round||round.done||!round.insuranceOffer)return;\n    round.insuranceOffer=false;showResult('Tu refuses l’assurance. La manche continue.');\n    if(round.hands.every(x=>x.done))playDealer();else render();\n  }\n  function insure(){
     if(!round||round.done||!round.insuranceOffer||round.insuranceTaken)return;
     const amount=round.hands[0].bet/2;if(bankroll<amount)return;
     bankroll-=amount;round.insurance=amount;round.insuranceTaken=true;round.insuranceOffer=false;
@@ -173,7 +173,7 @@
   function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;}
   function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
-  $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=splitPair;$('insure').onclick=insure;
+  $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('decline-insurance').onclick=declineInsurance;\n  $('reset-bankroll').onclick=()=>{if(round&&!round.done)return;bankroll=1000;bet=10;showResult('Solde virtuel réinitialisé à 1 000 unités.');render();};$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=splitPair;$('insure').onclick=insure;
   $('bet-down').onclick=()=>changeBet(-5);$('bet-up').onclick=()=>changeBet(5);
   function nextCount(){
     countCard={r:RANKS[Math.floor(Math.random()*13)],s:SUITS[Math.floor(Math.random()*4)]};
@@ -206,6 +206,34 @@
     $('sequence-feedback').style.color=ok?'#9dd3a9':'#e39a8f';if(ok)progress.xp+=10;
     sequenceActive=false;$('sequence-next').disabled=false;$('sequence-next').textContent='Nouvelle séquence';$('sequence-card').textContent='✓';$('sequence-answer').hidden=true;save();updateProgress();
   };
-  newShoe();$('bet-value').textContent=bet;updateProgress();
+  let academyScenario=null,academyAnswered=false,academyNumber=0;
+  function cardText(c){return c.r+c.s;}
+  function nextAcademy(){
+    const candidates=[];
+    const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+    const suits=SUITS;
+    for(let i=0;i<2;i++) candidates.push({r:ranks[Math.floor(Math.random()*ranks.length)],s:suits[Math.floor(Math.random()*4)]});
+    const dealer={r:ranks[Math.floor(Math.random()*ranks.length)],s:suits[Math.floor(Math.random()*4)]};
+    // Keep only scenarios with an unambiguous legal choice.
+    const action=E.recommend(candidates,dealer.r);
+    academyScenario={cards:candidates,dealer,action};academyAnswered=false;academyNumber++;
+    $('academy-number').textContent='DÉFI '+String(academyNumber).padStart(2,'0');
+    $('academy-player').textContent=candidates.map(cardText).join(' · ');
+    $('academy-dealer').textContent=cardText(dealer);
+    $('academy-feedback').textContent='';$('academy-question').textContent='Quelle est la meilleure décision ?';
+    document.querySelectorAll('.academy-options button').forEach(b=>{b.disabled=false;b.classList.remove('correct','incorrect');});
+    $('academy-next').textContent='Passer au défi suivant';
+  }
+  document.querySelectorAll('.academy-options button').forEach(button=>button.addEventListener('click',()=>{
+    if(!academyScenario||academyAnswered)return;
+    const choice=button.dataset.action,correct=choice===academyScenario.action;
+    academyAnswered=true;progress.academyTotal++;
+    if(correct){progress.academyOK++;progress.xp+=8;$('academy-feedback').textContent='Exact ! '+({hit:'Tirer',stand:'Rester',double:'Doubler',split:'Séparer'}[choice])+' est le bon choix.';$('academy-feedback').style.color='#9dd3a9';button.classList.add('correct');}
+    else{$('academy-feedback').textContent='Pas tout à fait. La meilleure décision était : '+({hit:'Tirer',stand:'Rester',double:'Doubler',split:'Séparer'}[academyScenario.action])+'.';$('academy-feedback').style.color='#e5a19a';button.classList.add('incorrect');}
+    document.querySelectorAll('.academy-options button').forEach(b=>{b.disabled=true;if(b.dataset.action===academyScenario.action)b.classList.add('correct');});
+    save();updateProgress();
+  }));
+  $('academy-next').onclick=nextAcademy;
+  nextAcademy();newShoe();$('bet-value').textContent=bet;updateProgress();
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
