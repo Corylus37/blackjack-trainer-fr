@@ -151,7 +151,8 @@
     if(aces){h.done=true;second.done=true;}
     round.hands.splice(active+1,0,second);
     showResult(aces?'As séparés : une seule carte par As.':'Paire séparée. Joue chaque main à son tour.');
-    advance();render();
+    if(aces)advance();
+    render();
   }
   function advance(){
     if(round.hands.every(x=>x.done)){playDealer();return;}
