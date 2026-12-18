@@ -138,7 +138,8 @@ const engine = (() => {
     if(cards.length===2&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-\n  return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
+
+  return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
