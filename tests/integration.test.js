@@ -49,5 +49,5 @@ elements.get('deal').click();
 assert.equal(elements.get('insure').disabled,false,'insurance is offered when dealer shows an ace');
 elements.get('insure').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21');
-assert.equal(elements.get('bankroll').textContent.replace(/\\s/g,''),'1010','insurance pays 2:1 and natural blackjack pushes');
+assert.equal(elements.get('bankroll').textContent.replace(/\s/g,''),'1010','insurance pays 2:1 and natural blackjack pushes');
 console.log('Game integration: split, double, turn order, insurance and natural push passed.');
