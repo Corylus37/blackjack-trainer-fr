@@ -24,10 +24,19 @@
     for(const [from,to] of Object.entries(dict)) if(from.length>12&&out.includes(from)) out=out.replaceAll(from,to);
     return out;
   };
+  const textSources=new WeakMap();
+  function renderText(node){
+    let state=textSources.get(node);
+    if(!state){state={source:node.nodeValue,rendered:node.nodeValue};textSources.set(node,state);}
+    else if(node.nodeValue!==state.rendered){state.source=node.nodeValue;}
+    const next=translate(state.source);
+    state.rendered=next;
+    if(node.nodeValue!==next)node.nodeValue=next;
+  }
   function translateTree(root){
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-    nodes.forEach(node=>{const next=translate(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;});
+    nodes.forEach(renderText);
     if(root.nodeType===1){
       for(const attr of ['placeholder','aria-label','title']) if(root.hasAttribute(attr)){const next=translate(root.getAttribute(attr));if(next!==root.getAttribute(attr))root.setAttribute(attr,next);}
     }
@@ -47,8 +56,8 @@
     if(selector)selector.addEventListener('change',()=>apply(selector.value));
     apply(language);
     const observer=new MutationObserver(records=>records.forEach(record=>{
-      if(record.type==='characterData'){const n=record.target,v=translate(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
-      else record.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE){const v=translate(node.nodeValue);if(v!==node.nodeValue)node.nodeValue=v;}else if(node.nodeType===Node.ELEMENT_NODE)translateTree(node);});
+      if(record.type==='characterData'){renderText(record.target);}
+      else record.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE)renderText(node);else if(node.nodeType===Node.ELEMENT_NODE)translateTree(node);});
     }));
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});
   });
