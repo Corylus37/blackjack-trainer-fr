@@ -199,7 +199,7 @@
   });
   function nextSequence(){
     if(!sequenceActive){
-      sequence=Array.from({length:10},()=>({r:RANKS[Math.floor(Math.random()*13)],s:SUITS[Math.floor(Math.random()*4)]}));
+      sequence=E.createShoe().filter(card=>!card.cut).slice(0,10);
       sequenceAnswer=sequence.reduce((n,c)=>n+E.hiLo(c.r),0);sequenceIndex=0;sequenceActive=true;
       $('sequence-answer').hidden=true;$('sequence-feedback').textContent='Observe les dix cartes et garde le compte en tête.';$('sequence-next').textContent='Carte suivante';
     }
