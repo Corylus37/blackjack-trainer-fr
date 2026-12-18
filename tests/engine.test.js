@@ -12,11 +12,13 @@ assert.equal(E.rankValue('A'),11); assert.equal(E.rankValue('K'),10); assert.equ
 assert.equal(E.recommend(c('10','6'),'10'),'hit');
 assert.equal(E.recommend(c('10','6'),'6'),'stand');
 assert.equal(E.recommend(c('A','7'),'6'),'double');
+assert.equal(E.recommend(c('A','8'),'6'),'stand','Soft 19 stands in S17');
+assert.equal(E.recommend(c('6','5'),'A'),'hit','Hard 11 hits against an ace in S17');
 assert.equal(E.recommend(c('A','7'),'9'),'hit');
 assert.equal(E.recommend(c('8','8'),'A'),'split');
 assert.equal(E.recommend(c('10','10'),'6'),'stand');
 assert.equal(E.recommend(c('5','5'),'6'),'double');
-assert.equal(E.recommend(c('A','8'),'6'),'double');
+
 assert.equal(E.recommend(c('A','8'),'9'),'stand');
 assert.equal(E.recommend(c('2','2'),'7'),'split');
 assert.equal(E.recommend(c('9','9'),'7'),'stand');
