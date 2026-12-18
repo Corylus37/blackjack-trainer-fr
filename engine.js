@@ -10,7 +10,7 @@
     while (sum > 21 && aces-- > 0) sum -= 10;
     return sum;
   }
-  const isSoft = cards => cards.some(c => c.r === 'A') && cards.reduce((n,c) => n + value(c.r),0) <= 21;
+  const isSoft = cards => cards.some(c => c.r === 'A') && cards.reduce((n,c) => n + (c.r === 'A' ? 1 : value(c.r)),0) + 10 <= 21;
   const isNatural = hand => !hand.fromSplit && hand.cards.length === 2 && total(hand.cards) === 21;
   const rankValue = rank => ['10','J','Q','K'].includes(rank) ? 10 : rank;
   function shuffle(cards, random=Math.random) {
