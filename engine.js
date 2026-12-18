@@ -12,7 +12,7 @@ const engine = (() => {
   }
   const isSoft = cards => cards.some(c => c.r === 'A') && cards.reduce((n,c) => n + (c.r === 'A' ? 1 : value(c.r)),0) + 10 <= 21;
   const isNatural = hand => !hand.fromSplit && hand.cards.length === 2 && total(hand.cards) === 21;
-  const rankValue = rank => ['10','J','Q','K'].includes(rank) ? 10 : rank;
+  const rankValue = rank => rank === 'A' ? 11 : ['10','J','Q','K'].includes(rank) ? 10 : Number(rank);
   function shuffle(cards, random=Math.random) {
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     return cards;
