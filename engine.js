@@ -77,7 +77,68 @@ const engine = (() => {
     if(pt<dt) return 'lose';
     return 'push';
   }
-  return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,dealerShouldHit,nextActiveIndex,settle};
+
+  // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
+  // Pair splitting intentionally retains the published basic-strategy recommendation.
+  function recommendComposition(cards, dealerRank, remainingCards) {
+    if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
+    const ranks=RANKS, counts=ranks.map(r=>remainingCards.reduce((n,c)=>n+(c.r===r?1:0),0));
+    if (counts.reduce((a,b)=>a+b,0)<2) return null;
+    const pair=cards.length===2 && rankValue(cards[0].r)===rankValue(cards[1].r);
+    if(pair) return {action:recommend(cards,dealerRank),source:'basic-pair'};
+    const idx=r=>ranks.indexOf(r);
+    const add=(cs,i)=>{const next=cs.slice();next[i]--;return next;};
+    const cardRaw=i=>i===0?1:rankValue(ranks[i]);
+    const cardAce=i=>i===0?1:0;
+    const total=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
+    const dealerMemo=new Map(), playerMemo=new Map();
+    function dealerEV(cs,raw,aces,n,playerTotal){
+      const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+playerTotal;
+      if(dealerMemo.has(key))return dealerMemo.get(key);
+      const t=total(raw,aces);
+      if(t>21){dealerMemo.set(key,1);return 1;}
+      if(t>=17){
+        const natural=n===2&&t===21;
+        const result=natural?-1:t>playerTotal?-1:t<playerTotal?1:0;
+        dealerMemo.set(key,result);return result;
+      }
+      let ev=0,left=cs.reduce((a,b)=>a+b,0);
+      if(!left)return -1;
+      for(let i=0;i<cs.length;i++)if(cs[i]){
+        const p=cs[i]/left;ev+=p*dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal);
+      }
+      dealerMemo.set(key,ev);return ev;
+    }
+    function standEV(cs,raw,aces){
+      const up=dealerRank==='A'?1:rankValue(dealerRank);
+      return dealerEV(cs,up,dealerRank==='A'?1:0,1,total(raw,aces));
+    }
+    function bestAfterDraw(cs,raw,aces){
+      const t=total(raw,aces);if(t>21)return -1;
+      const key=cs.join(',')+'|'+raw+'|'+aces;
+      if(playerMemo.has(key))return playerMemo.get(key);
+      let best=standEV(cs,raw,aces),left=cs.reduce((a,b)=>a+b,0),hit=0;
+      if(left)for(let i=0;i<cs.length;i++)if(cs[i]){
+        hit+=(cs[i]/left)*bestAfterDraw(add(cs,i),raw+cardRaw(i),aces+cardAce(i));
+      }
+      best=Math.max(best,hit);playerMemo.set(key,best);return best;
+    }
+    let raw=0,aces=0;
+    for(const c of cards){raw+=c.r==='A'?1:rankValue(c.r);if(c.r==='A')aces++;}
+    const stand=standEV(counts,raw,aces);
+    let hit=0,double=0,left=counts.reduce((a,b)=>a+b,0);
+    for(let i=0;i<counts.length;i++)if(counts[i]){
+      const p=counts[i]/left,cs=add(counts,i),r=raw+cardRaw(i),a=aces+cardAce(i),t=total(r,a);
+      hit+=p*(t>21?-1:bestAfterDraw(cs,r,a));
+      double+=p*(t>21?-2:2*standEV(cs,r,a));
+    }
+    const values={stand,hit,double};
+    let action='stand';
+    if(hit>values[action]+1e-10)action='hit';
+    if(cards.length===2&&double>values[action]+1e-10)action='double';
+    return {action,source:'composition',values};
+  }
+\n  return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
