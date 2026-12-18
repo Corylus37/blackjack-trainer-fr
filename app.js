@@ -55,6 +55,7 @@
     persist(); updateProgress();
   }
   function newShoe(){
+    if(round&&!round.done){showResult('Termine cette manche avant de mélanger un nouveau sabot.');return;}
     shoe=E.createShoe();runningCount=0;cutReached=false;round=null;active=0;
     showResult('Sabot mélangé. Prêt pour une nouvelle manche.');render();
   }
@@ -90,7 +91,7 @@
   function deal(){
     if(round&&!round.done)return;
     if(cutReached||cardsLeft()<52)newShoe();
-    bet=Math.min(bet,bankroll);if(bet<=0){showResult('Solde épuisé. Réinitialise ton solde dans les réglages à venir.');return;}
+    bet=Math.min(bet,bankroll);if(bet<=0){showResult('Solde épuisé. Utilise « Réinitialiser » sous ton solde pour continuer à t’entraîner.');return;}
     bankroll-=bet;
     round={dealer:[],hands:[{cards:[],bet,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false};
     const h=round.hands[0];
