@@ -1,24 +1,13 @@
 (() => {
-  const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id);\n  const E = window.BJEngine;
   const SUITS = ['♠','♥','♦','♣'], RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-  const hiLo = r => ['2','3','4','5','6'].includes(r) ? 1 : ['10','J','Q','K','A'].includes(r) ? -1 : 0;
-  const points = cards => {
-    let total = cards.reduce((n,c) => n + (c.r==='A'?11:['K','Q','J'].includes(c.r)?10:Number(c.r)),0);
-    let aces = cards.filter(c=>c.r==='A').length;
-    while(total>21 && aces){total-=10;aces--;}
-    return total;
-  };
-  const isNatural = hand => !hand.fromSplit && hand.cards.length===2 && points(hand.cards)===21;
-  const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
-  let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
+  const hiLo = E.hiLo;
+  const points = E.total;\n  const isNatural = E.isNatural;\n  const rankValue = E.rankValue;\n  const shuffle = E.shuffle;\n  let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
   let countStats={ok:0,bad:0,waiting:false};
   try { bankroll=Number(localStorage.getItem('bjfr-bankroll'))||1000; } catch {}
   function saveBankroll(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));}catch{}}
   function newShoe(){
-    shoe=[]; for(let d=0;d<6;d++) for(const s of SUITS) for(const r of RANKS) shoe.push({r,s});
-    shuffle(shoe); shoe.splice(0,5); runningCount=0; cutReached=false;
-    const cardsLeftAfterCut=52+Math.floor(Math.random()*27);
-    shoe.splice(cardsLeftAfterCut,0,{cut:true});
+    shoe=E.createShoe(); runningCount=0; cutReached=false;
     round=null; $('result').textContent='Nouveau sabot mélangé. Place ta mise.'; render();
   }
   function draw(){
@@ -34,7 +23,7 @@
   function updateStats(){
     $('running-count').textContent=runningCount>0?'+'+runningCount:runningCount;
     $('shoe-left').textContent='Sabot : '+shoe.filter(c=>!c.cut).length+' cartes';
-    $('decks-left').textContent=(shoe.filter(c=>!c.cut).length/52).toFixed(1).replace('.',',');
+    $('decks-left').textContent=(shoe.filter(c=>!c.cut).length/52).toFixed(1).replace('.',',');\n    const decks=Math.max(0.25,shoe.filter(c=>!c.cut).length/52);\n    const tc=runningCount/decks; $('true-count').textContent=(tc>0?'+':'')+tc.toFixed(1).replace('.',',');
     $('bankroll').textContent=bankroll.toLocaleString('fr-FR');
     saveBankroll();
   }
@@ -58,6 +47,10 @@
       $('split').disabled=h.locked||h.cards.length!==2||rankValue(h.cards[0].r)!==rankValue(h.cards[1].r)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
       $('insure').disabled=!(round.insuranceOffer&&!round.insuranceTaken&&round.dealer[0].r==='A');
     }
+    const advice=playing&&round.dealer[0] ? E.recommend(h.cards,round.dealer[0].r) : null;
+    const names={hit:'TIRER',stand:'RESTER',double:'DOUBLER',split:'SÉPARER'};
+    $('strategy-advice').textContent=advice ? 'Conseil : '+names[advice] : 'Distribue une main pour obtenir un conseil.';
+    $('strategy-detail').textContent=advice ? 'Conseil de stratégie de base. Le compte Hi-Lo peut influencer les décisions de mise, mais pas remplacer la stratégie de base.' : 'Six jeux · croupier reste sur 17 souple · double après partage · abandon non disponible.';
     $('deal').disabled=!!(round&&!round.done);
     $('bet-down').disabled=!!(round&&!round.done);$('bet-up').disabled=!!(round&&!round.done);
     updateStats();
@@ -159,6 +152,37 @@
     $('count-correct').textContent=countStats.ok;$('count-errors').textContent=countStats.bad;
     $('count-accuracy').textContent=Math.round(100*countStats.ok/(countStats.ok+countStats.bad))+'%';countStats.waiting=false;
   });
+  let sequence=[],sequenceIndex=0,sequenceCount=0,sequenceActive=false;
+  function showSequenceCard(){
+    const c=sequence[sequenceIndex];
+    $('sequence-card').textContent=c.r+c.s;
+    $('sequence-card').style.color=['♥','♦'].includes(c.s)?'#b43e39':'#202720';
+    sequenceIndex++;
+    if(sequenceIndex>=sequence.length){
+      $('sequence-next').textContent='Séquence affichée';
+      $('sequence-next').disabled=true;
+      $('sequence-answer').hidden=false;
+      $('sequence-input').value='';
+      $('sequence-input').focus();
+      $('sequence-feedback').textContent='À toi : quel est le compte Hi-Lo total ?';
+    } else $('sequence-next').textContent='Carte suivante ('+(sequenceIndex+1)+'/10)';
+  }
+  $('sequence-next').onclick=()=>{
+    if(!sequenceActive){
+      sequence=Array.from({length:10},()=>({r:RANKS[Math.floor(Math.random()*RANKS.length)],s:SUITS[Math.floor(Math.random()*4)]}));
+      sequenceCount=sequence.reduce((n,c)=>n+hiLo(c.r),0);sequenceIndex=0;sequenceActive=true;
+      $('sequence-answer').hidden=true;$('sequence-feedback').textContent='Mémorise le compte. Dix cartes au total.';$('sequence-next').disabled=false;
+    }
+    showSequenceCard();
+  };
+  $('sequence-check').onclick=()=>{
+    if(!sequenceActive)return;
+    const given=Number($('sequence-input').value);
+    if($('sequence-input').value.trim()==='')return;
+    if(given===sequenceCount){$('sequence-feedback').textContent='Exact ! Compte final : '+(sequenceCount>0?'+':'')+sequenceCount+'.';$('sequence-feedback').style.color='#9dd3a9';}
+    else{$('sequence-feedback').textContent='Le compte exact était '+(sequenceCount>0?'+':'')+sequenceCount+'.';$('sequence-feedback').style.color='#e39a8f';}
+    sequenceActive=false;$('sequence-next').disabled=false;$('sequence-next').textContent='Nouvelle séquence de 10 cartes';$('sequence-card').textContent='✓';
+  };
   newShoe();$('bet-value').textContent=bet;
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
