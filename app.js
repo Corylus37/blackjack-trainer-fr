@@ -11,6 +11,8 @@
   if(progress.dailyDate!==today){progress.dailyDate=today;progress.dailyHands=0;}
   const save = () => { try { localStorage.setItem(STORE,JSON.stringify(progress)); } catch {} };
   let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
+  let savedSession=null;
+  try { savedSession=JSON.parse(localStorage.getItem('bjfr-session-v1')||'null'); } catch {}
   let countCard=null, countWaiting=false, sequence=[], sequenceIndex=0, sequenceAnswer=0, sequenceActive=false;
   try { bankroll=Number(localStorage.getItem('bjfr-bankroll'))||1000; } catch {}
   const money=n=>Math.round(n).toLocaleString('fr-FR');
@@ -29,7 +31,7 @@
   }
   function cardHTML(c){return '<div class="playing-card '+(['♥','♦'].includes(c.s)?'red':'')+'"><span>'+c.r+'</span><span class="suit">'+c.s+'</span></div>';}
   function showResult(message,kind=''){ $('result').textContent=message; $('result').dataset.kind=kind; }
-  function persist(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));}catch{}save();}
+  function persist(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));localStorage.setItem('bjfr-session-v1',JSON.stringify({shoe,cutReached,runningCount,bet,round,active}));}catch{}save();}
   function updateProgress(){
     $('xp-value').textContent=progress.xp;
     const level=1+Math.floor(progress.xp/100);
@@ -189,7 +191,7 @@
     showResult('Croupier : '+dt+'. '+summary+'.'+insuranceText+(cutReached?' Nouveau sabot au prochain coup.':''),won?'win':lost?'loss':'push');
     persist();render();
   }
-  function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;}
+  function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;persist();}
   function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
   $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('decline-insurance').onclick=declineInsurance;
@@ -254,6 +256,9 @@
     save();updateProgress();
   }));
   $('academy-next').onclick=nextAcademy;
-  nextAcademy();newShoe();$('bet-value').textContent=bet;updateProgress();
+  nextAcademy();
+  if(savedSession&&Array.isArray(savedSession.shoe)&&savedSession.shoe.length){shoe=savedSession.shoe;cutReached=!!savedSession.cutReached;runningCount=Number(savedSession.runningCount)||0;bet=Number(savedSession.bet)||10;round=savedSession.round||null;active=Math.max(0,Number(savedSession.active)||0);render();}
+  else newShoe();
+  $('bet-value').textContent=bet;updateProgress();
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
