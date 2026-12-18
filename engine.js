@@ -46,7 +46,8 @@ const engine = (() => {
       if(p===2||p===3) return d(2,7)?'split':'hit';
     }
     if(soft) {
-      if(t>=19) return 'stand';
+      if(t===19) return up===6?'double':'stand';
+      if(t>=20) return 'stand';
       if(t===18) return d(3,6)?'double':(up===2||up===7||up===8)?'stand':'hit';
       if(t===17) return d(3,6)?'double':'hit';
       if(t===15||t===16) return d(4,6)?'double':'hit';
