@@ -1,137 +1,174 @@
 (() => {
-  const $ = id => document.getElementById(id);\n  const E = window.BJEngine;
-  const SUITS = ['♠','♥','♦','♣'], RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-  const hiLo = E.hiLo;
-  const points = E.total;\n  const isNatural = E.isNatural;\n  const rankValue = E.rankValue;\n  const shuffle = E.shuffle;\n  let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
-  let countStats={ok:0,bad:0,waiting:false};
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const E = window.BJEngine;
+  const SUITS = E.SUITS, RANKS = E.RANKS;
+  const STORE = 'bjfr-progress-v1';
+  const today = new Date().toISOString().slice(0,10);
+  let progress = {xp:0, hands:0, wins:0, losses:0, pushes:0, streak:0, bestStreak:0, lastDay:'', dailyHands:0, dailyDate:today, countOK:0, countBad:0, strategyOK:0, strategyTotal:0};
+  try { progress = {...progress, ...JSON.parse(localStorage.getItem(STORE)||'{}')}; } catch {}
+  if(progress.dailyDate!==today){progress.dailyDate=today;progress.dailyHands=0;}
+  const save = () => { try { localStorage.setItem(STORE,JSON.stringify(progress)); } catch {} };
+  let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
+  let countCard=null, countWaiting=false, sequence=[], sequenceIndex=0, sequenceAnswer=0, sequenceActive=false;
   try { bankroll=Number(localStorage.getItem('bjfr-bankroll'))||1000; } catch {}
-  function saveBankroll(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));}catch{}}
-  function newShoe(){
-    shoe=E.createShoe(); runningCount=0; cutReached=false;
-    round=null; $('result').textContent='Nouveau sabot mélangé. Place ta mise.'; render();
-  }
+  const money=n=>Math.round(n).toLocaleString('fr-FR');
+  const current=()=>round?.hands[active];
+  const cardsLeft=()=>shoe.filter(c=>!c.cut).length;
   function draw(){
     let c=shoe.pop();
     while(c&&c.cut){cutReached=true;c=shoe.pop();}
     if(!c)return null;
-    runningCount+=hiLo(c.r); return c;
+    runningCount+=E.hiLo(c.r);
+    return c;
   }
-  function totalCards(cards){return points(cards);}
-  function cardHTML(c){
-    return '<div class="playing-card '+(['♥','♦'].includes(c.s)?'red':'')+'"><span>'+c.r+'</span><span class="suit">'+c.s+'</span></div>';
+  function cardHTML(c){return '<div class="playing-card '+(['♥','♦'].includes(c.s)?'red':'')+'"><span>'+c.r+'</span><span class="suit">'+c.s+'</span></div>';}
+  function showResult(message,kind=''){ $('result').textContent=message; $('result').dataset.kind=kind; }
+  function persist(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));}catch{}save();}
+  function updateProgress(){
+    $('xp-value').textContent=progress.xp;
+    $('streak-value').textContent=progress.streak;
+    $('hands-value').textContent=progress.hands;
+    $('daily-progress').textContent=Math.min(progress.dailyHands,5)+' / 5 mains';
+    $('daily-bar').style.width=Math.min(100,progress.dailyHands/5*100)+'%';
+    $('count-correct').textContent=progress.countOK;
+    $('count-errors').textContent=progress.countBad;
+    const attempts=progress.countOK+progress.countBad;
+    $('count-accuracy').textContent=attempts?Math.round(progress.countOK/attempts*100)+'%':'—';
+    $('strategy-accuracy').textContent=progress.strategyTotal?Math.round(progress.strategyOK/progress.strategyTotal*100)+'%':'—';
+    $('wins-value').textContent=progress.wins;
+    $('losses-value').textContent=progress.losses;
   }
   function updateStats(){
     $('running-count').textContent=runningCount>0?'+'+runningCount:runningCount;
-    $('shoe-left').textContent='Sabot : '+shoe.filter(c=>!c.cut).length+' cartes';
-    $('decks-left').textContent=(shoe.filter(c=>!c.cut).length/52).toFixed(1).replace('.',',');\n    const decks=Math.max(0.25,shoe.filter(c=>!c.cut).length/52);\n    const tc=runningCount/decks; $('true-count').textContent=(tc>0?'+':'')+tc.toFixed(1).replace('.',',');
-    $('bankroll').textContent=bankroll.toLocaleString('fr-FR');
-    saveBankroll();
+    const decks=Math.max(.25,cardsLeft()/52);
+    $('shoe-left').textContent='Sabot : '+cardsLeft()+' cartes';
+    $('decks-left').textContent=(cardsLeft()/52).toFixed(1).replace('.',',');
+    const tc=runningCount/decks;
+    $('true-count').textContent=(tc>0?'+':'')+tc.toFixed(1).replace('.',',');
+    $('bankroll').textContent=money(bankroll);
+    persist(); updateProgress();
   }
-  function current(){return round?.hands[active];}
-  function rankValue(r){return ['10','J','Q','K'].includes(r)?10:r;}
+  function newShoe(){
+    shoe=E.createShoe();runningCount=0;cutReached=false;round=null;active=0;
+    showResult('Sabot mélangé. Prêt pour une nouvelle manche.');render();
+  }
   function render(){
-    const dc=$('dealer-cards'),pc=$('player-cards'); dc.innerHTML='';pc.innerHTML='';
+    const dc=$('dealer-cards'),pc=$('player-cards');dc.innerHTML='';pc.innerHTML='';
     if(round){
       round.dealer.forEach(c=>dc.innerHTML+=cardHTML(c));
-      $('dealer-total').textContent='Total : '+totalCards(round.dealer);
+      $('dealer-total').textContent=round.dealer.length?'Total : '+E.total(round.dealer):'';
       const h=current();
-      if(h){h.cards.forEach(c=>pc.innerHTML+=cardHTML(c));$('player-total').textContent='Total : '+totalCards(h.cards);$('hand-index').textContent=round.hands.length>1?'· '+(active+1)+'/'+round.hands.length:'';}
+      if(h){h.cards.forEach(c=>pc.innerHTML+=cardHTML(c));$('player-total').textContent='Total : '+E.total(h.cards);$('hand-index').textContent=round.hands.length>1?'· '+(active+1)+'/'+round.hands.length:'';}
       else {$('player-total').textContent='';$('hand-index').textContent='';}
-    } else {$('dealer-total').textContent='';$('player-total').textContent='';$('hand-index').textContent='';}
+    }else{$('dealer-total').textContent='';$('player-total').textContent='';$('hand-index').textContent='';}
+    const h=current(),playing=!!(round&&!round.done&&h&&!h.done);
     ['hit','stand','double','split','insure'].forEach(id=>$(id).disabled=true);
-    const h=current(), playing=!!(round&&!round.done&&h&&!h.done);
     if(playing){
-      $('hit').disabled=h.locked||totalCards(h.cards)>=21;
+      $('hit').disabled=h.locked||E.total(h.cards)>=21;
       $('stand').disabled=h.locked;
       $('double').disabled=h.locked||h.cards.length!==2||bankroll<h.bet;
-      $('split').disabled=h.locked||h.cards.length!==2||rankValue(h.cards[0].r)!==rankValue(h.cards[1].r)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
-      $('insure').disabled=!(round.insuranceOffer&&!round.insuranceTaken&&round.dealer[0].r==='A');
+      $('split').disabled=h.locked||h.cards.length!==2||E.rankValue(h.cards[0].r)!==E.rankValue(h.cards[1].r)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
     }
-    const advice=playing&&round.dealer[0] ? E.recommend(h.cards,round.dealer[0].r) : null;
-    const names={hit:'TIRER',stand:'RESTER',double:'DOUBLER',split:'SÉPARER'};
-    $('strategy-advice').textContent=advice ? 'Conseil : '+names[advice] : 'Distribue une main pour obtenir un conseil.';
-    $('strategy-detail').textContent=advice ? 'Conseil de stratégie de base. Le compte Hi-Lo peut influencer les décisions de mise, mais pas remplacer la stratégie de base.' : 'Six jeux · croupier reste sur 17 souple · double après partage · abandon non disponible.';
+    $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);
     $('deal').disabled=!!(round&&!round.done);
     $('bet-down').disabled=!!(round&&!round.done);$('bet-up').disabled=!!(round&&!round.done);
+    const advice=playing&&round.dealer[0]?E.recommend(h.cards,round.dealer[0].r):null;
+    const available=advice==='double'&&$('double').disabled?'hit':advice==='split'&&$('split').disabled?'hit':advice;
+    const names={hit:'TIRER',stand:'RESTER',double:'DOUBLER',split:'SÉPARER'};
+    $('strategy-advice').textContent=available?'Conseil : '+names[available]:'Distribue une main pour recevoir un conseil.';
+    $('strategy-detail').textContent=available?'Stratégie de base six jeux, croupier reste sur 17 souple. Le conseil ne tient pas compte des variations du compte de cartes.':'Six jeux · S17 · double après partage · pas d’abandon.';
+    $('bet-value').textContent=bet;
     updateStats();
   }
   function deal(){
     if(round&&!round.done)return;
-    if(cutReached||shoe.filter(c=>!c.cut).length<52)newShoe();
-    bet=Math.min(bet,bankroll); if(bet<=0)return;
+    if(cutReached||cardsLeft()<52)newShoe();
+    bet=Math.min(bet,bankroll);if(bet<=0){showResult('Solde épuisé. Réinitialise ton solde dans les réglages à venir.');return;}
     bankroll-=bet;
     round={dealer:[],hands:[{cards:[],bet,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false};
     const h=round.hands[0];
-    // French dealing: one card to each hand, one to the dealer, then a second card to each hand.
-    h.cards.push(draw()); round.dealer.push(draw()); h.cards.push(draw());
-    active=0; round.insuranceOffer=round.dealer[0].r==='A';
-    if(isNatural(h)){h.done=true;$('result').textContent='Blackjack naturel : paiement en attente du résultat de la banque.';playDealer();}
-    else {$('result').textContent=round.insuranceOffer?'Le croupier montre un As : assurance possible.':'À toi de jouer.';render();}
-  }
-  function insure(){
-    const h=current();
-    if(!round||round.done||!round.insuranceOffer||round.insuranceTaken||bankroll<h.bet/2)return;
-    round.insuranceTaken=true;round.insurance=h.bet/2;bankroll-=round.insurance;round.insuranceOffer=false;
-    $('result').textContent='Assurance prise : elle gagne si la première carte tirée par le croupier vaut 10.';render();
-  }
-  function hit(){
-    const h=current();if(!h||h.done||h.locked)return;round.insuranceOffer=false;
-    const c=draw();if(!c){h.done=true;advance();return;}
-    h.cards.push(c);const t=totalCards(h.cards);
-    if(t>=21){h.done=true;$('result').textContent=t>21?'Dépassement : main perdante.':'21 atteint.';advance();}
-    else $('result').textContent='Carte tirée. Total '+t+'.';
+    h.cards.push(draw());round.dealer.push(draw());h.cards.push(draw());
+    active=0;round.insuranceOffer=round.dealer[0].r==='A';
+    if(E.isNatural(h)){h.done=true;if(round.insuranceOffer){showResult('Blackjack naturel ! Le croupier montre un As : assurance disponible.');}else playDealer();}
+    else showResult(round.insuranceOffer?'Le croupier montre un As : assurance possible.':'À toi de jouer.');
     render();
   }
-  function stand(){const h=current();if(!h)return;round.insuranceOffer=false;h.done=true;$('result').textContent='Tu restes.';advance();render();}
+  function insure(){
+    if(!round||round.done||!round.insuranceOffer||round.insuranceTaken)return;
+    const amount=round.hands[0].bet/2;if(bankroll<amount)return;
+    bankroll-=amount;round.insurance=amount;round.insuranceTaken=true;round.insuranceOffer=false;
+    showResult('Assurance prise. Elle gagne si la carte suivante du croupier vaut 10 points.');
+    if(round.hands.every(x=>x.done))playDealer();else render();
+  }
+  function recordDecision(action,h){
+    const suggested=E.recommend(h.cards,round.dealer[0].r);
+    const usable=suggested==='double'&&bankroll<h.bet?'hit':suggested==='split'&&bankroll<h.bet?'hit':suggested;
+    if(usable){progress.strategyTotal++;if(action===usable)progress.strategyOK++;save();}
+  }
+  function hit(){
+    const h=current();if(!h||h.done||h.locked)return;
+    recordDecision('hit',h);round.insuranceOffer=false;
+    const c=draw();if(c)h.cards.push(c);
+    const t=E.total(h.cards);
+    if(t>=21){h.done=true;showResult(t>21?'Tu dépasses 21. La main est perdante.':'21 ! Très belle main.');advance();}
+    else showResult('Tu tires. Total : '+t+'.');
+    render();
+  }
+  function stand(){
+    const h=current();if(!h||h.done)return;recordDecision('stand',h);round.insuranceOffer=false;h.done=true;
+    showResult('Tu restes à '+E.total(h.cards)+'.');advance();render();
+  }
   function doubleDown(){
     const h=current();if(!h||h.done||h.cards.length!==2||bankroll<h.bet)return;
-    round.insuranceOffer=false;bankroll-=h.bet;h.bet*=2;const c=draw();if(c)h.cards.push(c);h.done=true;
-    $('result').textContent='Mise doublée : une seule carte supplémentaire.';advance();render();
+    recordDecision('double',h);round.insuranceOffer=false;bankroll-=h.bet;h.bet*=2;
+    const c=draw();if(c)h.cards.push(c);h.done=true;showResult('Mise doublée : une seule carte supplémentaire.');advance();render();
   }
   function splitPair(){
-    const h=current();if(!h||h.cards.length!==2||rankValue(h.cards[0].r)!==rankValue(h.cards[1].r)||bankroll<h.bet)return;
-    round.insuranceOffer=false;
+    const h=current();if(!h||h.done||h.cards.length!==2||E.rankValue(h.cards[0].r)!==E.rankValue(h.cards[1].r)||bankroll<h.bet)return;
     const aces=h.cards[0].r==='A';if(aces&&round.hands.some(x=>x.fromAces))return;
-    bankroll-=h.bet;
-    const secondCard=h.cards.pop();
-    h.fromSplit=true;h.fromAces=aces;
-    const firstDraw=draw();if(firstDraw)h.cards.push(firstDraw);
+    recordDecision('split',h);round.insuranceOffer=false;bankroll-=h.bet;
+    const secondCard=h.cards.pop();h.fromSplit=true;h.fromAces=aces;
+    const a=draw();if(a)h.cards.push(a);
     const second={cards:[secondCard],bet:h.bet,done:false,locked:aces,fromSplit:true,fromAces:aces};
-    const secondDraw=draw();if(secondDraw)second.cards.push(secondDraw);
+    const b=draw();if(b)second.cards.push(b);
     if(aces){h.done=true;second.done=true;}
     round.hands.splice(active+1,0,second);
-    $('result').textContent=aces?'As séparés : une seule carte distribuée à chaque As.':'Paire séparée : joue chaque main séparément.';
+    showResult(aces?'As séparés : une seule carte par As.':'Paire séparée. Joue chaque main à son tour.');
     advance();render();
   }
   function advance(){
-    if(round.hands.every(h=>h.done)){playDealer();return;}
+    if(round.hands.every(x=>x.done)){playDealer();return;}
     let i=active+1;while(i<round.hands.length&&round.hands[i].done)i++;
     if(i>=round.hands.length){playDealer();return;}active=i;
   }
   function playDealer(){
     round.insuranceOffer=false;
-    // The dealer's second card is drawn only after every player hand is complete.
-    const firstDealerDraw=draw();
-    if(firstDealerDraw)round.dealer.push(firstDealerDraw);
-    const dealerNatural=round.dealer.length===2&&totalCards(round.dealer)===21;
-    if(round.insurance){
-      if(dealerNatural){bankroll+=round.insurance*3;$('result').textContent='Blackjack du croupier : assurance gagnante, paiement 2:1.';}
-      else $('result').textContent='Pas de blackjack du croupier : assurance perdue.';
+    const second=draw();if(second)round.dealer.push(second);
+    const dealerNatural=round.dealer.length===2&&E.total(round.dealer)===21;
+    let insuranceText='';
+    if(round.insurance){if(dealerNatural){bankroll+=round.insurance*3;insuranceText=' Assurance gagnante : paiement 2 contre 1.';}else insuranceText=' Assurance perdue.';}
+    while(!dealerNatural&&E.dealerShouldHit(round.dealer)){const c=draw();if(!c)break;round.dealer.push(c);}
+    const dt=E.total(round.dealer);let returned=0,won=0,lost=0,push=0;
+    for(const hand of round.hands){
+      const pt=E.total(hand.cards);let outcome;
+      if(pt>21)outcome='lose';
+      else if(dealerNatural)outcome=E.isNatural(hand)?'push':'lose';
+      else if(E.isNatural(hand))outcome='blackjack';
+      else if(dt>21||pt>dt)outcome='win';
+      else if(pt===dt)outcome='push';else outcome='lose';
+      if(outcome==='blackjack'){returned+=hand.bet*2.5;won++;progress.xp+=15;}
+      else if(outcome==='win'){returned+=hand.bet*2;won++;progress.xp+=10;}
+      else if(outcome==='push'){returned+=hand.bet;push++;}
+      else lost++;
     }
-    while(!dealerNatural&&totalCards(round.dealer)<17){
-      const c=draw();if(!c)break;round.dealer.push(c);
-    }
-    const dealerTotal=totalCards(round.dealer);let returned=0;
-    for(const h of round.hands){
-      const playerTotal=totalCards(h.cards);
-      if(playerTotal>21)continue;
-      if(isNatural(h)){returned+=h.bet*(dealerNatural?1:2.5);continue;}
-      if(dealerTotal>21||playerTotal>dealerTotal)returned+=h.bet*2;
-      else if(playerTotal===dealerTotal)returned+=h.bet;
-    }
-    bankroll+=returned;round.done=true;
-    $('result').textContent='Croupier : '+dealerTotal+'. Résultat des mains réglé.'+(cutReached?' Sabot terminé : nouveau sabot au prochain coup.':'');
-    render();
+    bankroll+=returned;progress.hands++;progress.dailyHands++;progress.wins+=won;progress.losses+=lost;progress.pushes+=push;
+    if(won>lost){progress.streak++;progress.bestStreak=Math.max(progress.bestStreak,progress.streak);}else if(lost>won)progress.streak=0;
+    progress.xp+=5;
+    round.done=true;
+    const summary=won?('+'+won+' main(s) gagnée(s)'):lost?lost+' main(s) perdue(s)':'égalité';
+    showResult('Croupier : '+dt+'. '+summary+'.'+insuranceText+(cutReached?' Nouveau sabot au prochain coup.':''),won?'win':lost?'loss':'push');
+    persist();render();
   }
   function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;}
   function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
@@ -139,50 +176,36 @@
   $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=splitPair;$('insure').onclick=insure;
   $('bet-down').onclick=()=>changeBet(-5);$('bet-up').onclick=()=>changeBet(5);
   function nextCount(){
-    const r=RANKS[Math.floor(Math.random()*RANKS.length)],s=SUITS[Math.floor(Math.random()*4)];
-    $('count-card').textContent=r+s;$('count-card').style.color=['♥','♦'].includes(s)?'#b43e39':'#202720';
-    $('count-prompt').textContent='Quelle est la valeur Hi-Lo de cette carte ?';$('count-feedback').textContent='';$('next-count').textContent='Carte suivante';countStats.waiting=true;
+    countCard={r:RANKS[Math.floor(Math.random()*13)],s:SUITS[Math.floor(Math.random()*4)]};
+    $('count-card').textContent=countCard.r+countCard.s;$('count-card').style.color=['♥','♦'].includes(countCard.s)?'#b43e39':'#202720';
+    $('count-prompt').textContent='Quelle est la valeur Hi-Lo de cette carte ?';$('count-feedback').textContent='';$('next-count').textContent='Carte suivante';countWaiting=true;
   }
   $('next-count').onclick=nextCount;
   document.querySelectorAll('.count-options button').forEach(b=>b.onclick=()=>{
-    if(!countStats.waiting)return;
-    const rank=$('count-card').textContent.slice(0,-1),answer=hiLo(rank),given=Number(b.dataset.value);
-    if(given===answer){countStats.ok++;$('count-feedback').textContent='Exact !';$('count-feedback').style.color='#9dd3a9';}
-    else{countStats.bad++;$('count-feedback').textContent='La bonne réponse était '+(answer>0?'+':'')+answer;$('count-feedback').style.color='#e39a8f';}
-    $('count-correct').textContent=countStats.ok;$('count-errors').textContent=countStats.bad;
-    $('count-accuracy').textContent=Math.round(100*countStats.ok/(countStats.ok+countStats.bad))+'%';countStats.waiting=false;
+    if(!countWaiting)return;
+    const answer=E.hiLo(countCard.r),given=Number(b.dataset.value);
+    if(given===answer){progress.countOK++;$('count-feedback').textContent='Exact ! Bien vu.';$('count-feedback').style.color='#9dd3a9';}
+    else{progress.countBad++;$('count-feedback').textContent='La bonne réponse était '+(answer>0?'+':'')+answer+'.';$('count-feedback').style.color='#e39a8f';}
+    countWaiting=false;progress.xp+=given===answer?3:0;save();updateProgress();
   });
-  let sequence=[],sequenceIndex=0,sequenceCount=0,sequenceActive=false;
-  function showSequenceCard(){
-    const c=sequence[sequenceIndex];
-    $('sequence-card').textContent=c.r+c.s;
-    $('sequence-card').style.color=['♥','♦'].includes(c.s)?'#b43e39':'#202720';
-    sequenceIndex++;
-    if(sequenceIndex>=sequence.length){
-      $('sequence-next').textContent='Séquence affichée';
-      $('sequence-next').disabled=true;
-      $('sequence-answer').hidden=false;
-      $('sequence-input').value='';
-      $('sequence-input').focus();
-      $('sequence-feedback').textContent='À toi : quel est le compte Hi-Lo total ?';
-    } else $('sequence-next').textContent='Carte suivante ('+(sequenceIndex+1)+'/10)';
-  }
-  $('sequence-next').onclick=()=>{
+  function nextSequence(){
     if(!sequenceActive){
-      sequence=Array.from({length:10},()=>({r:RANKS[Math.floor(Math.random()*RANKS.length)],s:SUITS[Math.floor(Math.random()*4)]}));
-      sequenceCount=sequence.reduce((n,c)=>n+hiLo(c.r),0);sequenceIndex=0;sequenceActive=true;
-      $('sequence-answer').hidden=true;$('sequence-feedback').textContent='Mémorise le compte. Dix cartes au total.';$('sequence-next').disabled=false;
+      sequence=Array.from({length:10},()=>({r:RANKS[Math.floor(Math.random()*13)],s:SUITS[Math.floor(Math.random()*4)]}));
+      sequenceAnswer=sequence.reduce((n,c)=>n+E.hiLo(c.r),0);sequenceIndex=0;sequenceActive=true;
+      $('sequence-answer').hidden=true;$('sequence-feedback').textContent='Observe les dix cartes et garde le compte en tête.';$('sequence-next').textContent='Carte suivante';
     }
-    showSequenceCard();
-  };
+    const c=sequence[sequenceIndex++];$('sequence-card').textContent=c.r+c.s;$('sequence-card').style.color=['♥','♦'].includes(c.s)?'#b43e39':'#202720';
+    if(sequenceIndex===sequence.length){$('sequence-next').disabled=true;$('sequence-answer').hidden=false;$('sequence-input').value='';$('sequence-feedback').textContent='Dix cartes vues. Quel est ton compte courant ?';}
+    else $('sequence-next').textContent='Carte suivante ('+(sequenceIndex+1)+'/10)';
+  }
+  $('sequence-next').onclick=nextSequence;
   $('sequence-check').onclick=()=>{
-    if(!sequenceActive)return;
-    const given=Number($('sequence-input').value);
-    if($('sequence-input').value.trim()==='')return;
-    if(given===sequenceCount){$('sequence-feedback').textContent='Exact ! Compte final : '+(sequenceCount>0?'+':'')+sequenceCount+'.';$('sequence-feedback').style.color='#9dd3a9';}
-    else{$('sequence-feedback').textContent='Le compte exact était '+(sequenceCount>0?'+':'')+sequenceCount+'.';$('sequence-feedback').style.color='#e39a8f';}
-    sequenceActive=false;$('sequence-next').disabled=false;$('sequence-next').textContent='Nouvelle séquence de 10 cartes';$('sequence-card').textContent='✓';
+    if(!sequenceActive||$('sequence-input').value.trim()==='')return;
+    const ok=Number($('sequence-input').value)===sequenceAnswer;
+    $('sequence-feedback').textContent=ok?'Bravo ! Compte exact : '+(sequenceAnswer>0?'+':'')+sequenceAnswer+'.':'Le compte exact était '+(sequenceAnswer>0?'+':'')+sequenceAnswer+'.';
+    $('sequence-feedback').style.color=ok?'#9dd3a9':'#e39a8f';if(ok)progress.xp+=10;
+    sequenceActive=false;$('sequence-next').disabled=false;$('sequence-next').textContent='Nouvelle séquence';$('sequence-card').textContent='✓';$('sequence-answer').hidden=true;save();updateProgress();
   };
-  newShoe();$('bet-value').textContent=bet;
+  newShoe();$('bet-value').textContent=bet;updateProgress();
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
