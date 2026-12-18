@@ -1,4 +1,6 @@
-# Blackjack Trainer FR
+# Blackjack Trainer
+
+Internationalisation initiale : français, anglais et espagnol, avec mémorisation locale de la langue choisie. L'interface et l'application restent utilisables en PWA sur mobile et ordinateur. Les règles détaillées actuellement documentées restent celles du modèle français ; les règles locales d'autres pays ne sont pas encore simulées.
 
 Application web progressive gratuite pour apprendre le blackjack français, s'entraîner à la stratégie de base et maîtriser le comptage Hi-Lo.
 
