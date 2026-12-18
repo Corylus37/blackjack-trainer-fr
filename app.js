@@ -231,7 +231,6 @@
     sequenceActive=false;$('sequence-next').disabled=false;$('sequence-next').textContent='Nouvelle séquence';$('sequence-card').textContent='✓';$('sequence-answer').hidden=true;save();updateProgress();
   };
   let academyScenario=null,academyAnswered=false,academyNumber=0;
-  function cardText(c){return c.r+c.s;}
   function nextAcademy(){
     const candidates=[];
     const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -242,8 +241,8 @@
     const action=E.recommend(candidates,dealer.r);
     academyScenario={cards:candidates,dealer,action};academyAnswered=false;academyNumber++;
     $('academy-number').textContent='DÉFI '+String(academyNumber).padStart(2,'0');
-    $('academy-player').textContent=candidates.map(cardText).join(' · ');
-    $('academy-dealer').textContent=cardText(dealer);
+    $('academy-player').innerHTML=candidates.map(cardHTML).join('');
+    $('academy-dealer').innerHTML=cardHTML(dealer);
     $('academy-feedback').textContent='';$('academy-question').textContent='Quelle est la meilleure décision ?';
     document.querySelectorAll('.academy-options button').forEach(b=>{b.disabled=false;b.classList.remove('correct','incorrect');});
     $('academy-next').textContent='Passer au défi suivant';
