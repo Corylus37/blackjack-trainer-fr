@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const html=fs.readFileSync('index.html','utf8');
+const app=fs.readFileSync('app.js','utf8');
+const sw=fs.readFileSync('sw.js','utf8');
+const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(ids.length,new Set(ids).size,'HTML ids must be unique');
+const missing=[...app.matchAll(/\$\('([^']+)'\)/g)].map(m=>m[1]).filter(id=>!ids.includes(id));
+assert.deepEqual([...new Set(missing)],[],'Every app.js element reference must exist in index.html');
+assert.ok(html.indexOf('engine.js')<html.indexOf('app.js'),'Engine must load before app');
+assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
+assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
+for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
+console.log('Site integrity: all checks passed.');
