@@ -33,7 +33,7 @@ vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
 elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 16');
 elements.get('split').click();
-assert.equal(elements.get('hand-index').textContent,'');
+assert.equal(elements.get('hand-index').textContent,'· 1/2');
 assert.equal(elements.get('player-total').textContent,'Total : 10','first split hand remains active');
 elements.get('double').click();
 assert.equal(elements.get('hand-index').textContent,'· 2/2');
