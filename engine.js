@@ -82,13 +82,17 @@ const engine = (() => {
   // Pair splitting intentionally retains the published basic-strategy recommendation.
   function recommendComposition(cards, dealerRank, remainingCards) {
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
-    const ranks=RANKS, counts=ranks.map(r=>remainingCards.reduce((n,c)=>n+(c.r===r?1:0),0));
+    // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
+    const counts=Array(10).fill(0);
+    for(const c of remainingCards){
+      const group=c.r==='A'?0:Math.min(9,rankValue(c.r)-1);
+      counts[group]++;
+    }
     if (counts.reduce((a,b)=>a+b,0)<2) return null;
     const pair=cards.length===2 && rankValue(cards[0].r)===rankValue(cards[1].r);
     if(pair) return {action:recommend(cards,dealerRank),source:'basic-pair'};
-    const idx=r=>ranks.indexOf(r);
     const add=(cs,i)=>{const next=cs.slice();next[i]--;return next;};
-    const cardRaw=i=>i===0?1:rankValue(ranks[i]);
+    const cardRaw=i=>i===0?1:i===9?10:i+1;
     const cardAce=i=>i===0?1:0;
     const total=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
     const dealerMemo=new Map(), playerMemo=new Map();
@@ -105,7 +109,7 @@ const engine = (() => {
       let ev=0,left=cs.reduce((a,b)=>a+b,0);
       if(!left)return -1;
       for(let i=0;i<cs.length;i++)if(cs[i]){
-        const p=cs[i]/left;ev+=p*dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal);
+        ev+=(cs[i]/left)*dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal);
       }
       dealerMemo.set(key,ev);return ev;
     }
@@ -138,7 +142,6 @@ const engine = (() => {
     if(cards.length===2&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-
   return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
