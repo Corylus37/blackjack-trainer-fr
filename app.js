@@ -22,8 +22,9 @@
     round=null; $('result').textContent='Nouveau sabot mélangé. Place ta mise.'; render();
   }
   function draw(){
-    const c=shoe.pop();
-    if(!c || c.cut){cutReached=true;return null;}
+    let c=shoe.pop();
+    while(c&&c.cut){cutReached=true;c=shoe.pop();}
+    if(!c)return null;
     runningCount+=hiLo(c.r); return c;
   }
   function totalCards(cards){return points(cards);}
@@ -81,21 +82,22 @@
     $('result').textContent='Assurance prise : elle gagne si la première carte tirée par le croupier vaut 10.';render();
   }
   function hit(){
-    const h=current();if(!h||h.done||h.locked)return;
+    const h=current();if(!h||h.done||h.locked)return;round.insuranceOffer=false;
     const c=draw();if(!c){h.done=true;advance();return;}
     h.cards.push(c);const t=totalCards(h.cards);
     if(t>=21){h.done=true;$('result').textContent=t>21?'Dépassement : main perdante.':'21 atteint.';advance();}
     else $('result').textContent='Carte tirée. Total '+t+'.';
     render();
   }
-  function stand(){const h=current();if(!h)return;h.done=true;$('result').textContent='Tu restes.';advance();render();}
+  function stand(){const h=current();if(!h)return;round.insuranceOffer=false;h.done=true;$('result').textContent='Tu restes.';advance();render();}
   function doubleDown(){
     const h=current();if(!h||h.done||h.cards.length!==2||bankroll<h.bet)return;
-    bankroll-=h.bet;h.bet*=2;const c=draw();if(c)h.cards.push(c);h.done=true;
+    round.insuranceOffer=false;bankroll-=h.bet;h.bet*=2;const c=draw();if(c)h.cards.push(c);h.done=true;
     $('result').textContent='Mise doublée : une seule carte supplémentaire.';advance();render();
   }
   function splitPair(){
     const h=current();if(!h||h.cards.length!==2||rankValue(h.cards[0].r)!==rankValue(h.cards[1].r)||bankroll<h.bet)return;
+    round.insuranceOffer=false;
     const aces=h.cards[0].r==='A';if(aces&&round.hands.some(x=>x.fromAces))return;
     bankroll-=h.bet;
     const secondCard=h.cards.pop();
