@@ -35,7 +35,9 @@
     $('count-errors').textContent=progress.countBad;
     const attempts=progress.countOK+progress.countBad;
     $('count-accuracy').textContent=attempts?Math.round(progress.countOK/attempts*100)+'%':'—';
-    $('strategy-table-accuracy').textContent=progress.strategyTotal?Math.round(progress.strategyOK/progress.strategyTotal*100)+'%':'—';\n    $('academy-accuracy').textContent=progress.academyTotal?Math.round(progress.academyOK/progress.academyTotal*100)+'%':'—';\n    $('academy-correct').textContent=progress.academyOK;$('academy-total').textContent=progress.academyTotal;
+    $('strategy-table-accuracy').textContent=progress.strategyTotal?Math.round(progress.strategyOK/progress.strategyTotal*100)+'%':'—';
+    $('academy-accuracy').textContent=progress.academyTotal?Math.round(progress.academyOK/progress.academyTotal*100)+'%':'—';
+    $('academy-correct').textContent=progress.academyOK;$('academy-total').textContent=progress.academyTotal;
     $('wins-value').textContent=progress.wins;
     $('losses-value').textContent=progress.losses;
   }
@@ -70,7 +72,8 @@
       $('double').disabled=h.locked||h.cards.length!==2||bankroll<h.bet;
       $('split').disabled=h.locked||h.cards.length!==2||E.rankValue(h.cards[0].r)!==E.rankValue(h.cards[1].r)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
     }
-    $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);\n    $('decline-insurance').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken);
+    $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);
+    $('decline-insurance').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken);
     $('deal').disabled=!!(round&&!round.done);
     $('bet-down').disabled=!!(round&&!round.done);$('bet-up').disabled=!!(round&&!round.done);
     const advice=playing&&round.dealer[0]?E.recommend(h.cards,round.dealer[0].r):null;
@@ -94,7 +97,12 @@
     else showResult(round.insuranceOffer?'Le croupier montre un As : assurance possible.':'À toi de jouer.');
     render();
   }
-  function declineInsurance(){\n    if(!round||round.done||!round.insuranceOffer)return;\n    round.insuranceOffer=false;showResult('Tu refuses l’assurance. La manche continue.');\n    if(round.hands.every(x=>x.done))playDealer();else render();\n  }\n  function insure(){
+  function declineInsurance(){
+    if(!round||round.done||!round.insuranceOffer)return;
+    round.insuranceOffer=false;showResult('Tu refuses l’assurance. La manche continue.');
+    if(round.hands.every(x=>x.done))playDealer();else render();
+  }
+  function insure(){
     if(!round||round.done||!round.insuranceOffer||round.insuranceTaken)return;
     const amount=round.hands[0].bet/2;if(bankroll<amount)return;
     bankroll-=amount;round.insurance=amount;round.insuranceTaken=true;round.insuranceOffer=false;
@@ -173,7 +181,8 @@
   function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;}
   function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
-  $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('decline-insurance').onclick=declineInsurance;\n  $('reset-bankroll').onclick=()=>{if(round&&!round.done)return;bankroll=1000;bet=10;showResult('Solde virtuel réinitialisé à 1 000 unités.');render();};$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=splitPair;$('insure').onclick=insure;
+  $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('decline-insurance').onclick=declineInsurance;
+  $('reset-bankroll').onclick=()=>{if(round&&!round.done)return;bankroll=1000;bet=10;showResult('Solde virtuel réinitialisé à 1 000 unités.');render();};$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=splitPair;$('insure').onclick=insure;
   $('bet-down').onclick=()=>changeBet(-5);$('bet-up').onclick=()=>changeBet(5);
   function nextCount(){
     countCard={r:RANKS[Math.floor(Math.random()*13)],s:SUITS[Math.floor(Math.random()*4)]};
