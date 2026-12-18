@@ -26,7 +26,7 @@ const engine = (() => {
     cards.splice(cutAt,0,{cut:true});
     return cards;
   }
-  // Basic strategy: six decks, dealer stands on soft 17, double after split, no surrender.
+  // Reference chart: six decks, S17, DAS, no surrender. The table is a teaching baseline, not an ENHC-specific certified chart.
   function recommend(cards, dealerRank) {
     if(!cards?.length || !dealerRank) return null;
     const up = dealerRank==='A'?11:rankValue(dealerRank);
@@ -46,7 +46,7 @@ const engine = (() => {
       if(p===2||p===3) return d(2,7)?'split':'hit';
     }
     if(soft) {
-      if(t===19) return up===6?'double':'stand';
+      if(t===19) return 'stand';
       if(t>=20) return 'stand';
       if(t===18) return d(3,6)?'double':(up===2||up===7||up===8)?'stand':'hit';
       if(t===17) return d(3,6)?'double':'hit';
@@ -57,7 +57,7 @@ const engine = (() => {
     if(t>=17) return 'stand';
     if(t>=13) return d(2,6)?'stand':'hit';
     if(t===12) return d(4,6)?'stand':'hit';
-    if(t===11) return 'double';
+    if(t===11) return up===11?'hit':'double';
     if(t===10) return d(2,9)?'double':'hit';
     if(t===9) return d(3,6)?'double':'hit';
     return 'hit';
