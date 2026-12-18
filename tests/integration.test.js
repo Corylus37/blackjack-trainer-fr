@@ -1,0 +1,45 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync('index.html','utf8');
+class FakeElement{
+  constructor(id='',dataset={}){this.id=id;this.dataset=dataset;this.textContent='';this.innerHTML='';this.disabled=false;this.hidden=false;this.value='';this.style={};this.listeners={};this.classes=new Set();}
+  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
+  click(){if(this.disabled)return;if(typeof this.onclick==='function')this.onclick();for(const fn of this.listeners.click||[])fn();}
+  focus(){}
+  classList={add:(x)=>this.classes.add(x),remove:(x)=>this.classes.delete(x),toggle:(x,on)=>on?this.classes.add(x):this.classes.delete(x)};
+}
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+const elements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const tabs=['table','count','academy','learn'].map(name=>new FakeElement('',{'tab':name}));
+const panels=['table','count','academy','learn'].map(name=>new FakeElement(name));
+const countButtons=[-1,0,1].map(value=>new FakeElement('',{value:String(value)}));
+const academyButtons=['hit','stand','double','split'].map(action=>new FakeElement('',{action}));
+const document={
+  getElementById:id=>elements.get(id)||new FakeElement(id),
+  querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[]
+};
+const store=new Map();
+const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
+const window={addEventListener(){}};
+const context={document,window,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date};
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),context);
+const E=window.BJEngine;
+E.createShoe=()=>[
+  {r:'2',s:'♠'},{r:'10',s:'♣'},{r:'5',s:'♦'},{r:'3',s:'♥'},
+  {r:'2',s:'♠'},{r:'8',s:'♥'},{r:'6',s:'♦'},{r:'8',s:'♠'}
+];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
+elements.get('deal').click();
+assert.equal(elements.get('player-total').textContent,'Total : 16');
+elements.get('split').click();
+assert.equal(elements.get('hand-index').textContent,'');
+assert.equal(elements.get('player-total').textContent,'Total : 10','first split hand remains active');
+elements.get('double').click();
+assert.equal(elements.get('hand-index').textContent,'· 2/2');
+assert.equal(elements.get('player-total').textContent,'Total : 11','second split hand is played after the first');
+elements.get('stand').click();
+assert.equal(elements.get('dealer-total').textContent,'Total : 18');
+assert.equal(elements.get('deal').disabled,false,'round settles and next deal is enabled');
+assert.equal(elements.get('bankroll').textContent,'970');
+console.log('Game integration: split, double, turn order and settlement passed.');
