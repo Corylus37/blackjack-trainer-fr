@@ -14,7 +14,7 @@
   let savedSession=null;
   try { savedSession=JSON.parse(localStorage.getItem('bjfr-session-v1')||'null'); } catch {}
   let countCard=null, countWaiting=false, sequence=[], sequenceIndex=0, sequenceAnswer=0, sequenceActive=false;
-  try { bankroll=Number(localStorage.getItem('bjfr-bankroll'))||1000; } catch {}
+  try { const saved=localStorage.getItem('bjfr-bankroll'); if(saved!==null&&Number.isFinite(Number(saved))&&Number(saved)>=0)bankroll=Number(saved); } catch {}
   const money=n=>Math.round(n).toLocaleString('fr-FR');
   const current=()=>round?.hands[active];
   const cardsLeft=()=>{
@@ -85,6 +85,8 @@
     $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);
     $('decline-insurance').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken);
     $('deal').disabled=!!(round&&!round.done);
+    $('new-shoe').disabled=!!(round&&!round.done);
+    $('reset-bankroll').disabled=!!(round&&!round.done);
     $('bet-down').disabled=!!(round&&!round.done);$('bet-up').disabled=!!(round&&!round.done);
     const advice=playing&&round.dealer[0]?E.recommend(h.cards,round.dealer[0].r):null;
     const available=advice==='double'&&$('double').disabled?'hit':advice==='split'&&$('split').disabled?'hit':advice;
