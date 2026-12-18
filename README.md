@@ -12,7 +12,7 @@ Application web progressive gratuite pour apprendre le blackjack français, s'en
 - Mises et solde entièrement fictifs, réinitialisables à tout moment.
 - Blackjack naturel payé 3:2 ; assurance payée 2:1 si le croupier obtient un blackjack.
 - Comptage Hi-Lo des cartes effectivement révélées et estimation du compte réel.
-- Conseiller de stratégie de base pour six jeux, croupier restant sur 17 souple, double après partage, sans abandon.
+- Conseiller classique de stratégie de base et mode avancé activable à la demande. Le mode avancé calcule les espérances exactes de tirer, rester ou doubler à partir des cartes restantes du sabot (paires : stratégie de base).
 - Académie interactive de décisions avec correction immédiate et progression en XP.
 - Exercices de reconnaissance Hi-Lo et séquences de cartes sans remplacement.
 - Défi quotidien, série de victoires, statistiques et progression conservés localement.
@@ -41,7 +41,7 @@ Texte officiel : https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI00004416
 
 ## À propos de la stratégie
 
-Le conseiller affiche une stratégie de base de référence pour six jeux et les règles indiquées dans l'application. Il ne prétend pas calculer une stratégie optimale composition-dépendante à partir de chaque carte restante. Le compte Hi-Lo est un outil pédagogique distinct, et non une promesse de gain.
+Le mode classique affiche la stratégie de base de référence pour six jeux. Le mode avancé, désactivé par défaut et mémorisé sur l'appareil, évalue par espérance mathématique les choix rester/tirer/doubler à partir de la composition exacte du sabot restant, sans approximation par le seul compte Hi-Lo. Pour les paires, il conserve la décision de séparation de la stratégie de base : l'espérance complète des branches de partage n'est pas encore modélisée. Les décisions avancées utilisent le sabot simulé et les règles S17 ; elles ne constituent ni une garantie de gain ni une certification de casino. Le compte Hi-Lo reste également disponible comme outil pédagogique.
 
 ## Qualité et déploiement
 
