@@ -96,11 +96,15 @@
     $('new-shoe').disabled=!!(round&&!round.done);
     $('reset-bankroll').disabled=!!(round&&!round.done);
     $('bet-down').disabled=!!(round&&!round.done);$('bet-up').disabled=!!(round&&!round.done);
-    const advice=playing&&round.dealer[0]?E.recommend(h.cards,round.dealer[0].r):null;
-    const available=advice==='double'&&$('double').disabled?'hit':advice==='split'&&$('split').disabled?'hit':advice;
+    const advice=playing?activeAdvice(h):null;
+    const suggested=advice?.action;
+    const available=suggested==='double'&&$('double').disabled?'hit':suggested==='split'&&$('split').disabled?'hit':suggested;
     const names={hit:'TIRER',stand:'RESTER',double:'DOUBLER',split:'SÉPARER'};
     $('strategy-advice').textContent=available?'Conseil : '+names[available]:'Distribue une main pour recevoir un conseil.';
-    $('strategy-detail').textContent=available?'Stratégie de base six jeux, croupier reste sur 17 souple. Le conseil ne tient pas compte des variations du compte de cartes.':'Six jeux · S17 · double après partage · pas d’abandon.';
+    const actionNames={hit:'tirer',stand:'rester',double:'doubler',split:'séparer'};
+    $('strategy-detail').textContent=available?(advancedStrategy?(advice.source==='composition'?(advice.action!==advice.baseAction?'Conseil modifié : la composition du sabot favorise « '+actionNames[available]+' » plutôt que « '+actionNames[advice.baseAction]+' » en stratégie classique.':'Calcul exact selon les cartes restantes : « '+actionNames[available]+' ».'):'Paire : décision issue de la stratégie de base. Les autres mains sont évaluées selon la composition restante.'):'Stratégie de base six jeux, croupier reste sur 17 souple, double après partage.'):'Six jeux · S17 · double après partage · pas d’abandon.';
+    $('strategy-mode-toggle').textContent='Mode avancé : '+(advancedStrategy?'activé':'désactivé');
+    $('strategy-mode-toggle').setAttribute('aria-pressed',String(advancedStrategy));
     $('bet-value').textContent=bet;
     updateStats();
   }
@@ -130,7 +134,7 @@
     if(round.hands.every(x=>x.done))playDealer();else render();
   }
   function recordDecision(action,h){
-    const suggested=E.recommend(h.cards,round.dealer[0].r);
+    const suggested=activeAdvice(h)?.action;
     const usable=suggested==='double'&&bankroll<h.bet?'hit':suggested==='split'&&bankroll<h.bet?'hit':suggested;
     if(usable){progress.strategyTotal++;if(action===usable)progress.strategyOK++;save();}
   }
