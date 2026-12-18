@@ -38,6 +38,7 @@
     saveBankroll();
   }
   function current(){return round?.hands[active];}
+  function rankValue(r){return ['10','J','Q','K'].includes(r)?10:r;}
   function render(){
     const dc=$('dealer-cards'),pc=$('player-cards'); dc.innerHTML='';pc.innerHTML='';
     if(round){
@@ -53,7 +54,7 @@
       $('hit').disabled=h.locked||totalCards(h.cards)>=21;
       $('stand').disabled=h.locked;
       $('double').disabled=h.locked||h.cards.length!==2||bankroll<h.bet;
-      $('split').disabled=h.locked||h.cards.length!==2||h.cards[0].r!==h.cards[1].r||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
+      $('split').disabled=h.locked||h.cards.length!==2||rankValue(h.cards[0].r)!==rankValue(h.cards[1].r)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
       $('insure').disabled=!(round.insuranceOffer&&!round.insuranceTaken&&round.dealer[0].r==='A');
     }
     $('deal').disabled=!!(round&&!round.done);
@@ -67,31 +68,17 @@
     bankroll-=bet;
     round={dealer:[],hands:[{cards:[],bet,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false};
     const h=round.hands[0];
-    h.cards.push(draw());round.dealer.push(draw());h.cards.push(draw());round.dealer.push(draw());
-    active=0;
-    round.insuranceOffer=round.dealer[0].r==='A';
-    const pBJ=isNatural(h),dBJ=round.dealer.length===2&&totalCards(round.dealer)===21;
-    if(dBJ){
-      if(round.insuranceOffer)$('result').textContent='Blackjack du croupier. L’assurance était disponible avant le règlement.';
-      settleDealerNatural(pBJ);
-    } else if(pBJ){
-      bankroll+=bet*2.5;round.done=true;$('result').textContent='BLACKJACK naturel ! Paiement 3:2.';render();
-    } else {
-      $('result').textContent=round.insuranceOffer?'Le croupier montre un As : assurance possible avant de jouer.':'À toi de jouer.';
-      render();
-    }
-  }
-  function settleDealerNatural(playerNatural){
-    round.done=true;round.insuranceOffer=false;
-    if(playerNatural){bankroll+=bet;$('result').textContent='Double blackjack : égalité.';}
-    else $('result').textContent='Blackjack du croupier : ta mise est perdue.';
-    render();
+    // French dealing: one card to each hand, one to the dealer, then a second card to each hand.
+    h.cards.push(draw()); round.dealer.push(draw()); h.cards.push(draw());
+    active=0; round.insuranceOffer=round.dealer[0].r==='A';
+    if(isNatural(h)){h.done=true;$('result').textContent='Blackjack naturel : paiement en attente du résultat de la banque.';playDealer();}
+    else {$('result').textContent=round.insuranceOffer?'Le croupier montre un As : assurance possible.':'À toi de jouer.';render();}
   }
   function insure(){
     const h=current();
-    if(!round?.insuranceOffer||round.insuranceTaken||bankroll<h.bet/2)return;
+    if(!round||round.done||!round.insuranceOffer||round.insuranceTaken||bankroll<h.bet/2)return;
     round.insuranceTaken=true;round.insurance=h.bet/2;bankroll-=round.insurance;round.insuranceOffer=false;
-    $('result').textContent='Assurance prise. Elle paie 2 contre 1 si le croupier a blackjack.';render();
+    $('result').textContent='Assurance prise : elle gagne si la première carte tirée par le croupier vaut 10.';render();
   }
   function hit(){
     const h=current();if(!h||h.done||h.locked)return;
@@ -108,7 +95,7 @@
     $('result').textContent='Mise doublée : une seule carte supplémentaire.';advance();render();
   }
   function splitPair(){
-    const h=current();if(!h||h.cards.length!==2||h.cards[0].r!==h.cards[1].r||bankroll<h.bet)return;
+    const h=current();if(!h||h.cards.length!==2||rankValue(h.cards[0].r)!==rankValue(h.cards[1].r)||bankroll<h.bet)return;
     const aces=h.cards[0].r==='A';if(aces&&round.hands.some(x=>x.fromAces))return;
     bankroll-=h.bet;
     const secondCard=h.cards.pop();
@@ -128,18 +115,22 @@
   }
   function playDealer(){
     round.insuranceOffer=false;
+    // The dealer's second card is drawn only after every player hand is complete.
+    const firstDealerDraw=draw();
+    if(firstDealerDraw)round.dealer.push(firstDealerDraw);
+    const dealerNatural=round.dealer.length===2&&totalCards(round.dealer)===21;
     if(round.insurance){
-      if(totalCards(round.dealer)===21){bankroll+=round.insurance*3;$('result').textContent='Blackjack du croupier : assurance gagnante, paiement 2:1.';}
+      if(dealerNatural){bankroll+=round.insurance*3;$('result').textContent='Blackjack du croupier : assurance gagnante, paiement 2:1.';}
       else $('result').textContent='Pas de blackjack du croupier : assurance perdue.';
     }
-    while(totalCards(round.dealer)<17){
+    while(!dealerNatural&&totalCards(round.dealer)<17){
       const c=draw();if(!c)break;round.dealer.push(c);
     }
     const dealerTotal=totalCards(round.dealer);let returned=0;
     for(const h of round.hands){
       const playerTotal=totalCards(h.cards);
       if(playerTotal>21)continue;
-      if(isNatural(h)){returned+=h.bet*2.5;continue;}
+      if(isNatural(h)){returned+=h.bet*(dealerNatural?1:2.5);continue;}
       if(dealerTotal>21||playerTotal>dealerTotal)returned+=h.bet*2;
       else if(playerTotal===dealerTotal)returned+=h.bet;
     }
