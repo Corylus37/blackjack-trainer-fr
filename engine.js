@@ -63,6 +63,10 @@ const engine = (() => {
     return 'hit';
   }
   function dealerShouldHit(cards) { return total(cards)<17; }
+  function nextActiveIndex(hands, active) {
+    for(let step=1;step<=hands.length;step++){const index=(active+step)%hands.length;if(!hands[index].done)return index;}
+    return -1;
+  }
   function settle(hand,dealer) {
     const pt=total(hand.cards), dt=total(dealer);
     const pn=isNatural(hand), dn=dealer.length===2&&dt===21;
@@ -73,7 +77,7 @@ const engine = (() => {
     if(pt<dt) return 'lose';
     return 'push';
   }
-  return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,dealerShouldHit,settle};
+  return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,dealerShouldHit,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
