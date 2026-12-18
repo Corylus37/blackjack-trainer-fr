@@ -17,8 +17,8 @@
   function newShoe(){
     shoe=[]; for(let d=0;d<6;d++) for(const s of SUITS) for(const r of RANKS) shoe.push({r,s});
     shuffle(shoe); shoe.splice(0,5); runningCount=0; cutReached=false;
-    const remainingAtCut=52+Math.floor(Math.random()*27);
-    shoe.splice(shoe.length-remainingAtCut,0,{cut:true});
+    const cardsLeftAfterCut=52+Math.floor(Math.random()*27);
+    shoe.splice(cardsLeftAfterCut,0,{cut:true});
     round=null; $('result').textContent='Nouveau sabot mélangé. Place ta mise.'; render();
   }
   function draw(){
