@@ -11,8 +11,15 @@ assert.deepEqual([...new Set(missing)],[],'Every app.js element reference must e
 assert.ok(html.indexOf('engine.js')<html.indexOf('app.js'),'Engine must load before app');
 assert.ok(html.includes('strategy-mode-toggle'),'Advanced strategy toggle must exist');
 assert.ok(app.includes('bjfr-advanced-strategy'),'Advanced strategy preference must persist locally');
-assert.ok(sw.includes('blackjack-trainer-fr-v10'),'Service worker cache must be versioned for the update');
+assert.ok(sw.includes('blackjack-trainer-global-v11'),'Service worker cache must be versioned for the update');
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
 console.log('Site integrity: all checks passed.');
+
+const i18n=fs.readFileSync('i18n.js','utf8');
+assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
+assert.ok(html.includes('id="language-select"'),'Language selector must be available');
+assert.ok(html.includes('./i18n.js'),'Language layer must load before the app');
+assert.ok(i18n.includes('en:')&&i18n.includes('es:'),'English and Spanish dictionaries must exist');
+assert.ok(i18n.includes('localStorage.setItem(key,language)'),'Language choice must persist locally');
