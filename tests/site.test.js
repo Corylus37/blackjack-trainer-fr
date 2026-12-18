@@ -23,3 +23,9 @@ assert.ok(html.includes('id="language-select"'),'Language selector must be avail
 assert.ok(html.includes('./i18n.js'),'Language layer must load before the app');
 assert.ok(i18n.includes('en:')&&i18n.includes('es:'),'English and Spanish dictionaries must exist');
 assert.ok(i18n.includes('localStorage.setItem(key,language)'),'Language choice must persist locally');
+
+assert.ok(html.includes('Aucune certification de casino n’est revendiquée.'),'Responsible-use and non-certification notice must be visible');
+assert.ok(i18n.includes('Educational tool with play credits only.'),'Responsible-use notice must be translated into English');
+assert.ok(i18n.includes('Herramienta educativa con créditos ficticios.'),'Responsible-use notice must be translated into Spanish');
+assert.ok(i18n.includes('attributeSources'),'Language switching must preserve original attribute text');
+assert.ok(app.includes('la règle ENHC et les règles locales peuvent modifier certains choix'),'Strategy profile limitations must be disclosed');
