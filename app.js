@@ -8,6 +8,9 @@
   const today = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   let progress = {xp:0, hands:0, wins:0, losses:0, pushes:0, streak:0, bestStreak:0, lastDay:'', dailyHands:0, dailyDate:today, countOK:0, countBad:0, strategyOK:0, strategyTotal:0, academyOK:0, academyTotal:0, dailyRewardDate:''};
   try { progress = {...progress, ...JSON.parse(localStorage.getItem(STORE)||'{}')}; } catch {}
+  const progressCounters=['xp','hands','wins','losses','pushes','streak','bestStreak','dailyHands','countOK','countBad','strategyOK','strategyTotal','academyOK','academyTotal'];
+  for(const key of progressCounters)if(!Number.isSafeInteger(progress[key])||progress[key]<0)progress[key]=0;
+  for(const key of ['lastDay','dailyDate','dailyRewardDate'])if(typeof progress[key]!=='string')progress[key]='';
   if(progress.dailyDate!==today){progress.dailyDate=today;progress.dailyHands=0;}
   const save = () => { try { localStorage.setItem(STORE,JSON.stringify(progress)); } catch {} };
   let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
