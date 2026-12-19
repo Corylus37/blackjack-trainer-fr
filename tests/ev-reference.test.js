@@ -278,6 +278,43 @@ function physicalSplitReference(pair,dealerUp,shoe,doubleMode='any-two',das=true
   }
   return ev;
 }
+function physicalLiveTableActionReference(hands,index,shoe,dealerUp,doubleMode='any-two',das=true,maxHands=2){
+  const copy=source=>source.map(h=>({...h,cards:[...h.cards]}));
+  const values={};
+  const stood=copy(hands);stood[index].done=true;
+  values.stand=physicalSplitContinuation(stood,index+1,shoe,dealerUp,doubleMode,das,maxHands);
+  if(shoe.length){
+    let hit=0,doubled=0;
+    for(let i=0;i<shoe.length;i++){
+      const remaining=removeAt(shoe,i),cards=[...hands[index].cards,shoe[i]],done=physicalHandTotal(cards)>=21;
+      const next=copy(hands);next[index]={...hands[index],cards,done};
+      hit+=physicalSplitContinuation(next,done?index+1:index,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
+      if(das&&physicalHandCanDouble(hands[index],doubleMode)){
+        const doubledHands=copy(hands);doubledHands[index]={...hands[index],cards,bet:hands[index].bet*2,done:true};
+        doubled+=physicalSplitContinuation(doubledHands,index+1,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
+      }
+    }
+    values.hit=hit;
+    values.double=das&&physicalHandCanDouble(hands[index],doubleMode)?doubled:null;
+  }else{values.hit=null;values.double=null;}
+  const pair=hands[index].cards.length===2&&hands[index].cards[0].r!=='A'&&rawValue(hands[index].cards[0].r)===rawValue(hands[index].cards[1].r);
+  if(pair&&hands.length<maxHands&&shoe.length>=2){
+    let split=0;
+    for(let first=0;first<shoe.length;first++){
+      const afterFirst=removeAt(shoe,first);
+      for(let second=0;second<afterFirst.length;second++){
+        const afterSecond=removeAt(afterFirst,second);
+        const firstCards=[hands[index].cards[0],shoe[first]],secondCards=[hands[index].cards[1],afterFirst[second]];
+        const firstHand={cards:firstCards,bet:hands[index].bet,done:physicalHandTotal(firstCards)>=21};
+        const secondHand={cards:secondCards,bet:hands[index].bet,done:physicalHandTotal(secondCards)>=21};
+        const next=copy(hands);next.splice(index,1,firstHand,secondHand);
+        split+=physicalSplitContinuation(next,index,afterSecond,dealerUp,doubleMode,das,maxHands)/(shoe.length*afterFirst.length);
+      }
+    }
+    values.split=split;
+  }else values.split=null;
+  return values;
+}
 const splitReferenceScenarios=[
   {name:'split 8s against six, dealer busts frequently',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['10','J','Q','K','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true},
   {name:'split 8s against ace with ENHC dealer natural risk',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'A',shoe:['10','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'hard-9-11',das:true},
@@ -294,5 +331,18 @@ for(const scenario of splitReferenceScenarios){
   assert.equal(actual.source,'split-composition',scenario.name+': supported pair must be evaluated');
   assert.ok(Math.abs(actual.values.split-expected)<1e-10,scenario.name+': shared-shoe split EV mismatch '+actual.values.split+' vs physical '+expected);
 }
+E.setMaxSplitHands(3);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const liveTableHands=[
+  {cards:[{r:'8',s:'♠'},{r:'10',s:'♣'}],bet:1,done:true,fromSplit:true},
+  {cards:[{r:'8',s:'♥'},{r:'8',s:'♦'}],bet:1,done:false,fromSplit:true}
+];
+const liveTableShoe=['8','10','2','3','4','5','6','7'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const liveExpected=physicalLiveTableActionReference(liveTableHands,1,liveTableShoe,'6','any-two',true,3);
+const liveActual=E.recommendTableComposition(liveTableHands,1,'6',liveTableShoe,'france');
+assert.equal(liveActual.source,'table-split-composition','Live table-state resplit EV must be available');
+for(const action of ['stand','hit','double','split'])assert.ok(Math.abs(liveActual.values[action]-liveExpected[action])<1e-10,'Live table '+action+' EV must match physical-card enumeration: '+liveActual.values[action]+' vs '+liveExpected[action]);
+const liveBest=Object.entries(liveExpected).filter(([action,value])=>value!==null).sort((a,b)=>b[1]-a[1])[0][0];
+assert.equal(liveActual.action,liveBest,'Live table action recommendation must match the independent physical-card reference');
+E.setMaxSplitHands(4);
 E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setMaxSplitHands(4);
 console.log('Split EV matches independent exhaustive physical-card enumeration in ENHC S17 scenarios.');
