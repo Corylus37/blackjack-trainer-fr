@@ -149,7 +149,7 @@ assert.ok(app.includes("advice?.source==='split-cap'")&&app.includes('aucune EV 
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function recommendTableComposition'),'The engine must expose exact live table-state split EV');
 assert.ok(app.includes("advice?.source==='table-split-composition'")&&app.includes('état complet de la table'),'The table must identify live re-split advice based on the complete round state');
 assert.ok(app.includes("tableAdvice?.source==='table-split-cap'")&&app.includes('aucune EV partielle affichée'),'The live table solver must fall back explicitly at the state cap');
-assert.ok(i18n.includes('Re-split EV is calculated from the complete table state')&&i18n.includes('El EV de la nueva división se calcula con el estado completo'),'Live table re-split advice must be translated into English and Spanish');
+assert.ok(i18n.includes('Re-split EV is calculated from the complete table state: all hands share the same shoe and one dealer settlement; the hole card remains latent when the profile uses one')&&i18n.includes('la carta oculta permanece latente cuando el perfil la utiliza'),'Live table re-split advice must explain and translate the latent hole card in English and Spanish');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('const acePair=cards.length===2&&cards.every(c=>c.r===\'A\')'),'The split solver must explicitly recognize ace pairs');
 assert.ok(app.includes('EV de la séparation calculée sur sabot fini : le profil sélectionné, le peek'),'The UI must describe ace split EV without the previous non-ace limitation');
 assert.ok(app.includes("Re-séparer '+fmt(advice.values.split)"),'The UI must display a dedicated EV for a forced live ace re-split');
