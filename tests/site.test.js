@@ -63,3 +63,6 @@ assert.ok(html.includes('aria-describedby="profile-description"'),'Profile selec
 assert.ok(html.includes('id="profile-rule-details" class="rule-list" aria-live="polite"'),'Profile rules changes must be announced to assistive technology');
 
 assert.ok(app.includes("advice.values.hit===null"),'Natural blackjack EV must not format unavailable hit/double values');
+
+assert.ok(app.includes("advice.action==='split'?'EV du partage non calculée"),'Split EV limitation must only be described as a split when the recommended action is split');
+assert.ok(app.includes('EV de cette main appariée non calculée'),'Other pair actions must not be mislabeled as missing split EV');
