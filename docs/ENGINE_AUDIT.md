@@ -36,7 +36,7 @@ Pour le profil France ENHC S17, le mode avancé énumère les cartes restantes s
 - tirer ;
 - doubler.
 
-Les valeurs sont exprimées en unités de mise initiale. Un test déterministe couvre un sabot réduit où :
+Les valeurs sont exprimées en unités de mise initiale. Pour les profils US S17/H17, la carte fermée est traitée comme une variable latente : le solveur conserve sa distribution parmi les cartes invisibles, actualise cette distribution après chaque tirage du joueur et conditionne les profils avec peek à l'absence de blackjack du croupier. Le calcul du croupier respecte le 17 souple S17/H17. Un test de référence indépendant par rangs physiques contrôle ces EV sur des sabots réduits. Un test déterministe couvre un sabot réduit où :
 - rester donne +1, car le croupier tire deux cartes de valeur 10 sur 6 et dépasse 21 ;
 - tirer donne −1, car le joueur dépasse 21 ;
 - doubler donne −2, car la mise est doublée avant le bust.
@@ -66,7 +66,8 @@ La CI vérifie :
 - comportement H17 sur un 17 souple ;
 - sélection et persistance du profil ;
 - EV déterministe du sabot réduit ;
-- comparaison des EV à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
+- comparaison des EV ENHC à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
+- comparaison des EV US avec carte fermée et peek réussi à une référence indépendante sur 13 rangs physiques, en S17 et H17 ;
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
 - 21 en deux cartes après partage : gain normal à 1:1, sans prime de blackjack naturel ;
 - affichage spécifique du blackjack naturel sans valeurs artificielles de tirage ou de double ;

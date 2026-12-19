@@ -164,7 +164,7 @@ function referenceHoleCardValues(hand,dealerRank,shoe,hidden,soft17='stand',from
 }
 const holeCardScenarios=[
   {name:'US S17 hard 16 vs ten after peek',hand:[{r:'10',s:'♠'},{r:'6',s:'♦'}],dealer:'10',shoe:['2','3','4','5','7','8'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),hidden:{r:'6',s:'♣'},soft17:'stand'},
-  {name:'US H17 soft 18 vs two',hand:[{r:'A',s:'♠'},{r:'7',s:'♦'}],dealer:'2',shoe:['A','3','4','5','6','7'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),hidden:{r:'8',s:'♣'},soft17:'hit'},
+  {name:'US H17 soft 18 vs two',hand:[{r:'A',s:'♠'},{r:'7',s:'♦'}],dealer:'2',shoe:['A','3','4','5','6','7'].map((r,i)=>({r,s:['♣','♥','♦','♣','♠','♥'][i]})),hidden:{r:'8',s:'♣'},soft17:'hit'},
   {name:'US S17 hard 11 vs ace after peek',hand:[{r:'5',s:'♠'},{r:'6',s:'♦'}],dealer:'A',shoe:['2','3','4','5','6','7','8','9','10'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),hidden:{r:'4',s:'♣'},soft17:'stand'}
 ];
 for(const scenario of holeCardScenarios){
