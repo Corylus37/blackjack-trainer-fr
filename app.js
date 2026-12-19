@@ -11,6 +11,8 @@
   if(progress.dailyDate!==today){progress.dailyDate=today;progress.dailyHands=0;}
   const save = () => { try { localStorage.setItem(STORE,JSON.stringify(progress)); } catch {} };
   let shoe=[], cutReached=false, runningCount=0, bankroll=1000, bet=10, round=null, active=0;
+  let ruleProfile='france';
+  try { const saved=localStorage.getItem('bjfr-rule-profile'); if(E.PROFILES[saved])ruleProfile=saved; } catch {}
   let advancedStrategy=false;
   try { advancedStrategy=localStorage.getItem('bjfr-advanced-strategy')==='true'; } catch {}
   let savedSession=null;
@@ -22,7 +24,7 @@
   const cardsLeft=()=>{
     if(cutReached)return shoe.filter(c=>!c.cut).length;
     const marker=shoe.findIndex(c=>c.cut);
-    return marker>=0?shoe.length-marker-1:shoe.length;
+    return (marker>=0?shoe.length-marker-1:shoe.length)+(round?.dealerHole?1:0);
   };
   function draw(){
     let c=shoe.pop();
@@ -31,9 +33,19 @@
     runningCount+=E.hiLo(c.r);
     return c;
   }
+  function drawHidden(){
+    let c=shoe.pop();
+    while(c&&c.cut){cutReached=true;c=shoe.pop();}
+    return c||null;
+  }
+  function revealDealerHole(){
+    if(!round?.dealerHole)return;
+    round.dealer.push(round.dealerHole);runningCount+=E.hiLo(round.dealerHole.r);round.dealerHole=null;
+  }
+  function dealerHasNatural(){return !!(round?.dealerHole&&round.dealer.length===1&&E.total([...round.dealer,round.dealerHole])===21);}
   function cardHTML(c){return '<div class="playing-card '+(['♥','♦'].includes(c.s)?'red':'')+'"><span>'+c.r+'</span><span class="suit">'+c.s+'</span></div>';}
   function showResult(message,kind=''){ $('result').textContent=message; $('result').dataset.kind=kind; }
-  function persist(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));localStorage.setItem('bjfr-session-v1',JSON.stringify({shoe,cutReached,runningCount,bet,round,active}));}catch{}save();}
+  function persist(){try{localStorage.setItem('bjfr-bankroll',String(bankroll));localStorage.setItem('bjfr-session-v1',JSON.stringify({shoe,cutReached,runningCount,bet,round,active,profileId:ruleProfile}));}catch{}save();}
   function updateProgress(){
     $('xp-value').textContent=progress.xp;
     const level=1+Math.floor(progress.xp/100);
@@ -69,9 +81,10 @@
   }
   function activeAdvice(hand){
     if(!hand||!round?.dealer[0])return null;
-    const baseAction=E.recommend(hand.cards,round.dealer[0].r);
+    const baseAction=E.recommend(hand.cards,round.dealer[0].r,ruleProfile);
     if(!advancedStrategy)return {action:baseAction,source:'basic',baseAction};
-    return E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut)) || {action:baseAction,source:'basic',baseAction};
+    if(E.getProfile(ruleProfile).holeCard)return {action:baseAction,source:'profile-chart-only',baseAction};
+    return E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile) || {action:baseAction,source:'basic',baseAction};
   }
   function render(){
     const dc=$('dealer-cards'),pc=$('player-cards');dc.innerHTML='';pc.innerHTML='';
@@ -102,8 +115,14 @@
     const names={hit:'TIRER',stand:'RESTER',double:'DOUBLER',split:'SÉPARER'};
     $('strategy-advice').textContent=available?'Conseil : '+names[available]:'Distribue une main pour recevoir un conseil.';
     const actionNames={hit:'tirer',stand:'rester',double:'doubler',split:'séparer'};
-    $('strategy-detail').textContent=available?(advancedStrategy?(advice.source==='composition'?(advice.action!==advice.baseAction?'Conseil modifié : la composition du sabot favorise « '+actionNames[available]+' » plutôt que « '+actionNames[advice.baseAction]+' » en stratégie classique.':'Calcul exact selon les cartes restantes : « '+actionNames[available]+' ».'):'Paire : décision issue de la stratégie de base. Les autres mains sont évaluées selon la composition restante.'):'Stratégie de base six jeux, croupier reste sur 17 souple, double après partage, sans abandon. Référence pédagogique : règles S17 ; la règle ENHC et les règles locales peuvent modifier certains choix.'):'Six jeux · S17 · double après partage · pas d’abandon.';
+    $('strategy-detail').textContent=available?(advancedStrategy?(advice.source==='composition'?(advice.action!==advice.baseAction?'Conseil modifié : la composition du sabot favorise « '+actionNames[available]+' » plutôt que « '+actionNames[advice.baseAction]+' » en stratégie classique.':'Calcul exact selon les cartes restantes : « '+actionNames[available]+' ».'):advice.source==='profile-chart-only'?'Le profil sélectionné utilise son tableau de stratégie. Le calcul d’EV avancé avec carte fermée n’est pas encore disponible.':'Paire : décision issue de la stratégie de base. Les autres mains sont évaluées selon la composition restante.'):'Conseil calculé selon le profil sélectionné : '+E.getProfile(ruleProfile).name+'.'):'Six jeux · règles du profil sélectionné.';
     $('strategy-mode-toggle').textContent='Mode avancé : '+(advancedStrategy?'activé':'désactivé');
+    const profile=E.getProfile(ruleProfile);
+    const profileTexts={france:'France : 6 jeux, S17, sans carte fermée (ENHC), double sur deux cartes, double après partage, sans abandon. Le croupier ne révèle sa seconde carte qu’après les décisions du joueur.',usS17:'États-Unis : 6 jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), double sur deux cartes, double après partage, sans abandon.',usH17:'États-Unis : 6 jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), double sur deux cartes, double après partage, sans abandon.'};
+    $('rules-profile').value=ruleProfile;$('profile-description').textContent=profileTexts[ruleProfile];$('profile-badge').textContent=profile.name;
+    $('academy-profile-description').textContent='Les exercices et les corrections suivent le profil sélectionné : '+profile.name+'.';
+    $('profile-rule-details').innerHTML='<article><b>'+profile.name+'</b><p>'+profileTexts[ruleProfile]+'</p><p>Blackjack naturel payé 3:2. Hi-Lo : les cartes visibles sont comptées ; une carte fermée n’entre dans le compte qu’au moment où elle est révélée.</p></article>';
+    $('french-rule-list').hidden=ruleProfile!=='france';$('french-rule-note').hidden=ruleProfile!=='france';$('french-rule-link').hidden=ruleProfile!=='france';
     $('strategy-mode-toggle').setAttribute('aria-pressed',String(advancedStrategy));
     $('bet-value').textContent=bet;
     updateStats();
@@ -113,16 +132,18 @@
     if(cutReached||cardsLeft()<52)newShoe();
     bet=Math.min(bet,bankroll);if(bet<=0){showResult('Solde épuisé. Utilise « Réinitialiser » sous ton solde pour continuer à t’entraîner.');return;}
     bankroll-=bet;
-    round={dealer:[],hands:[{cards:[],bet,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false};
-    const h=round.hands[0];
-    h.cards.push(draw());round.dealer.push(draw());h.cards.push(draw());
+    round={dealer:[],dealerHole:null,hands:[{cards:[],bet,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false};
+    const h=round.hands[0];h.cards.push(draw());round.dealer.push(draw());h.cards.push(draw());
+    if(E.getProfile(ruleProfile).holeCard)round.dealerHole=drawHidden();
     active=0;round.insuranceOffer=round.dealer[0].r==='A';
-    if(E.isNatural(h)){h.done=true;if(round.insuranceOffer){showResult('Blackjack naturel ! Le croupier montre un As : assurance disponible.');}else playDealer();}
+    if(E.getProfile(ruleProfile).holeCard&&round.dealer[0].r!=='A'&&E.rankValue(round.dealer[0].r)===10&&dealerHasNatural()){resolveDealerNatural();return;}
+    if(E.isNatural(h)){h.done=true;if(round.insuranceOffer)showResult('Blackjack naturel ! Le croupier montre un As : assurance disponible.');else playDealer();}
     else showResult(round.insuranceOffer?'Le croupier montre un As : assurance possible.':'À toi de jouer.');
     render();
   }
   function declineInsurance(){
     if(!round||round.done||!round.insuranceOffer)return;
+    if(E.getProfile(ruleProfile).holeCard&&dealerHasNatural()){round.insuranceOffer=false;resolveDealerNatural();return;}
     round.insuranceOffer=false;showResult('Tu refuses l’assurance. La manche continue.');
     if(round.hands.every(x=>x.done))playDealer();else render();
   }
@@ -130,7 +151,8 @@
     if(!round||round.done||!round.insuranceOffer||round.insuranceTaken)return;
     const amount=round.hands[0].bet/2;if(bankroll<amount)return;
     bankroll-=amount;round.insurance=amount;round.insuranceTaken=true;round.insuranceOffer=false;
-    showResult('Assurance prise. Elle gagne si la carte suivante du croupier vaut 10 points.');
+    if(E.getProfile(ruleProfile).holeCard){if(dealerHasNatural()){resolveDealerNatural();return;}round.insurance=0;showResult('Le croupier n’a pas blackjack. L’assurance est perdue ; la manche continue.');}
+    else showResult('Assurance prise. Elle gagne si la carte suivante du croupier vaut 10 points.');
     if(round.hands.every(x=>x.done))playDealer();else render();
   }
   function recordDecision(action,h){
@@ -176,13 +198,20 @@
     if(next<0){playDealer();return;}
     active=next;
   }
+  function resolveDealerNatural(){
+    if(!round||round.done)return;revealDealerHole();let returned=0,pushes=0,losses=0;
+    for(const hand of round.hands){hand.done=true;if(E.isNatural(hand)){returned+=hand.bet;pushes++;}else losses++;}
+    if(round.insurance)returned+=round.insurance*3;bankroll+=returned;progress.hands++;progress.dailyHands++;progress.pushes+=pushes;progress.losses+=losses;progress.xp+=5;
+    if(progress.dailyHands>=5&&progress.dailyRewardDate!==today){progress.xp+=25;progress.dailyRewardDate=today;}if(losses>0)progress.streak=0;
+    round.done=true;showResult('Blackjack du croupier confirmé au contrôle. '+(pushes?'Le blackjack naturel est à égalité. ':'')+(losses?losses+' main(s) perdue(s).':'')+(round.insurance?' Assurance gagnante : paiement 2 contre 1.':''),losses?'loss':'push');persist();render();
+  }
   function playDealer(){
     round.insuranceOffer=false;
-    const second=draw();if(second)round.dealer.push(second);
+    if(E.getProfile(ruleProfile).holeCard)revealDealerHole();else {const second=draw();if(second)round.dealer.push(second);}
     const dealerNatural=round.dealer.length===2&&E.total(round.dealer)===21;
     let insuranceText='';
     if(round.insurance){if(dealerNatural){bankroll+=round.insurance*3;insuranceText=' Assurance gagnante : paiement 2 contre 1.';}else insuranceText=' Assurance perdue.';}
-    while(!dealerNatural&&E.dealerShouldHit(round.dealer)){const c=draw();if(!c)break;round.dealer.push(c);}
+    while(!dealerNatural&&E.dealerShouldHit(round.dealer,ruleProfile)){const c=draw();if(!c)break;round.dealer.push(c);}
     const dt=E.total(round.dealer);let returned=0,won=0,lost=0,push=0;
     for(const hand of round.hands){
       const pt=E.total(hand.cards);let outcome;
@@ -208,6 +237,12 @@
   function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;persist();}
   function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+  $('rules-profile').value=ruleProfile;
+  $('rules-profile').addEventListener('change',()=>{
+    const next=$('rules-profile').value;if(round&&!round.done){$('rules-profile').value=ruleProfile;showResult('Termine la manche avant de changer de profil.');return;}
+    ruleProfile=E.getProfile(next).id;try{localStorage.setItem('bjfr-rule-profile',ruleProfile);localStorage.removeItem('bjfr-session-v1');}catch{}
+    shoe=[];round=null;active=0;runningCount=0;cutReached=false;newShoe();
+  });
   $('strategy-mode-toggle').onclick=()=>{advancedStrategy=!advancedStrategy;try{localStorage.setItem('bjfr-advanced-strategy',String(advancedStrategy));}catch{}render();};
   $('new-shoe').onclick=newShoe;$('deal').onclick=deal;$('decline-insurance').onclick=declineInsurance;
   $('reset-bankroll').onclick=()=>{if(round&&!round.done)return;bankroll=1000;bet=10;showResult('Solde virtuel réinitialisé à 1 000 unités.');render();};$('hit').onclick=hit;$('stand').onclick=stand;$('double').onclick=doubleDown;$('split').onclick=splitPair;$('insure').onclick=insure;
@@ -251,7 +286,7 @@
     for(let i=0;i<2;i++) candidates.push({r:ranks[Math.floor(Math.random()*ranks.length)],s:suits[Math.floor(Math.random()*4)]});
     const dealer={r:ranks[Math.floor(Math.random()*ranks.length)],s:suits[Math.floor(Math.random()*4)]};
     // Keep only scenarios with an unambiguous legal choice.
-    const action=E.recommend(candidates,dealer.r);
+    const action=E.recommend(candidates,dealer.r,ruleProfile);
     academyScenario={cards:candidates,dealer,action};academyAnswered=false;academyNumber++;
     $('academy-number').textContent='DÉFI '+String(academyNumber).padStart(2,'0');
     $('academy-player').innerHTML=candidates.map(cardHTML).join('');
@@ -271,7 +306,7 @@
   }));
   $('academy-next').onclick=nextAcademy;
   nextAcademy();
-  if(savedSession&&Array.isArray(savedSession.shoe)&&savedSession.shoe.length){shoe=savedSession.shoe;cutReached=!!savedSession.cutReached;runningCount=Number(savedSession.runningCount)||0;bet=Number(savedSession.bet)||10;round=savedSession.round||null;active=Math.max(0,Number(savedSession.active)||0);render();}
+  if(savedSession&&Array.isArray(savedSession.shoe)&&savedSession.shoe.length&&(!savedSession.profileId||savedSession.profileId===ruleProfile)){shoe=savedSession.shoe;cutReached=!!savedSession.cutReached;runningCount=Number(savedSession.runningCount)||0;bet=Number(savedSession.bet)||10;round=savedSession.round||null;active=Math.max(0,Number(savedSession.active)||0);render();}
   else newShoe();
   $('bet-value').textContent=bet;updateProgress();
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

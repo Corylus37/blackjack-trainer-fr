@@ -56,3 +56,6 @@ elements.get('insure').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21');
 assert.equal(elements.get('bankroll').textContent.replace(/\s/g,''),'1010','insurance pays 2:1 and natural blackjack pushes');
 console.log('Game integration: split, double, turn order, insurance and natural push passed.');
+
+assert.equal(elements.get('rules-profile').value,'france','French ENHC is the default profile');
+assert.ok(elements.get('profile-description').textContent.includes('ENHC'));

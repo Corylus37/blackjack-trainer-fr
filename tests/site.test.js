@@ -29,3 +29,11 @@ assert.ok(i18n.includes('Educational tool with play credits only.'),'Responsible
 assert.ok(i18n.includes('Herramienta educativa con créditos ficticios.'),'Responsible-use notice must be translated into Spanish');
 assert.ok(i18n.includes('attributeSources'),'Language switching must preserve original attribute text');
 assert.ok(app.includes('la règle ENHC et les règles locales peuvent modifier certains choix'),'Strategy profile limitations must be disclosed');
+
+assert.ok(html.includes('id="rules-profile"'),'Rules profile selector must exist');
+assert.ok(html.includes('id="profile-description"'),'Profile explanation must exist');
+assert.ok(html.includes('id="profile-rule-details"'),'Profile-specific rules display must exist');
+assert.ok(app.includes('bjfr-rule-profile'),'Selected rules profile must persist locally');
+assert.ok(app.includes('dealerHasNatural'),'Hole-card profiles must check dealer blackjack');
+assert.ok(app.includes('E.recommend(candidates,dealer.r,ruleProfile)'),'Academy must use selected profile');
+assert.ok(i18n.includes('United States: 6 decks, H17'),'Profile descriptions must be translated');
