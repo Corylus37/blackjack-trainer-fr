@@ -39,6 +39,7 @@ assert.equal(E.getProfile('france').doubleMode,'any-two','Any two first cards is
 assert.equal(E.setDoubleMode('hard-9-11'),'hard-9-11','The hard 9-11 double rule is configurable');
 assert.equal(E.canDouble(c('5','4'),'france'),true,'Hard 9 may double under the 9-11 rule');
 assert.equal(E.canDouble(c('A','7'),'france'),false,'Soft 18 cannot double under the hard-total rule');
+assert.equal(E.canDouble(c('A','8'),'france'),false,'Soft 19 cannot double under the hard-total rule');
 assert.equal(E.recommend(c('5','4'),'6','france'),'double','The chart may recommend a legal hard-9 double');
 assert.equal(E.setDoubleMode('hard-10-11'),'hard-10-11','The hard 10-11 double rule is configurable');
 assert.equal(E.recommend(c('5','4'),'6','france'),'hit','An unavailable hard-9 double falls back to hit');

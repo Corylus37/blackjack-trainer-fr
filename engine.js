@@ -31,6 +31,7 @@ const engine = (() => {
     const profile=getProfile(profileId);
     if(fromSplit&&!profile.doubleAfterSplit)return false;
     if(profile.doubleMode==='any-two')return true;
+    if(isSoft(cards))return false;
     const hardTotal=cards.reduce((sum,card)=>sum+(card.r==='A'?1:rankValue(card.r)),0);
     return profile.doubleMode==='hard-9-11'?hardTotal>=9&&hardTotal<=11:hardTotal>=10&&hardTotal<=11;
   }
