@@ -33,6 +33,13 @@ const finite=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','
 assert.ok(finite&&['hit','stand','double'].includes(finite.action));
 const fullShoe=E.createShoe(()=>0.5).filter(x=>!x.cut);
 const fullShoeAdvice=E.recommendComposition(c('10','6'),'10',fullShoe);
+for(const decks of [1,2,4,6,8]){
+  const configured=E.createShoe(()=>0.5,decks);
+  assert.equal(configured.filter(x=>!x.cut).length,52*decks-5,'Shoe must contain selected decks minus five burned cards');
+  assert.equal(configured.filter(x=>x.cut).length,1,'Each shoe must contain exactly one cut card');
+}
+assert.throws(()=>E.createShoe(Math.random,0),RangeError);
+assert.throws(()=>E.createShoe(Math.random,9),RangeError);
 assert.ok(fullShoeAdvice&&['hit','stand','double'].includes(fullShoeAdvice.action),'Full six-deck composition must be evaluated');
 assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'basic-pair');
 assert.equal(E.dealerShouldHit(c('A','6')),false);

@@ -6,11 +6,11 @@
 
 | Profil | Cartes du croupier | 17 souple | Double | DAS | Abandon | Séparation |
 |---|---|---|---|---|---|---|
-| France ENHC S17 | Pas de carte fermée ; seconde carte après les décisions | Reste | Deux cartes | Oui | Non | Même valeur ; pas de re-séparation des As |
-| États-Unis S17 | Carte fermée et peek | Reste | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
-| États-Unis H17 | Carte fermée et peek | Tire | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
+| France-inspired — ENHC S17 | Pas de carte fermée ; seconde carte après les décisions | Reste | Deux cartes | Oui | Non | Même valeur ; pas de re-séparation des As |
+| US-style — S17 hole card | Carte fermée et peek | Reste | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
+| US-style — H17 hole card | Carte fermée et peek | Tire | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
 
-Tous les profils utilisent six jeux et un blackjack payé 3:2. Les As séparés ne reçoivent qu'une carte. Ce sont des configurations pédagogiques précises, pas des descriptions universelles de tous les casinos d'un pays.
+Le nombre de jeux est un paramètre indépendant (1, 2, 4, 6 ou 8), appliqué à la création du sabot. Les configurations de règles restent des exemples pédagogiques précis, pas des descriptions universelles de tous les casinos d'un pays. Les As séparés ne reçoivent qu'une carte et ne peuvent pas être re-séparés dans les profils actuels.
 
 Le profil France est inspiré du cadre français, mais les règlements intérieurs peuvent varier. Les profils US sont des configurations génériques : les règles réelles de chaque établissement doivent être vérifiées.
 
@@ -49,7 +49,7 @@ Les valeurs sont maintenant affichées dans l'interface quand le calcul est disp
 3. **Assurance non optimisée** : le moteur permet l'assurance mais ne calcule pas sa valeur optimale selon la composition restante.
 4. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
 5. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
-6. **Variantes non couvertes** : nombre de jeux autre que six, H17 sans carte fermée, règles européennes à double limité à 9–11, re-séparation des As, limites de doubles et paiements atypiques ne sont pas encore proposés.
+6. **Variantes non couvertes** : H17 sans carte fermée, règles européennes à double limité à 9–11, re-séparation des As, limites de doubles, abandon, paiements atypiques (dont 6:5) et combinaison libre des règles ne sont pas encore proposés. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
 7. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
 
 ## 6. Tests automatisés

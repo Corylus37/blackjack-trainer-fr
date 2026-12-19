@@ -14,9 +14,9 @@ const engine = (() => {
   const isNatural = hand => !hand.fromSplit && hand.cards.length === 2 && total(hand.cards) === 21;
   const rankValue = rank => rank === 'A' ? 11 : ['10','J','Q','K'].includes(rank) ? 10 : Number(rank);
   const PROFILES = {
-    france: {id:'france',name:'France — ENHC S17',decks:6,dealerSoft17:'stand',holeCard:false,noHoleCard:true,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:true},
-    usS17: {id:'usS17',name:'États-Unis — S17',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false},
-    usH17: {id:'usH17',name:'États-Unis — H17',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false}
+    france: {id:'france',name:'France — configuration ENHC · S17',decks:6,dealerSoft17:'stand',holeCard:false,noHoleCard:true,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:true},
+    usS17: {id:'usS17',name:'US-style — configuration S17 · carte fermée',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false},
+    usH17: {id:'usH17',name:'US-style — configuration H17 · carte fermée',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false}
   };
   const getProfile = id => PROFILES[id] || PROFILES.france;
   function canSplit(cards,profileId='france'){
@@ -28,13 +28,15 @@ const engine = (() => {
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     return cards;
   }
-  function createShoe(random=Math.random) {
+  function createShoe(random=Math.random,decks=6) {
+    if(!Number.isInteger(decks)||decks<1||decks>8)throw new RangeError('Deck count must be an integer from 1 to 8');
     const cards=[];
-    for(let d=0;d<6;d++) for(const s of SUITS) for(const r of RANKS) cards.push({r,s});
+    for(let d=0;d<decks;d++) for(const s of SUITS) for(const r of RANKS) cards.push({r,s});
     shuffle(cards,random);
     cards.splice(0,5);
-    const cutAt=52+Math.floor(random()*27);
-    cards.splice(cutAt,0,{cut:true});
+    // A single-deck shoe cannot keep a full deck in reserve.
+    const cutAt=decks===1?Math.floor(random()*27):52+Math.floor(random()*27);
+    cards.splice(Math.min(cutAt,cards.length),0,{cut:true});
     return cards;
   }
   // Reference chart: six decks, S17, DAS, no surrender. The table is a teaching baseline, not an ENHC-specific certified chart.

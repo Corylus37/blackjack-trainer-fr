@@ -30,6 +30,10 @@ Limites :
 - aucun profil H17 sans carte fermée n'est actuellement fourni ;
 - aucun résultat n'a été validé par un audit externe indépendant.
 
+## Paramètre indépendant : nombre de jeux
+
+Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux. Ce paramètre est volontairement indépendant du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : sélectionner un autre nombre de jeux modifie le sabot et les calculs d'EV finisabot disponibles, mais ne transforme pas automatiquement le tableau en stratégie optimale pour ce nombre de jeux.
+
 ## Autres profils à étudier
 
 Wizard of Odds décrit aussi un profil européen à six jeux, S17, ENHC, double limité aux totaux durs 9 à 11 et DAS : https://wizardofodds.com/games/blackjack/strategy/european/

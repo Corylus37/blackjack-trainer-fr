@@ -31,13 +31,17 @@ assert.ok(i18n.includes('attributeSources'),'Language switching must preserve or
 assert.ok(app.includes("ruleProfile='france'")&&app.includes('profileTexts'),'Selectable strategy profiles and their rule descriptions must be implemented');
 
 assert.ok(html.includes('id="rules-profile"'),'Rules profile selector must exist');
+assert.ok(html.includes('id="deck-count"'),'Deck count must be configurable independently from the rule profile');
+assert.ok(app.includes('bjfr-deck-count'),'Deck count preference must persist locally');
+assert.ok(engine.includes('function createShoe(random=Math.random,decks=6)'),'Shoe creation must use selected deck count');
 assert.ok(html.includes('id="profile-description"'),'Profile explanation must exist');
 assert.ok(html.includes('id="profile-rule-details"'),'Profile-specific rules display must exist');
 assert.ok(html.includes('id="strategy-ev-values"'),'Advanced EV values must be displayed transparently');
 assert.ok(app.includes('bjfr-rule-profile'),'Selected rules profile must persist locally');
 assert.ok(app.includes('dealerHasNatural'),'Hole-card profiles must check dealer blackjack');
 assert.ok(app.includes('E.recommend(candidates,dealer.r,ruleProfile)'),'Academy must use selected profile');
-assert.ok(i18n.includes('United States: 6 decks, H17'),'Profile descriptions must be translated');
+assert.ok(i18n.includes('US-style')||i18n.includes('Estados Unidos'),'International profile wording must avoid claiming one national standard');
+assert.ok(app.includes('tableau classique est une référence six jeux'),'The strategy chart limitation must be disclosed');
 
 const engine=fs.readFileSync('engine.js','utf8');
 assert.ok(engine.includes('function canSplit'),'Split eligibility must be profile-aware');

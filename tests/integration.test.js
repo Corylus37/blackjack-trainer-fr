@@ -63,12 +63,13 @@ assert.equal(elements.get('bankroll').textContent.replace(/\s/g,''),'1010','insu
 console.log('Game integration: split, double, turn order, insurance and natural push passed.');
 
 assert.equal(elements.get('rules-profile').value,'france','French ENHC is the default profile');
+assert.equal(elements.get('deck-count').value,'6','Six decks remain the default shoe configuration');
 assert.ok(elements.get('profile-description').textContent.includes('ENHC'));
 
 E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣'}];
 elements.get('rules-profile').value='usS17';
 elements.get('rules-profile').change();
-assert.equal(elements.get('profile-badge').textContent,'États-Unis — S17');
+assert.ok(elements.get('profile-badge').textContent.includes('US-style — configuration S17'),'The profile label must describe a US-style configuration, not a national standard');
 elements.get('deal').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21','US peek must reveal and settle dealer blackjack immediately');
 assert.equal(elements.get('deal').disabled,false,'round ends immediately after dealer blackjack peek');

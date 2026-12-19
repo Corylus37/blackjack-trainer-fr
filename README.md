@@ -1,6 +1,6 @@
 # Blackjack Trainer
 
-Internationalisation : français, anglais et espagnol, avec mémorisation locale de la langue choisie. Profils pédagogiques disponibles : France ENHC S17, États-Unis S17 et États-Unis H17. Ils ne couvrent pas toutes les variantes de casino et doivent être validés indépendamment. Les traductions nécessitent encore une relecture humaine native avant commercialisation.
+Internationalisation : français, anglais et espagnol, avec mémorisation locale de la langue choisie. Trois configurations pédagogiques sont proposées (France-inspired ENHC S17, US-style S17 hole-card et US-style H17 hole-card). Le nombre de jeux (1, 2, 4, 6 ou 8) se choisit indépendamment de la configuration de règles. Ce catalogue n'est pas exhaustif : les règles d'une table réelle doivent être vérifiées individuellement. Les traductions nécessitent encore une relecture humaine native avant commercialisation.
 
 Application web progressive gratuite pour apprendre le blackjack, s'entraîner à la stratégie de base et maîtriser le comptage Hi-Lo.
 
@@ -8,7 +8,7 @@ Application web progressive gratuite pour apprendre le blackjack, s'entraîner �
 
 ## Expérience de jeu
 
-- Table solo avec sabot de six jeux, cinq cartes brûlées et carte d'arrêt laissant un talon d'au moins un jeu.
+- Table solo avec nombre de jeux configurable (1, 2, 4, 6 ou 8), cinq cartes brûlées et carte de coupe ; la réserve d'un jeu est appliquée aux sabots multi-jeux, pas au sabot d'un seul jeu.
 - Distribution et déroulement selon l'article 55-4 de l'arrêté français applicable.
 - Tirer, rester, doubler, séparer, assurance et refus de l'assurance.
 - Mises et solde entièrement fictifs, réinitialisables à tout moment.
@@ -66,12 +66,12 @@ Projet pédagogique gratuit. Aucun argent réel ni aucune connexion à un opéra
 
 ## Profils de règles disponibles
 
-Le sélecteur de profil permet de choisir entre trois configurations pédagogiques :
-- **France — ENHC S17** : six jeux, sans carte fermée, S17, double sur deux cartes, DAS, sans abandon. La stratégie suit une référence ENHC publiée pour six jeux, S17, DOA et DAS ; les restrictions de re-séparation des As doivent être prises en compte lors d'une validation indépendante.
-- **États-Unis — S17** : six jeux, carte fermée, vérification du blackjack du croupier (peek), S17, DOA, DAS, sans abandon.
-- **États-Unis — H17** : mêmes paramètres que le profil US S17, mais le croupier tire sur 17 souple et les décisions stratégiques correspondantes sont adaptées.
+Le sélecteur ne représente pas des règles nationales exhaustives. Il propose trois configurations de référence :
+- **France-inspired — ENHC S17** : modèle sans carte fermée, S17, DOA, DAS, sans abandon ; séparation par valeur, sans re-séparation des As dans la simulation.
+- **US-style — S17 hole card** : carte fermée avec peek, S17, DOA, DAS, sans abandon ; séparation par rang, sans re-séparation des As.
+- **US-style — H17 hole card** : mêmes paramètres que la configuration US-style S17, mais le croupier tire sur 17 souple.
 
-Le profil est conservé localement. Un changement de profil est appliqué entre deux manches et démarre un nouveau sabot. Le mode EV avancé reste disponible uniquement pour le modèle sans carte fermée ; pour les profils US à carte fermée, le conseiller utilise le tableau stratégique adapté et signale que l'EV avancée n'est pas encore implémentée. Les EV complètes des splits restent hors périmètre.
+Le nombre de jeux (1, 2, 4, 6 ou 8) est un paramètre distinct du profil et est mémorisé localement. Les configurations de règles et le nombre de jeux sont appliqués à la simulation ; les tableaux de stratégie classiques restent des références six jeux et ne sont pas recalculés pour toutes les combinaisons. Le mode EV par composition tient compte du sabot réel pour les mains non appariées en ENHC ; l'EV des splits et le calcul avancé conditionné au peek restent indisponibles. Le mode EV avancé reste disponible uniquement pour le modèle sans carte fermée ; pour les profils US à carte fermée, le conseiller utilise le tableau stratégique adapté et signale que l'EV avancée n'est pas encore implémentée. Les EV complètes des splits restent hors périmètre.
 
 ## Préparation commerciale — état non prêt à commercialiser
 
