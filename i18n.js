@@ -36,7 +36,7 @@
   Object.assign(dictionaries.en,{
     'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Pair to split: decision follows the six-deck reference chart; full split branches are not calculated.',
     'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.':'Pair: decision follows the six-deck reference chart; EV for this paired hand is not calculated yet.',
-    'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.':'EV for this paired hand is not calculated: the finite-shoe model does not yet evaluate pair decisions.',
+    'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.':'El EV de esta mano emparejada no se calcula: el modelo de zapato finito aún no evalúa las decisiones sobre parejas.',
     'Conseil pédagogique pour ':'Educational advice for ',
     'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'Note: the classic chart is a six-deck reference, not a strategy recalculated for this deck count.',
     ' jeu(x) · règles de la variante sélectionnée.':' deck(s) · rules of the selected variant.',
@@ -48,8 +48,8 @@
     'Nouvelle séquence':'New sequence'
   });
   Object.assign(dictionaries.es,{
-    'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Pair to split: the decision follows the six-deck reference chart; the complete split branches are not calculated.',
-    'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.':'Pair: the decision follows the six-deck reference chart; EV for this paired hand is not calculated yet.',
+    'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Pareja que se va a dividir: la decisión sigue la tabla de referencia de seis mazos; no se calculan las ramas completas de la división.',
+    'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.':'Pareja: la decisión sigue la tabla de referencia de seis mazos; el EV de esta mano emparejada aún no se calcula.',
     'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.':'EV for this paired hand is not calculated: the finite-shoe model does not yet evaluate pair decisions.',
     'Conseil pédagogique pour ':'Consejo educativo para ',
     'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'Nota: la tabla clásica es una referencia de seis mazos, no una estrategia recalculada para este número de mazos.',
