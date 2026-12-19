@@ -1039,7 +1039,7 @@ const engine = (() => {
         }
         return result;
       }
-      function dealerOutcomeDistribution(cs,raw,aces,n){
+      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
         const key=cs.join(',')+'|'+dealerTotal+'|'+(soft?1:0)+'|'+Math.min(n,3);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
@@ -1049,28 +1049,26 @@ const engine = (() => {
         else if(n===2&&dealerTotal===21)distribution[0]=1;
         else if(dealerTotal>=17&&!(dealerTotal===17&&soft&&profile.dealerSoft17==='hit'))distribution[dealerTotal+2]=1;
         else{
-          const left=cs.reduce((a,b)=>a+b,0);
-          if(!left)distribution[dealerTotal+2]=1;
+          if(!cardsLeft)distribution[dealerTotal+2]=1;
           else for(let i=0;i<cs.length;i++)if(cs[i]){
-            const next=dealerOutcomeDistribution(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1);
+            const next=dealerOutcomeDistribution(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,cardsLeft-1);
             if(next===null)return null;
-            const probability=cs[i]/left;
+            const probability=cs[i]/cardsLeft;
             for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
           }
         }
         dealerOutcomeMemo.set(key,distribution);return distribution;
       }
-      function dealerJointEV(cs,raw,aces,n,hands){
+      function dealerJointEV(cs,raw,aces,n,hands,cardsLeft){
         const allBust=hands.every(h=>total(h.raw,h.aces)>21);
         if(allBust){
           // In ENHC the dealer still has only the upcard when player play ends.
           // If every hand has busted, settlement is fixed; insurance still needs
           // the exact natural probability, which is simply the next-card ten share.
-          const left=cs.reduce((sum,count)=>sum+count,0);
-          const insuranceProbability=dealerRank==='A'&&left?cs[9]/left:0;
+          const insuranceProbability=dealerRank==='A'&&cardsLeft?cs[9]/cardsLeft:0;
           return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
         }
-        const distribution=dealerOutcomeDistribution(cs,raw,aces,n);
+        const distribution=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft);
         if(distribution===null)return null;
         let ev=0;
         for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
@@ -1080,16 +1078,16 @@ const engine = (() => {
         }
         return {ev,insuranceProbability:distribution[0]||0};
       }
-      function solveHands(hands,activeIndex,cs){
+      function solveHands(hands,activeIndex,cs,cardsLeft){
         let index=activeIndex;
-        const availableForResplit=cs.reduce((sum,n)=>sum+n,0);
+        const availableForResplit=cardsLeft;
         while(index<hands.length){
           const hand=hands[index];
           const lockedAceCannotResplit=hand.locked&&(hand.pairValue!==1||!profile.resplitAces||hands.length>=profile.maxSplitHands||availableForResplit<2);
           if(hand.done||total(hand.raw,hand.aces)>=21||lockedAceCannotResplit)index++;
           else break;
         }
-        if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands);
+        if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
         const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const pendingKey=hands.slice(index).map(h=>[total(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
@@ -1097,12 +1095,12 @@ const engine = (() => {
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
-        const left=cs.reduce((a,b)=>a+b,0);
+        const left=cardsLeft;
         const aceLocked=!!hand.locked;
         let best=null;
         if(!aceLocked){
           const stood=hands.slice();stood[index]={...hand,done:true};
-          best=solveHands(stood,index+1,cs);
+          best=solveHands(stood,index+1,cs,cardsLeft);
           if(best===null)return null;
         }
         if(left&&!aceLocked){
@@ -1113,13 +1111,13 @@ const engine = (() => {
             const nextRaw=hand.raw+cardRaw(i),nextAces=hand.aces+cardAce(i),nextTotal=total(nextRaw,nextAces);
             const nextHand={raw:nextRaw,aces:nextAces,count:hand.count+1,bet:hand.bet,done:nextTotal>=21,pairValue:null};
             const hitHands=hands.slice();hitHands[index]=nextHand;
-            const hitValue=solveHands(hitHands,nextHand.done?index+1:index,nextCounts);
+            const hitValue=solveHands(hitHands,nextHand.done?index+1:index,nextCounts,cardsLeft-1);
             if(hitValue===null)return null;
             hitEV+=probability*hitValue.ev;
             hitInsurance+=probability*hitValue.insuranceProbability;
             if(canDouble){
               const doubledHands=hands.slice();doubledHands[index]={...nextHand,bet:hand.bet*2,done:true};
-              const doubleValue=solveHands(doubledHands,index+1,nextCounts);
+              const doubleValue=solveHands(doubledHands,index+1,nextCounts,cardsLeft-1);
               if(doubleValue===null)return null;
               doubleEV+=probability*doubleValue.ev;
               doubleInsurance+=probability*doubleValue.insuranceProbability;
@@ -1150,7 +1148,7 @@ const engine = (() => {
               const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null};
               const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null};
               const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
-              const value=solveHands(resplitHands,index,afterSecond);
+              const value=solveHands(resplitHands,index,afterSecond,left-2);
               if(value===null)return null;
               resplitEV+=probability*value.ev;
               resplitInsurance+=probability*value.insuranceProbability;
@@ -1179,7 +1177,7 @@ const engine = (() => {
             {raw:firstRaw,aces:firstAces,count:2,bet:1,done:lockFirst?!firstAceCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?rankRaw(cards[0].r):null},
             {raw:secondRaw,aces:secondAces,count:2,bet:1,done:lockSecond?!secondAceCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?rankRaw(cards[1].r):null}
           ];
-          const value=solveHands(hands,0,afterSecond);
+          const value=solveHands(hands,0,afterSecond,left-2);
           if(value===null)return null;
           splitResult.ev+=probability*value.ev;
           splitResult.insuranceProbability+=probability*value.insuranceProbability;
