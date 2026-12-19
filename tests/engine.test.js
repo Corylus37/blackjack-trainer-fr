@@ -117,6 +117,12 @@ assert.equal(E.recommend(c('10','2'),'3'),'hit');
 assert.equal(E.recommend(c('A','7'),'2'),'stand');
 assert.equal(E.recommend(c('A','7'),'9'),'hit');
 assert.equal(E.recommend(c('A','A'),'9'),'split');
+// Doubling is only available on the original two-card decision, never
+// after a hit has added a third or subsequent card.
+const threeCardDoubleENHC=E.recommendComposition(c('2','3','4'),'6',c('5','6','7','8','9','10','A'),'france');
+assert.equal(threeCardDoubleENHC.values.double,null,'ENHC must not offer a double after the player has drawn a third card');
+const threeCardDoubleUS=E.recommendComposition(c('2','3','4'),'6',c('5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'});
+assert.equal(threeCardDoubleUS.values.double,null,'Hole-card/peek profiles must not offer a double after the player has drawn a third card');
 const finite=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K','A','10','10','10','10','10','10','10','10','10','10','10','10'));
 assert.ok(finite&&['hit','stand','double'].includes(finite.action));
 const fullShoe=E.createShoe(()=>0.5).filter(x=>!x.cut);
