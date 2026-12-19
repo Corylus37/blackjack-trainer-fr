@@ -245,8 +245,17 @@
     const evBox=$('strategy-ev-values');
     if(advancedStrategy&&round?.insuranceOffer&&round.dealer?.[0]?.r==='A'){
       if(E.getProfile(ruleProfile).noHoleCard){
-        const message='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
-        evBox.hidden=false;evBox.textContent=window.BJFR_I18N?.t(message)||message;
+        const probability=advice?.insuranceProbability;
+        if(Number.isFinite(probability)&&(advice.source==='composition'||advice.source==='split-composition')){
+          const pct=formatNumber(probability*100,{minimumFractionDigits:2,maximumFractionDigits:2});
+          const ev=(3*probability-1)/2;
+          const formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});
+          const template='Assurance — probabilité de blackjack du croupier selon la politique optimale de la main principale : {pct} %. EV nette par mise initiale : {ev} unité(s) de mise.';
+          evBox.hidden=false;evBox.textContent=(window.BJFR_I18N?.t(template)||template).replace('{pct}',pct).replace('{ev}',formatted);
+        }else{
+          const message='Assurance — probabilité exacte indisponible pour cette situation ENHC : le calcul de la politique de jeu n’a pas fourni de résultat exact.';
+          evBox.hidden=false;evBox.textContent=window.BJFR_I18N?.t(message)||message;
+        }
       }else{
         const unseen=shoe.filter(card=>!card.cut);
         const insurance=E.insuranceEV(unseen,round.dealerHole);
