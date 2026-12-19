@@ -95,7 +95,9 @@
   });
   Object.assign(dictionaries.en,{'Total : ':'Total: ','Configuration : ':'Configuration: '});
   Object.assign(dictionaries.es,{'Total : ':'Total: ','Configuration : ':'Configuración: '});
+  Object.assign(dictionaries.en,{'Niveau':'Level','Apprenti':'Beginner','Joueur attentif':'Careful player','Stratège':'Strategist','Maître du sabot':'Shoe master','mains':'hands'});
   Object.assign(dictionaries.en,{'Langue':'Language','Ta progression':'Your progress','Navigation principale':'Main navigation','Ajuster la mise':'Adjust bet','Diminuer la mise':'Decrease bet','Augmenter la mise':'Increase bet','Moins un':'Minus one','Zéro':'Zero','Plus un':'Plus one'});
+  Object.assign(dictionaries.es,{'Niveau':'Nivel','Apprenti':'Principiante','Joueur attentif':'Jugador atento','Stratège':'Estratega','Maître du sabot':'Maestro del sabot','mains':'manos'});
   Object.assign(dictionaries.es,{'Langue':'Idioma','Ta progression':'Tu progreso','Navigation principale':'Navegación principal','Ajuster la mise':'Ajustar la apuesta','Diminuer la mise':'Reducir la apuesta','Augmenter la mise':'Aumentar la apuesta','Moins un':'Menos uno','Zéro':'Cero','Plus un':'Más uno'});
   Object.assign(dictionaries.en,{'Cartes du croupier':"Dealer's cards",'Tes cartes':'Your cards','Progression du défi quotidien':'Daily challenge progress'});
   Object.assign(dictionaries.es,{'Cartes du croupier':'Cartas del crupier','Tes cartes':'Tus cartas','Progression du défi quotidien':'Progreso del desafío diario'});
@@ -240,6 +242,8 @@
   const key='bjfr-language';
   const supported=['fr','en','es'];
   let language='fr';
+  const languageListeners=new Set();
+  const subscribe=callback=>{if(typeof callback!=='function')return()=>{};languageListeners.add(callback);return()=>languageListeners.delete(callback);};
   try { const saved=localStorage.getItem(key); if(supported.includes(saved)) language=saved; else { const browser=(navigator.language||'').slice(0,2).toLowerCase(); if(supported.includes(browser)) language=browser; } } catch {}
   const translate=value=>{
     if(language==='fr'||!value)return value;
@@ -288,6 +292,7 @@
     document.title=language==='en'?'Blackjack Trainer — Learn & Practice':language==='es'?'Blackjack Trainer — Aprende y practica':'Blackjack Trainer';
     const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=language==='en'?'Blackjack simulator, strategy training and Hi-Lo card counting.':language==='es'?'Simulador de blackjack, estrategia y conteo Hi-Lo.':'Entraînement au blackjack, stratégie et comptage Hi-Lo.';
     translateTree(document.body);
+    for(const callback of [...languageListeners])callback(language);
   }
   const profileTemplates={
     fr:{
@@ -399,7 +404,7 @@
   const enhcInsuranceEVNotice='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
   dictionaries.en[enhcInsuranceEVNotice]="Insurance — exact EV unavailable with ENHC: the dealer's second card is drawn after the player's decisions; player draws can change the probability.";
   dictionaries.es[enhcInsuranceEVNotice]='Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.';
-  window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply};
+  window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply,subscribe};
   document.addEventListener('DOMContentLoaded',()=>{
     const selector=document.getElementById('language-select');
     if(selector)selector.addEventListener('change',()=>apply(selector.value));

@@ -132,6 +132,8 @@ for(const language of ['en','es']){
 const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
 assert.ok(html.includes('id="language-select"'),'Language selector must be available');
+assert.ok(app.includes("BJFR_I18N.t('Niveau')")&&app.includes("BJFR_I18N.t('mains')"),'Dynamic level and daily challenge labels must use the active language');
+assert.ok(i18n.includes("'Niveau':'Level'")&&i18n.includes("'Niveau':'Nivel'")&&i18n.includes("'mains':'hands'")&&i18n.includes("'mains':'manos'"),'Dynamic progress labels must be translated in English and Spanish');
 assert.ok(html.includes('aria-label="Diminuer la mise"')&&html.includes('aria-label="Augmenter la mise"'),'Bet adjustment buttons must have descriptive accessible names');
 assert.ok(html.includes('<label for="bet-value">Mise virtuelle</label>')&&html.includes('<output id="bet-value"'),'The virtual bet value must be programmatically labelled');
 assert.ok(html.includes('aria-label="Moins un"')&&html.includes('aria-label="Plus un"'),'Hi-Lo answer controls must have descriptive accessible names');
