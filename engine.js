@@ -218,6 +218,7 @@ const engine = (() => {
     const counts=Array(13).fill(0);
     for(const card of unseen)counts[RANKS.indexOf(card.r)]++;
     const forbidden=dealerRank==='A'?[9,10,11,12]:rankValue(dealerRank)===10?[0]:[];
+    if(forbidden.includes(RANKS.indexOf(hiddenCard.r)))return null;
     const allowedTotal=counts.reduce((sum,n,i)=>sum+(forbidden.includes(i)?0:n),0);
     if(allowedTotal<1||unseen.length<3)return null;
     const dec=(source,index)=>{const next=source.slice();next[index]--;return next;};
@@ -393,6 +394,7 @@ const engine = (() => {
     const counts=Array(13).fill(0);
     for(const card of unseen)counts[RANKS.indexOf(card.r)]++;
     const forbidden=dealerRank==='A'?[9,10,11,12]:rankValue(dealerRank)===10?[0]:[];
+    if(forbidden.includes(RANKS.indexOf(hiddenCard.r)))return {source:'table-split-unsupported'};
     const allowedTotal=counts.reduce((sum,n,i)=>sum+(forbidden.includes(i)?0:n),0);
     if(allowedTotal<1)return {source:'table-split-unsupported'};
     const dec=(source,index)=>{const next=source.slice();next[index]--;return next;};
