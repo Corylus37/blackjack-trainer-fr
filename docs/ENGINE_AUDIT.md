@@ -10,7 +10,7 @@
 | US-style — S17 hole card | Carte fermée et peek | Reste | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
 | US-style — H17 hole card | Carte fermée et peek | Tire | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
 
-Le nombre de jeux (1, 2, 4, 6 ou 8), le paiement du blackjack (3:2 par défaut ou 6:5), le double après partage (DAS : oui/non) et le maximum de mains après partage (2, 3 ou 4) sont des paramètres indépendants du profil. Le moteur rejette aussi directement toute valeur non prise en charge (notamment 3, 5 et 7), même si son API est appelée hors interface. Les configurations de règles restent des exemples pédagogiques précis, pas des descriptions universelles de tous les casinos d'un pays. Les As séparés ne reçoivent qu'une carte et ne peuvent pas être re-séparés dans les profils actuels.
+Le nombre de jeux (1, 2, 4, 6 ou 8), le paiement du blackjack (3:2 par défaut ou 6:5) et le double après partage (DAS : oui/non) sont des paramètres indépendants du profil. Le moteur rejette aussi directement toute valeur non prise en charge (notamment 3, 5 et 7), même si son API est appelée hors interface. Les configurations de règles restent des exemples pédagogiques précis, pas des descriptions universelles de tous les casinos d'un pays. Les As séparés ne reçoivent qu'une carte et ne peuvent pas être re-séparés dans les profils actuels.
 
 Le profil France est inspiré du cadre français, mais les règlements intérieurs peuvent varier. Les profils US sont des configurations génériques : les règles réelles de chaque établissement doivent être vérifiées.
 

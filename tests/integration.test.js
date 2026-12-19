@@ -233,3 +233,23 @@ elements.get('max-split-hands').value='4';elements.get('max-split-hands').change
 assert.equal(store.get('bjfr-max-split-hands'),'4','The split-hand limit can be restored to four');
 assert.equal(E.getProfile('france').maxSplitHands,4,'The engine restores the default four-hand limit');
 console.log('Maximum split-hand limit and re-split restriction passed.');
+
+
+// Resplitting aces is an independent table rule; split aces still receive one card each.
+assert.equal(E.getProfile('france').resplitAces,false,'Resplitting aces is disabled by default');
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'7',s:'♦'},{r:'8',s:'♣'},{r:'9',s:'♦'},{r:'A',s:'♣'},{r:'A',s:'♦'},{r:'A',s:'♥'},{r:'6',s:'♠'},{r:'A',s:'♠'}];
+elements.get('reset-bankroll').click();elements.get('new-shoe').click();elements.get('deal').click();elements.get('split').click();
+assert.equal(elements.get('split').disabled,true,'Split aces cannot be resplit under the default rule');
+elements.get('resplit-aces').value='true';elements.get('resplit-aces').change();
+assert.equal(store.get('bjfr-resplit-aces'),'true','The resplit-aces setting persists locally');
+assert.equal(E.getProfile('france').resplitAces,true,'The engine exposes the independent resplit-aces setting');
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'7',s:'♦'},{r:'8',s:'♣'},{r:'9',s:'♦'},{r:'A',s:'♣'},{r:'A',s:'♦'},{r:'A',s:'♥'},{r:'6',s:'♠'},{r:'A',s:'♠'}];
+elements.get('new-shoe').click();elements.get('deal').click();elements.get('split').click();
+assert.equal(elements.get('split').disabled,false,'A newly formed pair of aces can be resplit when the rule is enabled');
+elements.get('split').click();
+assert.equal(elements.get('split').disabled,false,'The other split-ace hand can also be resplit when allowed');
+elements.get('split').click();
+assert.ok(elements.get('hand-index').textContent.includes('/4'),'Resplitting both ace hands respects the four-hand maximum');
+elements.get('resplit-aces').value='false';elements.get('resplit-aces').change();
+assert.equal(store.get('bjfr-resplit-aces'),'false','The resplit-aces rule can be disabled again');
+console.log('Resplitting aces, one-card restriction and maximum split-hand limit passed.');

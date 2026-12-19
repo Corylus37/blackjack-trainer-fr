@@ -30,6 +30,11 @@ assert.equal(E.setMaxSplitHands(2),2,'Maximum split hands is independently confi
 assert.equal(E.getProfile('usS17').maxSplitHands,2,'Maximum split hands is independent from the selected profile');
 E.setMaxSplitHands(4);
 assert.throws(()=>E.setMaxSplitHands(5),RangeError,'Unsupported split-hand limits must be rejected');
+assert.equal(E.getProfile('france').resplitAces,false,'Resplitting aces is disabled by default');
+assert.equal(E.setResplitAces(true),true,'Resplitting aces is independently configurable');
+assert.equal(E.getProfile('usH17').resplitAces,true,'Resplitting aces is independent from the selected profile');
+E.setResplitAces(false);
+assert.throws(()=>E.setResplitAces('true'),TypeError,'Resplitting aces must be a boolean setting');
 const insuranceBasic=E.insuranceEV(c('10','J','2','3'));
 assert.equal(insuranceBasic.probability,0.5,'Insurance probability counts all ten-valued ranks');
 assert.equal(insuranceBasic.evPerInsuranceUnit,0.5,'Insurance EV uses the 2:1 net payout (win +2, lose -1)');
