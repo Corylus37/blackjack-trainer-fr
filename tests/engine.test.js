@@ -146,11 +146,12 @@ const takeFullCard=rank=>{
 };
 takeFullCard('8');takeFullCard('8');takeFullCard('6');
 const fullUSHidden=takeFullCard('5');
-E.setMaxSplitHands(2);E.setSplitAcesOneCard(true);E.setResplitAces(false);
+E.setMaxSplitHands(4);E.setSplitAcesOneCard(true);E.setResplitAces(false);
 const fullUSSplitStart=Date.now();
 const fullUSSplitAdvice=E.recommendComposition(c('8','8'),'6',fullUSSplitShoe,'usS17',false,fullUSHidden);
 const fullUSSplitElapsed=Date.now()-fullUSSplitStart;
 assert.ok(['split-composition','split-cap'].includes(fullUSSplitAdvice?.source),'Full-shoe US split must return an exact EV or an explicit cap fallback');
+assert.ok(fullUSSplitElapsed<3000,'Full-shoe US split search must remain bounded by the existing state cap');
 if(fullUSSplitAdvice.source==='split-composition')assert.ok(Number.isFinite(fullUSSplitAdvice.values.split),'Completed full-shoe US split EV must be finite');
 else assert.equal(fullUSSplitAdvice.values,undefined,'A capped US split must not expose partial EV');
 console.log('Full six-deck US hole-card split bounded runtime:',fullUSSplitElapsed+'ms; result:',fullUSSplitAdvice.source);
