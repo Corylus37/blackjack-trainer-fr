@@ -22,6 +22,23 @@
   try { savedSession=JSON.parse(localStorage.getItem('bjfr-session-v1')||'null'); } catch {}
   let countCard=null, countWaiting=false, sequence=[], sequenceIndex=0, sequenceAnswer=0, sequenceActive=false;
   try { const saved=localStorage.getItem('bjfr-bankroll'); if(saved!==null&&Number.isFinite(Number(saved))&&Number(saved)>=0)bankroll=Number(saved); } catch {}
+  function validSession(session){
+    const validCard=(card,allowCut=false)=>!!card&&typeof card==='object'&&(allowCut&&card.cut===true||RANKS.includes(card.r)&&SUITS.includes(card.s));
+    if(!session||typeof session!=='object'||!Array.isArray(session.shoe)||!session.shoe.length||!session.shoe.every(card=>validCard(card,true)))return false;
+    if(session.shoe.filter(card=>card.cut===true).length>1)return false;
+    if(typeof session.cutReached!=='boolean'||!Number.isFinite(Number(session.runningCount))||!Number.isFinite(Number(session.bet))||Number(session.bet)<0)return false;
+    if(!Number.isInteger(Number(session.active))||Number(session.active)<0)return false;
+    if(session.profileId!==undefined&&!E.PROFILES[session.profileId])return false;
+    if(session.decks!==undefined&&![1,2,4,6,8].includes(session.decks))return false;
+    if(session.round===undefined||session.round===null)return Number(session.active)===0;
+    const round=session.round;
+    if(!round||typeof round!=='object'||!Array.isArray(round.dealer)||!round.dealer.every(card=>validCard(card))||!Array.isArray(round.hands)||!round.hands.length)return false;
+    if(Number(session.active)>=round.hands.length||!round.hands.every(hand=>hand&&Array.isArray(hand.cards)&&hand.cards.length>0&&hand.cards.every(card=>validCard(card))&&Number.isFinite(Number(hand.bet))&&Number(hand.bet)>0&&typeof hand.done==='boolean'))return false;
+    if(round.dealerHole!==null&&round.dealerHole!==undefined&&!validCard(round.dealerHole))return false;
+    if(round.done!==undefined&&typeof round.done!=='boolean')return false;
+    if(round.insurance!==undefined&&(!Number.isFinite(Number(round.insurance))||Number(round.insurance)<0))return false;
+    return true;
+  }
   const money=n=>Math.round(n).toLocaleString('fr-FR');
   const current=()=>round?.hands[active];
   const cardsLeft=()=>{
@@ -333,7 +350,7 @@
   }));
   $('academy-next').onclick=nextAcademy;
   nextAcademy();
-  if(savedSession&&Array.isArray(savedSession.shoe)&&savedSession.shoe.length&&(!savedSession.profileId||savedSession.profileId===ruleProfile)&&(!savedSession.decks?selectedDecks===6:savedSession.decks===selectedDecks)){shoe=savedSession.shoe;cutReached=!!savedSession.cutReached;runningCount=Number(savedSession.runningCount)||0;bet=Number(savedSession.bet)||10;round=savedSession.round||null;active=Math.max(0,Number(savedSession.active)||0);render();}
+  if(validSession(savedSession)&&(!savedSession.profileId||savedSession.profileId===ruleProfile)&&(!savedSession.decks?selectedDecks===6:savedSession.decks===selectedDecks)){shoe=savedSession.shoe;cutReached=!!savedSession.cutReached;runningCount=Number(savedSession.runningCount)||0;bet=Number(savedSession.bet)||10;round=savedSession.round||null;active=Math.max(0,Number(savedSession.active)||0);render();}
   else newShoe();
   $('bet-value').textContent=bet;updateProgress();
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
