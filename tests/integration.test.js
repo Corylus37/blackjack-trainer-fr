@@ -581,7 +581,7 @@ const enhcBankrollBeforeDeal=Number(elements.get('bankroll').textContent.replace
 elements.get('deal').click();
 assert.equal(elements.get('surrender').disabled,false,'ENHC surrender is available when the dealer upcard is not an ace');
 assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares ENHC surrender on an eligible non-pair hand');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0.500'),'ENHC surrender displays the exact half-bet EV');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0,500'),'ENHC surrender displays the exact half-bet EV');
 const enhcBankrollAfterDeal=Number(elements.get('bankroll').textContent.replace(/[^\\d.-]/g,''));
 const enhcInitialBet=enhcBankrollBeforeDeal-enhcBankrollAfterDeal;
 elements.get('surrender').click();
