@@ -106,8 +106,12 @@ elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.equal(store.get('bjfr-deck-count'),'2','Deck count selection persists locally');
 assert.ok(elements.get('profile-badge').textContent.endsWith('2 jeu(x)'),'Profile badge reflects independently selected deck count');
 assert.ok(elements.get('table-hint').textContent.includes('Sabot de 2 jeux'),'Table hint must reflect the selected deck count');
+const originalShoeFactory=E.createShoe;
+let sequenceDeckCount=null;
+E.createShoe=(random,decks)=>{sequenceDeckCount=decks;return originalShoeFactory(random,decks);};
 elements.get('sequence-next').click();
-assert.equal(shoeDeckCalls.at(-1),2,'Hi-Lo sequence exercises must use the selected deck count');
+assert.equal(sequenceDeckCount,2,'Hi-Lo sequence exercises must use the selected deck count');
+E.createShoe=originalShoeFactory;
 elements.get('deck-count').value='3';elements.get('deck-count').change();
 assert.equal(elements.get('deck-count').value,'2','Unsupported deck counts cannot be selected through the interface');
 
