@@ -285,3 +285,27 @@ elements.get('stand').click();elements.get('stand').click();
 elements.get('split-aces-one-card').value='true';elements.get('split-aces-one-card').change();
 assert.equal(store.get('bjfr-split-aces-one-card'),'true','The one-card-per-ace rule can be restored');
 console.log('Configurable split-ace draw restriction passed.');
+
+
+// Late surrender is available only on a hole-card table before any player action.
+elements.get('rules-profile').value='usS17';elements.get('rules-profile').change();
+elements.get('surrender-option').value='true';elements.get('surrender-option').change();
+assert.equal(store.get('bjfr-late-surrender'),'true','Late surrender persists locally');
+assert.equal(E.getProfile('usS17').surrender,true,'The engine exposes the independent late-surrender rule');
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'9',s:'♠'},{r:'10',s:'♥'}];
+elements.get('new-shoe').click();
+const bankrollBeforeSurrender=Number(store.get('bjfr-bankroll'));
+const initialSurrenderBet=Number(elements.get('bet-value').textContent);
+elements.get('deal').click();
+assert.equal(elements.get('surrender').disabled,false,'Late surrender is available before acting on an original two-card hand');
+elements.get('surrender').click();
+assert.equal(Number(store.get('bjfr-bankroll')),bankrollBeforeSurrender-initialSurrenderBet/2,'Late surrender returns half the original wager');
+assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands[0].surrendered,true,'The surrendered hand is recorded in the local session');
+assert.equal(elements.get('deal').disabled,false,'A surrendered hand ends the round immediately');
+elements.get('rules-profile').value='france';elements.get('rules-profile').change();
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'9',s:'♠'},{r:'10',s:'♥'}];
+elements.get('new-shoe').click();elements.get('deal').click();
+assert.equal(elements.get('surrender').disabled,true,'Late surrender is not offered in an ENHC profile');
+elements.get('stand').click();
+elements.get('surrender-option').value='false';elements.get('surrender-option').change();
+console.log('Late surrender eligibility, settlement and ENHC restriction passed.');

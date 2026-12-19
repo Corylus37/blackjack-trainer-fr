@@ -19,14 +19,15 @@ const engine = (() => {
     usS17: {id:'usS17',name:'US-style — configuration S17 · carte fermée',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false},
     usH17: {id:'usH17',name:'US-style — configuration H17 · carte fermée',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false}
   };
-  let activeBlackjackPayout=1.5,activeDoubleAfterSplit=true,activeMaxSplitHands=4,activeResplitAces=false,activeDoubleMode='any-two',activeSplitAcesOneCard=true;
-  const getProfile = id => ({...(PROFILES[id] || PROFILES.france),blackjackPayout:activeBlackjackPayout,doubleAfterSplit:activeDoubleAfterSplit,maxSplitHands:activeMaxSplitHands,resplitAces:activeResplitAces,doubleMode:activeDoubleMode,splitAcesOneCard:activeSplitAcesOneCard});
+  let activeBlackjackPayout=1.5,activeDoubleAfterSplit=true,activeMaxSplitHands=4,activeResplitAces=false,activeDoubleMode='any-two',activeSplitAcesOneCard=true,activeSurrender=false;
+  const getProfile = id => ({...(PROFILES[id] || PROFILES.france),blackjackPayout:activeBlackjackPayout,doubleAfterSplit:activeDoubleAfterSplit,maxSplitHands:activeMaxSplitHands,resplitAces:activeResplitAces,doubleMode:activeDoubleMode,splitAcesOneCard:activeSplitAcesOneCard,surrender:activeSurrender});
   function setBlackjackPayout(value){const payout=Number(value);if(payout!==1.5&&payout!==1.2)throw new RangeError('Blackjack payout must be 3:2 or 6:5');activeBlackjackPayout=payout;return payout;}
   function setDoubleAfterSplit(value){if(typeof value!=='boolean')throw new TypeError('Double after split must be boolean');activeDoubleAfterSplit=value;return value;}
   function setMaxSplitHands(value){const max=Number(value);if(![2,3,4].includes(max))throw new RangeError('Maximum split hands must be 2, 3 or 4');activeMaxSplitHands=max;return max;}
   function setResplitAces(value){if(typeof value!=='boolean')throw new TypeError('Resplit aces setting must be boolean');activeResplitAces=value;return value;}
   function setDoubleMode(value){if(!['any-two','hard-9-11','hard-10-11'].includes(value))throw new RangeError('Double mode must be any-two, hard-9-11 or hard-10-11');activeDoubleMode=value;return value;}
   function setSplitAcesOneCard(value){if(typeof value!=='boolean')throw new TypeError('Split aces one-card setting must be boolean');activeSplitAcesOneCard=value;return value;}
+  function setSurrender(value){if(typeof value!=='boolean')throw new TypeError('Late surrender setting must be boolean');activeSurrender=value;return value;}
   function doubleRuleAllows(cards,profileId='france',fromSplit=false){
     if(!Array.isArray(cards)||!cards.length)return false;
     const profile=getProfile(profileId);
@@ -278,7 +279,7 @@ const engine = (() => {
     if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
