@@ -329,7 +329,7 @@ const engine = (() => {
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=Array(10).fill(0);
         for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
-        const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
+        const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+Math.min(n,3)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
