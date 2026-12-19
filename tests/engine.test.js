@@ -85,3 +85,10 @@ assert.equal(naturalPush.action,'stand');
 assert.equal(naturalPush.values.stand,0,'Player natural pushes when dealer also has a natural');
 const naturalWin=E.recommendComposition(c('A','K'),'6',c('10','10','10'),'france');
 assert.equal(naturalWin.values.stand,1.5,'Player natural receives 3:2 when dealer busts');
+
+// A two-card 21 made after splitting is not a natural blackjack and must not receive 3:2.
+const splitTwentyOne=E.recommendComposition(c('A','10'),'6',c('10','10'),'france',true);
+assert.equal(splitTwentyOne.values.stand,1,'A 21 after splitting wins one unit, not the natural 3:2 payout');
+assert.notEqual(splitTwentyOne.values.stand,1.5,'A split 21 must never receive the natural blackjack premium');
+const naturalTwentyOne=E.recommendComposition(c('A','10'),'6',c('10','10'),'france',false);
+assert.equal(naturalTwentyOne.values.stand,1.5,'An unsplit natural blackjack retains its 3:2 payout');

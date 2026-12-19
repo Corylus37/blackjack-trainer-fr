@@ -99,7 +99,7 @@ const engine = (() => {
 
   // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
   // Pair splitting intentionally retains the published basic-strategy recommendation.
-  function recommendComposition(cards, dealerRank, remainingCards, profileId='france') {
+  function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false) {
     const profile=getProfile(profileId);
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
     if(profile.holeCard) return {action:recommend(cards,dealerRank,profileId),source:'profile-chart-only'};
@@ -150,7 +150,7 @@ const engine = (() => {
     }
     let raw=0,aces=0;
     for(const c of cards){raw+=c.r==='A'?1:rankValue(c.r);if(c.r==='A')aces++;}
-    const playerNatural=cards.length===2&&total(raw,aces)===21;
+    const playerNatural=!fromSplit&&cards.length===2&&total(raw,aces)===21;
     if(playerNatural){
       const natural=standEV(counts,raw,aces,true);
       return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
