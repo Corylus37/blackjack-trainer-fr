@@ -20,6 +20,7 @@ Le profil France est inspiré du cadre français, mais les règlements intérieu
 - Les profils US distribuent une carte fermée au croupier. Avec un As ou une carte de valeur 10 visible, le moteur vérifie le blackjack avant les décisions ; l'assurance est résolue lors du choix d'assurance ou du refus.
 - La carte fermée n'entre pas dans le compte Hi-Lo avant d'être révélée. Elle est comptée une seule fois à sa révélation.
 - La suite de tests vérifie la classification Hi-Lo complète (2–6 : +1, 7–9 : 0, 10–As : −1), la somme nulle d'un jeu complet et l'ajout unique de la carte fermée au compte lors de sa révélation, y compris après franchissement de la carte de coupe.
+- Le compte réel divise le running count par le nombre exact de cartes inconnues (carte fermée comprise, carte de coupe exclue) ; aucun plancher artificiel de 0,25 jeu n'est appliqué. Lorsque le sabot ne contient plus de carte inconnue, le compte réel est indisponible.
 - La carte fermée reste incluse dans l'estimation des cartes invisibles, même après atteinte de la carte de coupe ; elle n'entre dans le compte courant qu'à sa révélation.
 - Les profils sont conservés localement. Un changement de profil est bloqué pendant une manche et démarre un nouveau sabot après la manche.
 
