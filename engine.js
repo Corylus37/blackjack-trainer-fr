@@ -378,7 +378,7 @@ const engine = (() => {
     const baseRank=rankRaw(cards[0].r);
     const initialHand={raw:rankRaw(cards[0].r)+rankRaw(cards[1].r),aces:(cards[0].r==='A'?1:0)+(cards[1].r==='A'?1:0),count:2,bet:1,done:false,pairValue:baseRank,locked:false};
     const split=splitBranch([initialHand],0,initial,true);
-    return overflow?null:split;
+    return {ev:overflow?null:split,cap:overflow};
   }
   // Exact live-table EV for a non-ace re-split decision. All current hands
   // are optimized jointly against one dealer outcome and one shared finite shoe.
@@ -582,10 +582,20 @@ const engine = (() => {
     // Ace branches respect one-card-only and re-split-ace settings.
     const pair=canSplit(cards,profileId);
     const acePair=cards.length===2&&cards.every(c=>c.r==='A');
-    const splitEligible=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2;
+    const splitEligibleENHC=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2;
+    const splitEligibleHole=pair&&profile.holeCard&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2&&!!hiddenCard;
+    const splitEligible=splitEligibleENHC||splitEligibleHole;
     const playableSplitAcePair=fromSplit&&acePair&&!profile.splitAcesOneCard&&!profile.resplitAces;
     if(pair&&!splitEligible&&!playableSplitAcePair)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
-    if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender);
+    if(profile.holeCard){
+      const base=recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender);
+      if(!splitEligibleHole||!base||base.source!=='composition')return base;
+      const splitResult=recommendHoleCardSplitEV(cards,dealerRank,remainingCards,hiddenCard,profile);
+      if(!splitResult||splitResult.ev===null)return {action:base.action,source:splitResult?.cap?'split-cap':'basic-pair'};
+      const values={...base.values,split:splitResult.ev};
+      const action=splitResult.ev>values[base.action]+1e-10?'split':base.action;
+      return {action,source:'split-composition',values};
+    }
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
     for(const c of remainingCards){
