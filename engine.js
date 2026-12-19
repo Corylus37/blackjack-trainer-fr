@@ -343,22 +343,23 @@ const engine = (() => {
       if(profile.doubleMode==='hard-10-11')return hand.raw>=10&&hand.raw<=11;
       return false;
     }
-    function makeChild(pairRank,drawIndex,bet,resultingHandsCount){
+    function makeChild(pairRank,drawIndex,bet,resultingHandsCount,cardsLeftAfterSplit){
       const baseRank=rankRaw(pairRank),aceSplit=pairRank==='A',raw=baseRank+cardRaw(drawIndex),aces=(aceSplit?1:0)+cardAce(drawIndex);
       const pair=categories[drawIndex].pair,locked=aceSplit&&profile.splitAcesOneCard;
-      const canResplit=aceSplit&&pair&&profile.resplitAces&&resultingHandsCount<profile.maxSplitHands;
+      const canResplit=aceSplit&&pair&&profile.resplitAces&&resultingHandsCount<profile.maxSplitHands&&cardsLeftAfterSplit>=2;
       const value=handTotal(raw,aces);
       return {raw,aces,count:2,bet,done:locked?!canResplit:value>=21,locked,pairRank:pair?pairRank:null};
     }
     function splitBranch(hands,index,scenarios,initialSplit=false){
       const hand=hands[index],pairRank=hand.pairRank,left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
-      if(pairRank===null||(!initialSplit&&pairRank==='A'&&!profile.resplitAces)||hands.length>=profile.maxSplitHands||left<2){if(profile.maxSplitHands===3)console.log('DEBUG_SPLIT_GUARD',{pairRank,initialSplit,handsLength:hands.length,max:profile.maxSplitHands,left});return null;}
+      if(pairRank===null||(!initialSplit&&pairRank==='A'&&!profile.resplitAces)||hands.length>=profile.maxSplitHands||left<2)return null;
       let ev=0;
       for(const first of drawBranches(scenarios)){
         for(const second of drawBranches(first.scenarios)){
           const resultingHandsCount=hands.length+1;
-          const firstHand=makeChild(pairRank,first.index,hand.bet,resultingHandsCount);
-          const secondHand=makeChild(pairRank,second.index,hand.bet,resultingHandsCount);
+          const cardsLeftAfterSplit=second.scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+          const firstHand=makeChild(pairRank,first.index,hand.bet,resultingHandsCount,cardsLeftAfterSplit);
+          const secondHand=makeChild(pairRank,second.index,hand.bet,resultingHandsCount,cardsLeftAfterSplit);
           const nextHands=hands.slice();nextHands.splice(index,1,firstHand,secondHand);
           const value=solveHands(nextHands,index,second.scenarios);
           if(value===null)return null;
@@ -379,7 +380,7 @@ const engine = (() => {
       if(!locked){
         const stood=hands.slice();stood[index]={...hand,done:true};
         best=solveHands(stood,index+1,scenarios);
-        if(best===null){if(profile.maxSplitHands===3)console.log('DEBUG_NULL_STAND',{index,hands:hands.map(h=>({raw:h.raw,aces:h.aces,pairRank:h.pairRank,locked:h.locked,done:h.done})),left});return null;}
+        if(best===null)return null;
       }
       const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
       if(left&&!locked){
@@ -402,17 +403,16 @@ const engine = (() => {
         if(doubleAllowed)best=Math.max(best,double);
       }
       const acePair=hand.pairRank==='A';
-      const mayResplit=hand.count===2&&hand.pairRank!==null&&(!acePair||profile.resplitAces)&&hands.length<profile.maxSplitHands;
+      const mayResplit=hand.count===2&&hand.pairRank!==null&&(!acePair||profile.resplitAces)&&hands.length<profile.maxSplitHands&&left>=2;
       if(mayResplit){
         const split=splitBranch(hands,index,scenarios,false);
-        if(split===null){if(profile.maxSplitHands===3)console.log('DEBUG_NULL_RESPLIT',{index,hands:hands.map(h=>({raw:h.raw,aces:h.aces,pairRank:h.pairRank,locked:h.locked,done:h.done})),left,max:profile.maxSplitHands});return null;}
+        if(split===null)return null;
         best=best===null?split:Math.max(best,split);
       }
       playerMemo.set(key,best);return best;
     }
     const initialHand={raw:rankRaw(cards[0].r)+rankRaw(cards[1].r),aces:(cards[0].r==='A'?1:0)+(cards[1].r==='A'?1:0),count:2,bet:1,done:false,pairRank:cards[0].r,locked:false};
     const split=splitBranch([initialHand],0,initial,true);
-    if(cards[0].r==='8'&&profile.maxSplitHands===3)console.log('DEBUG_HOLE_SPLIT',{max:profile.maxSplitHands,initial:initial.length,left:initial[0]?.counts.reduce((sum,n)=>sum+n,0),split,overflow,profileId:profile.id});
     return {ev:overflow?null:split,cap:overflow};
   }
   // Exact live-table solver for hole-card/peek profiles. The hidden card
@@ -520,6 +520,7 @@ const engine = (() => {
       }
       return ev;
     }
+    const initialCardsLeft=initial[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
     const unit=Number(activeInput.bet);
     if(!Number.isFinite(unit)||unit<=0)return {source:'table-split-unsupported'};
     const hands=tableHands.map(input=>{
@@ -530,7 +531,7 @@ const engine = (() => {
       const pairRank=pair&&(!acePair||profile.resplitAces)?input.cards[0].r:null;
       const bet=Number(input.bet);
       if(!Number.isFinite(bet)||bet<=0)return null;
-      const locked=!!input.locked,canResplit=acePair&&profile.resplitAces&&tableHands.length<profile.maxSplitHands;
+      const locked=!!input.locked,canResplit=acePair&&profile.resplitAces&&tableHands.length<profile.maxSplitHands&&initialCardsLeft>=2;
       return {raw,aces,count:input.cards.length,bet:bet/unit,done:!!input.done||(locked&&!canResplit)||handTotal(raw,aces)>=21,locked,pairRank};
     });
     if(hands.some(h=>!h))return {source:'table-split-unsupported'};
@@ -543,10 +544,10 @@ const engine = (() => {
       if(profile.doubleMode==='hard-10-11')return hand.raw>=10&&hand.raw<=11;
       return false;
     }
-    function makeChild(pairRank,drawIndex,bet,resultingHandsCount){
+    function makeChild(pairRank,drawIndex,bet,resultingHandsCount,cardsLeftAfterSplit){
       const baseRank=rankRaw(pairRank),aceSplit=pairRank==='A',raw=baseRank+cardRaw(drawIndex),aces=(aceSplit?1:0)+cardAce(drawIndex);
       const pair=(profile.splitByValue?rankValue(RANKS[drawIndex])===rankValue(pairRank):RANKS[drawIndex]===pairRank),locked=aceSplit&&profile.splitAcesOneCard;
-      const canResplit=aceSplit&&pair&&profile.resplitAces&&resultingHandsCount<profile.maxSplitHands;
+      const canResplit=aceSplit&&pair&&profile.resplitAces&&resultingHandsCount<profile.maxSplitHands&&cardsLeftAfterSplit>=2;
       const value=handTotal(raw,aces);
       return {raw,aces,count:2,bet,done:locked?!canResplit:value>=21,locked,pairRank:pair?pairRank:null};
     }
@@ -557,8 +558,9 @@ const engine = (() => {
       for(const first of drawBranches(scenarios)){
         for(const second of drawBranches(first.scenarios)){
           const resultingHandsCount=allHands.length+1;
-          const firstHand=makeChild(pairRank,first.index,hand.bet,resultingHandsCount);
-          const secondHand=makeChild(pairRank,second.index,hand.bet,resultingHandsCount);
+          const cardsLeftAfterSplit=second.scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+          const firstHand=makeChild(pairRank,first.index,hand.bet,resultingHandsCount,cardsLeftAfterSplit);
+          const secondHand=makeChild(pairRank,second.index,hand.bet,resultingHandsCount,cardsLeftAfterSplit);
           const nextHands=allHands.slice();nextHands.splice(index,1,firstHand,secondHand);
           const value=solveHands(nextHands,index,second.scenarios);
           if(value===null)return null;
@@ -602,7 +604,7 @@ const engine = (() => {
         if(doubleAllowed)best=Math.max(best,double);
       }
       const acePair=hand.pairRank==='A';
-      const mayResplit=hand.count===2&&hand.pairRank!==null&&(!acePair||profile.resplitAces)&&allHands.length<profile.maxSplitHands;
+      const mayResplit=hand.count===2&&hand.pairRank!==null&&(!acePair||profile.resplitAces)&&allHands.length<profile.maxSplitHands&&left>=2;
       if(mayResplit){
         const split=splitBranch(allHands,index,scenarios);
         if(split===null)return null;
@@ -632,7 +634,7 @@ const engine = (() => {
       return null;
     }
     const activeHand=hands[activeIndex],acePairNow=activeHand.pairRank==='A';
-    const canSplitNow=activeHand.pairRank!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands;
+    const canSplitNow=activeHand.pairRank!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands&&left>=2;
     const values={stand:activeHand.locked?null:rootAction('stand'),hit:activeHand.locked?null:rootAction('hit'),double:!activeHand.locked&&canDouble(activeHand)?rootAction('double'):null};
     values.split=canSplitNow?rootAction('split'):null;
     if(overflow||(!activeHand.locked&&(values.stand===null||values.hit===null||(canDouble(activeHand)&&values.double===null)))||(canSplitNow&&values.split===null))return {source:'table-split-cap'};
