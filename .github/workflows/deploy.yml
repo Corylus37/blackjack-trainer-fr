@@ -2,6 +2,8 @@ name: Validate and deploy Blackjack Trainer FR
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +33,7 @@ jobs:
       - name: Simuler une manche avec partage et double
         run: node tests/integration.test.js
   deploy:
+    if: github.event_name != 'pull_request'
     needs: test
     name: Publication GitHub Pages
     environment:
