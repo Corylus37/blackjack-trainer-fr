@@ -352,6 +352,7 @@ assert.equal(liveAceAdvice.action,'split','A locked ace pair can only be re-spli
 const negativeAceAdvice=E.recommendTableComposition(liveAceTable,1,'A',c('10','J','Q'),'france');
 assert.equal(negativeAceAdvice.source,'table-split-composition');
 assert.equal(negativeAceAdvice.values.split,-3,'A forced ace re-split must preserve a negative EV when the dealer makes a natural');
+E.setResplitAces(true);E.setMaxSplitHands(4);
 const exhaustedAceTable=[
   {cards:c('10','6'),bet:10,done:false,fromSplit:true},
   {cards:c('A','A'),bet:10,done:false,locked:true,fromSplit:true,fromAces:true}
@@ -362,6 +363,7 @@ assert.ok(Number.isFinite(exhaustedAceAdvice.values.hit),'ENHC hit EV must remai
 const exhaustedHoleAceAdvice=E.recommendHoleCardTableComposition(exhaustedAceTable,0,'6',c('10','10'),{r:'2',s:'♣'},'usS17');
 assert.equal(exhaustedHoleAceAdvice.source,'table-split-composition','Hole-card table solver must settle a locked ace pair when earlier draws leave fewer than two cards');
 assert.ok(Number.isFinite(exhaustedHoleAceAdvice.values.hit),'Hole-card hit EV must remain exact when a later locked ace hand can no longer resplit');
+E.setResplitAces(false);
 
 assert.equal(E.recommendTableComposition(liveAceTable,1,'6',c('10','J','Q','K'),'usH17').source,'table-split-unsupported','US H17 ace re-splits remain outside the ENHC solver');
 E.setResplitAces(false);E.setMaxSplitHands(2);
