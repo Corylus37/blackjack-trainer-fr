@@ -200,7 +200,7 @@
     else if(advancedStrategy&&advice?.source==='resplit-aces-rule'){evBox.hidden=false;evBox.textContent='Re-séparation des As autorisée : l’EV de cette décision n’est pas calculée.';}
      else if(advancedStrategy&&advice?.source==='basic-pair'){evBox.hidden=false;evBox.textContent=advice.action==='split'?'EV du partage non calculée : les branches complètes des splits restent à modéliser.':'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.';}
     else {evBox.hidden=true;evBox.textContent='';}
-    if(playing&&selectedSurrender&&E.getProfile(ruleProfile).holeCard)$('strategy-detail').textContent+=' Abandon tardif disponible, mais son EV n’est pas calculée et le conseil ne le compare pas.';
+    if(playing&&!$('surrender').disabled)$('strategy-detail').textContent+=' Abandon tardif disponible, mais son EV n’est pas calculée et le conseil ne le compare pas.';
     $('strategy-mode-toggle').textContent='Mode avancé : '+(advancedStrategy?'activé':'désactivé');
     const profile=E.getProfile(ruleProfile),payoutLabel=selectedBlackjackPayout===1.5?'3:2':'6:5';
     const payoutNotice=ruleProfile==='france'&&selectedBlackjackPayout!==1.5?' Paiement 6:5 non conforme au profil français de référence.':'';

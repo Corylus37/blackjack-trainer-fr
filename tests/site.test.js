@@ -20,6 +20,7 @@ assert.ok(html.includes('id="resplit-aces"')&&app.includes('bjfr-resplit-aces'),
 assert.ok(html.includes('id="split-aces-one-card"')&&app.includes('bjfr-split-aces-one-card'),'The split-ace one-card rule must be configurable and persistent');
 assert.ok(html.includes('id="surrender-option"')&&html.includes('id="surrender"')&&app.includes('bjfr-late-surrender'),'Late surrender must be configurable and available as a table action');
 assert.ok(app.includes('!profile.holeCard')&&app.includes('h.surrendered=true'),'Late surrender must be restricted to hole-card rules and settle explicitly');
+assert.ok(app.includes("if(playing&&!$('surrender').disabled)"),'The surrender EV disclaimer must only appear when the action is available');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setSplitAcesOneCard'),'The engine must expose the split-ace draw rule');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setResplitAces')&&app.includes('selectedResplitAces'),'The engine and live split handler must enforce resplitting aces');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setMaxSplitHands')&&app.includes('round.hands.length>=selectedMaxSplitHands'),'The engine and live action handler must enforce the split-hand limit');
