@@ -310,7 +310,7 @@
   const formatProfileMessage=(key,values={})=>{
     const template=profileTemplates[language]?.[key];
     if(!template)return key;
-    return template.replace(/\\{([a-zA-Z]+)\\}/g,(token,name)=>
+    return template.replace(/\{([a-zA-Z]+)\}/g,(token,name)=>
       Object.prototype.hasOwnProperty.call(values,name)?String(values[name]):token
     );
   };
