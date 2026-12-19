@@ -89,3 +89,6 @@ Le projet n'est pas encore prêt à être vendu. Il reste notamment à réaliser
 Les profils actuels sont des configurations pédagogiques précises, pas un catalogue exhaustif des casinos ou juridictions. Toute règle non représentée doit être explicitement signalée.
 
 La présente liste est une préparation interne et ne constitue pas un avis juridique.
+
+
+Documents de préparation interne : [brouillon de confidentialité](docs/PRIVACY_POLICY_DRAFT.md), [brouillon des conditions d'utilisation](docs/TERMS_DRAFT.md) et [préparation commerciale](docs/COMMERCIAL_READINESS.md). Ces documents ne sont pas publiables sans validation juridique.
