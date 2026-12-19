@@ -39,8 +39,8 @@ assert.equal(elements.get('xp-value').textContent,0,'Corrupted XP values must be
 assert.equal(elements.get('hands-value').textContent,0,'Negative or non-numeric progress counters must be reset safely');
 assert.equal(elements.get('wins-value').textContent,0,'Corrupted win counters must be reset safely');
 elements.get('academy-next').click();
-const academyCards=[...elements.get('academy-player').innerHTML.matchAll(/<span>([^<]+)<\\/span><span class="suit">([^<]+)<\\/span>/g)].map(m=>m[1]+m[2]);
-const dealerCard=[...elements.get('academy-dealer').innerHTML.matchAll(/<span>([^<]+)<\\/span><span class="suit">([^<]+)<\\/span>/g)].map(m=>m[1]+m[2]);
+const academyCards=[...elements.get('academy-player').innerHTML.matchAll(/<span>([^<]+)<\/span><span class="suit">([^<]+)<\/span>/g)].map(m=>m[1]+m[2]);
+const dealerCard=[...elements.get('academy-dealer').innerHTML.matchAll(/<span>([^<]+)<\/span><span class="suit">([^<]+)<\/span>/g)].map(m=>m[1]+m[2]);
 assert.equal(new Set([...academyCards,...dealerCard]).size,3,'Academy scenarios must never deal the same physical card twice');
 assert.equal(shoeDeckCalls.at(-1),6,'Academy scenarios must use the selected six-deck shoe');
 assert.ok(JSON.parse(store.get('bjfr-session-v1')).shoe.every(card=>card.cut===true||['A','2','3','4','5','6','7','8','9','10','J','Q','K'].includes(card.r)),'Invalid saved cards must be replaced with a fresh valid shoe');
