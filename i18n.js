@@ -396,6 +396,9 @@
     }
     return output;
   };
+  const enhcInsuranceEVNotice='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
+  dictionaries.en[enhcInsuranceEVNotice]="Insurance — exact EV unavailable with ENHC: the dealer's second card is drawn after the player's decisions; player draws can change the probability.";
+  dictionaries.es[enhcInsuranceEVNotice]='Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.';
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply};
   document.addEventListener('DOMContentLoaded',()=>{
     const selector=document.getElementById('language-select');
