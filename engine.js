@@ -213,8 +213,9 @@ const engine = (() => {
   function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false, hiddenCard=null, allowSurrender=false) {
     const profile=getProfile(profileId);
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
-    // Exact split EV is deliberately limited to ENHC S17, two hands maximum,
-    // no re-splitting and non-ace pairs. Unsupported rules retain the reference chart.
+    // Exact split EV currently supports non-ace pairs in ENHC S17, including
+    // non-ace re-splitting up to the configured hand limit. Unsupported rules
+    // and state-cap exits retain the reference chart without partial EV.
     const pair=canSplit(cards,profileId);
     const splitEligible=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2&&cards.every(c=>c.r!=='A');
     if(pair&&!splitEligible)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
