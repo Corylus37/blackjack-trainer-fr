@@ -91,7 +91,7 @@ E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣
 window.BJFR_I18N.setLanguage('en');
 elements.get('rules-profile').value='usS17';
 elements.get('rules-profile').change();
-assert.ok(elements.get('profile-badge').textContent.includes('US-style example — S17 · hole card')&&elements.get('profile-badge').textContent.includes('decks'),'The profile label must describe a US-style configuration and its deck count: '+JSON.stringify({badge:elements.get('profile-badge').textContent,description:elements.get('profile-description').textContent,language:window.BJFR_I18N?.language}));
+assert.ok(elements.get('profile-badge').textContent.includes('US-style example — S17 · hole card')&&elements.get('profile-badge').textContent.includes('decks'),'The profile badge must be translated into English and show the US-style S17 rules and deck count');
 window.BJFR_I18N.setLanguage('fr');
 elements.get('deal').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21','US peek must reveal and settle dealer blackjack immediately');
