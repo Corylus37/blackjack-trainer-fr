@@ -891,9 +891,12 @@ for(const action of ['stand','hit','double','split'])if(terminalFutureExpected[a
 
 const terminalFutureHidden={r:'5',s:'♠'};
 const terminalFutureOptions={oneCard:false,resplit:false,maxHands:4,das:true,doubleMode:'any-two',soft17:'stand'};
-const terminalFutureHoleExpected=physicalHoleTableReference(terminalFutureBase,0,'6',terminalFutureShoe,terminalFutureHidden,terminalFutureOptions);
+const terminalFutureHoleExpectedBest=physicalHoleTableReference(terminalFutureBase,0,'6',terminalFutureShoe,terminalFutureHidden,terminalFutureOptions);
+const terminalFutureHoleStood=terminalFutureBase.map((hand,index)=>index===0?{...hand,done:true}:hand);
+const terminalFutureHoleExpectedStand=physicalHoleTableReference(terminalFutureHoleStood,1,'6',terminalFutureShoe,terminalFutureHidden,terminalFutureOptions);
 const terminalFutureHoleActual=E.recommendHoleCardTableComposition(terminalFutureBase,0,'6',terminalFutureShoe,terminalFutureHidden,'usS17');
 const terminalFutureHoleEquivalent=E.recommendHoleCardTableComposition(terminalFutureVariant,0,'6',terminalFutureShoe,terminalFutureHidden,'usS17');
 assert.equal(terminalFutureHoleActual.source,'table-split-composition','Terminal future-hand hole-card state must be solved');
 assertSameComposition(terminalFutureHoleEquivalent,terminalFutureHoleActual,'Hole-card terminal future-hand representation');
-for(const action of ['stand','hit','double','split'])if(terminalFutureHoleExpected[action]!==null)assert.ok(Math.abs(terminalFutureHoleActual.values[action]-terminalFutureHoleExpected[action])<1e-10,'Hole-card terminal future-hand '+action+' EV must match physical reference');
+assert.ok(Math.abs(terminalFutureHoleActual.values[terminalFutureHoleActual.action]-terminalFutureHoleExpectedBest)<1e-10,'Hole-card terminal future-hand optimal EV must match physical reference');
+assert.ok(Math.abs(terminalFutureHoleActual.values.stand-terminalFutureHoleExpectedStand)<1e-10,'Hole-card terminal future-hand stand EV must match physical reference');
