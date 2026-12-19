@@ -361,7 +361,7 @@
     persist();render();
   }
   function changeBet(delta){if(round&&!round.done)return;bet=Math.max(1,Math.min(500,bet+delta,bankroll));$('bet-value').textContent=bet;persist();}
-  function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
+  function tab(name){document.querySelectorAll('.tab').forEach(b=>{const selected=b.dataset.tab===name;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));}
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
   $('rules-profile').value=ruleProfile;
   $('rules-profile').addEventListener('change',()=>{

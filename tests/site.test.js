@@ -121,3 +121,14 @@ assert.ok(app.includes('EV de cette main appariée non calculée'),'Other pair a
 assert.ok(html.includes('id="table-hint"'),'Table shoe hint must have a dynamic target');
 assert.ok(app.includes("selectedDecks===1?'jeu':'jeux'"),'Table hint must use the selected deck count with correct French singular/plural');
 assert.ok(i18n.includes('for (const decks of [1,2,4,6,8])'),'Dynamic shoe hint must have translations for every supported deck count');
+
+
+// Screen-reader feedback and navigation state remain synchronized.
+for(const [id,panel] of [['table','table'],['count','count'],['academy','academy'],['learn','learn']]){
+  assert.ok(html.includes('data-tab="'+id+'" aria-controls="'+panel+'"'),'Navigation control must identify its controlled panel: '+id);
+  assert.ok(html.includes('data-tab="'+id+'" aria-controls="'+panel+'" aria-pressed='),'Navigation control must expose its pressed state: '+id);
+}
+assert.ok(app.includes("b.setAttribute('aria-pressed',String(selected))"),'Panel navigation must update the accessible selected state');
+assert.ok(html.includes('id="count-feedback" class="feedback" aria-live="polite" aria-atomic="true"'),'Hi-Lo feedback must be announced politely');
+assert.ok(html.includes('id="sequence-feedback" class="feedback" aria-live="polite" aria-atomic="true"'),'Sequence feedback must be announced politely');
+assert.ok(html.includes('id="strategy-advice" aria-live="polite" aria-atomic="true"'),'Strategy advice changes must be announced politely');
