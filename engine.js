@@ -284,7 +284,8 @@ const engine = (() => {
     const initial=[];
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
     const MAX_STATES=250000;
-    let states=0,overflow=false;
+    let states=0,overflow=false,cacheStatsLogged=false;
+    let dealerDistributionCalls=0,dealerDistributionHits=0,dealerDistributionMisses=0;
     const playerMemo=new Map(),dealerMemo=new Map();
     // Posterior weights are determined by each hole-card category and remaining
     // counts. Excluding their floating representation reuses equivalent states
@@ -329,12 +330,14 @@ const engine = (() => {
     // Cache the distribution independently of player terminal totals/wagers.
     const dealerOutcomeMemo=new Map();
     function dealerOutcomeDistribution(shoe,dRaw,dAces,n,cardsLeft){
+      dealerDistributionCalls++;
       const dealerValue=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
       const dealerCounts=Array(10).fill(0);
       for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
       const key=dealerCounts.join(',')+'|'+dealerValue+'|'+(soft?1:0);
-      if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
-      if(++states>MAX_STATES){overflow=true;return null;}
+      if(dealerOutcomeMemo.has(key)){dealerDistributionHits++;return dealerOutcomeMemo.get(key);}
+      dealerDistributionMisses++;
+      if(++states>MAX_STATES){overflow=true;if(!cacheStatsLogged){cacheStatsLogged=true;console.log('[split-cache-profile]',JSON.stringify({calls:dealerDistributionCalls,hits:dealerDistributionHits,misses:dealerDistributionMisses,stored:dealerOutcomeMemo.size}));}return null;}
       const distribution=new Float64Array(24);
       if(dealerValue>21)distribution[1]=1;
       else{
