@@ -21,7 +21,7 @@ const document={
   getElementById:id=>elements.get(id)||new FakeElement(id),
   querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[]
 };
-const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{r:'X',s:'?' }],cutReached:false,runningCount:0,bet:10,round:{dealer:null,hands:{}},active:99,profileId:'france',decks:6})]]);
+const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{r:'X',s:'?' }],cutReached:false,runningCount:0,bet:10,round:{dealer:null,hands:{}},active:99,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
 const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
 const window={addEventListener(){}};
 const context={document,window,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date};
@@ -34,6 +34,9 @@ E.createShoe=()=>[
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : désactivé');
 assert.equal(elements.get('deal').disabled,false,'Malformed saved sessions must be discarded instead of crashing the application');
+assert.equal(elements.get('xp-value').textContent,0,'Corrupted XP values must be reset safely');
+assert.equal(elements.get('hands-value').textContent,0,'Negative or non-numeric progress counters must be reset safely');
+assert.equal(elements.get('wins-value').textContent,0,'Corrupted win counters must be reset safely');
 assert.ok(JSON.parse(store.get('bjfr-session-v1')).shoe.every(card=>card.cut===true||['A','2','3','4','5','6','7','8','9','10','J','Q','K'].includes(card.r)),'Invalid saved cards must be replaced with a fresh valid shoe');
 elements.get('strategy-mode-toggle').click();
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé');
