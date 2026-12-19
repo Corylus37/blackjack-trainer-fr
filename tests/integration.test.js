@@ -38,9 +38,11 @@ assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : ac
 assert.equal(store.get('bjfr-advanced-strategy'),'true');
 elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 16');
-elements.get('split').click();
-assert.equal(elements.get('strategy-ev-values').hidden,false,'split EV limitation is displayed in advanced mode');
+assert.equal(elements.get('strategy-ev-values').hidden,false,'pair EV limitation is displayed in advanced mode');
 assert.ok(elements.get('strategy-ev-values').textContent.includes('EV du partage non calculée'));
+elements.get('split').click();
+assert.equal(elements.get('strategy-ev-values').hidden,false,'finite-shoe EV values remain available after the split');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('EV nette par mise initiale'));
 assert.equal(elements.get('hand-index').textContent,'· 1/2');
 assert.equal(elements.get('player-total').textContent,'Total : 10','first split hand remains active');
 elements.get('double').click();
