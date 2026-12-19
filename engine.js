@@ -13,6 +13,12 @@ const engine = (() => {
   const isSoft = cards => cards.some(c => c.r === 'A') && cards.reduce((n,c) => n + (c.r === 'A' ? 1 : value(c.r)),0) + 10 <= 21;
   const isNatural = hand => !hand.fromSplit && hand.cards.length === 2 && total(hand.cards) === 21;
   const rankValue = rank => rank === 'A' ? 11 : ['10','J','Q','K'].includes(rank) ? 10 : Number(rank);
+  const PROFILES = {
+    france: {id:'france',name:'France — ENHC S17',decks:6,dealerSoft17:'stand',holeCard:false,noHoleCard:true,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false},
+    usS17: {id:'usS17',name:'États-Unis — S17',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:true},
+    usH17: {id:'usH17',name:'États-Unis — H17',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:true}
+  };
+  const getProfile = id => PROFILES[id] || PROFILES.france;
   function shuffle(cards, random=Math.random) {
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     return cards;
@@ -27,7 +33,8 @@ const engine = (() => {
     return cards;
   }
   // Reference chart: six decks, S17, DAS, no surrender. The table is a teaching baseline, not an ENHC-specific certified chart.
-  function recommend(cards, dealerRank) {
+  function recommend(cards, dealerRank, profileId='france') {
+    const profile=getProfile(profileId);
     if(!cards?.length || !dealerRank) return null;
     const up = dealerRank==='A'?11:rankValue(dealerRank);
     const vals=cards.map(c=>rankValue(c.r));
@@ -36,7 +43,8 @@ const engine = (() => {
     const d=(a,b)=>up>=a&&up<=b;
     if(pair) {
       const p=vals[0];
-      if(p===11 || p===8) return 'split';
+      if(p===11) return profile.noHoleCard && up===11 ? 'hit' : 'split';
+      if(p===8) return profile.noHoleCard && (up===10||up===11) ? 'hit' : 'split';
       if(p===10) return 'stand';
       if(p===9) return (d(2,6)||up===8||up===9)?'split':'stand';
       if(p===7) return d(2,7)?'split':'hit';
@@ -46,9 +54,9 @@ const engine = (() => {
       if(p===2||p===3) return d(2,7)?'split':'hit';
     }
     if(soft) {
-      if(t===19) return 'stand';
+      if(t===19) return profile.dealerSoft17==='hit' && up===6 ? 'double' : 'stand';
       if(t>=20) return 'stand';
-      if(t===18) return d(3,6)?'double':(up===2||up===7||up===8)?'stand':'hit';
+      if(t===18) return profile.dealerSoft17==='hit' && up===2 ? 'double' : d(3,6)?'double':(up===2||up===7||up===8)?'stand':'hit';
       if(t===17) return d(3,6)?'double':'hit';
       if(t===15||t===16) return d(4,6)?'double':'hit';
       if(t===13||t===14) return d(5,6)?'double':'hit';
@@ -57,12 +65,15 @@ const engine = (() => {
     if(t>=17) return 'stand';
     if(t>=13) return d(2,6)?'stand':'hit';
     if(t===12) return d(4,6)?'stand':'hit';
-    if(t===11) return up===11?'hit':'double';
+    if(t===11) return up===11 ? (profile.dealerSoft17==='hit'?'double':'hit') : (profile.noHoleCard&&up===10?'hit':'double');
     if(t===10) return d(2,9)?'double':'hit';
     if(t===9) return d(3,6)?'double':'hit';
     return 'hit';
   }
-  function dealerShouldHit(cards) { return total(cards)<17; }
+  function dealerShouldHit(cards, profileId='france') {
+    const t=total(cards);
+    return t<17 || (t===17 && isSoft(cards) && getProfile(profileId).dealerSoft17==='hit');
+  }
   function nextActiveIndex(hands, active) {
     for(let step=1;step<=hands.length;step++){const index=(active+step)%hands.length;if(!hands[index].done)return index;}
     return -1;
@@ -80,8 +91,10 @@ const engine = (() => {
 
   // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
   // Pair splitting intentionally retains the published basic-strategy recommendation.
-  function recommendComposition(cards, dealerRank, remainingCards) {
+  function recommendComposition(cards, dealerRank, remainingCards, profileId='france') {
+    const profile=getProfile(profileId);
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
+    if(profile.holeCard) return {action:recommend(cards,dealerRank,profileId),source:'profile-chart-only'};
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
     for(const c of remainingCards){
@@ -90,7 +103,7 @@ const engine = (() => {
     }
     if (counts.reduce((a,b)=>a+b,0)<2) return null;
     const pair=cards.length===2 && rankValue(cards[0].r)===rankValue(cards[1].r);
-    if(pair) return {action:recommend(cards,dealerRank),source:'basic-pair'};
+    if(pair) return {action:recommend(cards,dealerRank,profileId),source:'basic-pair'};
     const add=(cs,i)=>{const next=cs.slice();next[i]--;return next;};
     const cardRaw=i=>i===0?1:i===9?10:i+1;
     const cardAce=i=>i===0?1:0;
@@ -142,7 +155,7 @@ const engine = (() => {
     if(cards.length===2&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;

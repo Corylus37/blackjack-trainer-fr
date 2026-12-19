@@ -47,3 +47,17 @@ assert.equal(E.settle({cards:c('10','8','2'),fromSplit:false},c('10','7')),'win'
 const shoe=E.createShoe(()=>0.5); assert.equal(shoe.filter(x=>!x.cut).length,307); assert.equal(shoe.filter(x=>x.cut).length,1);
 const cutIndex=shoe.findIndex(x=>x.cut); assert.ok(cutIndex>=52&&cutIndex<=78);
 console.log('Blackjack engine: all assertions passed.');
+
+assert.equal(E.getProfile('france').noHoleCard,true);
+assert.equal(E.recommend(c('8','8'),'10','france'),'hit','ENHC: 8s hit against a ten');
+assert.equal(E.recommend(c('8','8'),'A','france'),'hit','ENHC: 8s hit against an ace');
+assert.equal(E.recommend(c('A','A'),'A','france'),'hit','ENHC: aces hit against an ace');
+assert.equal(E.recommend(c('6','5'),'10','france'),'hit','ENHC: hard 11 hits against a ten');
+assert.equal(E.recommend(c('A','8'),'6','usS17'),'stand');
+assert.equal(E.recommend(c('6','5'),'A','usS17'),'hit');
+assert.equal(E.recommend(c('6','5'),'A','usH17'),'double');
+assert.equal(E.recommend(c('A','7'),'2','usH17'),'double');
+assert.equal(E.recommend(c('A','8'),'6','usH17'),'double');
+assert.equal(E.dealerShouldHit(c('A','6'),'usS17'),false);
+assert.equal(E.dealerShouldHit(c('A','6'),'usH17'),true);
+assert.equal(E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K','A'),'usS17').source,'profile-chart-only');
