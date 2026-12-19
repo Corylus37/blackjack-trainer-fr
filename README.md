@@ -1,6 +1,6 @@
 # Blackjack Trainer
 
-Internationalisation : français, anglais et espagnol, avec mémorisation locale de la langue choisie. Trois configurations pédagogiques sont proposées (France-inspired ENHC S17, US-style S17 hole-card et US-style H17 hole-card). Le nombre de jeux (1, 2, 4, 6 ou 8) se choisit indépendamment de la configuration de règles. Ce catalogue n'est pas exhaustif : les règles d'une table réelle doivent être vérifiées individuellement. Les traductions nécessitent encore une relecture humaine native avant commercialisation.
+Internationalisation : français, anglais et espagnol, avec mémorisation locale de la langue choisie. Trois configurations pédagogiques sont proposées (France-inspired ENHC S17, US-style S17 hole-card et US-style H17 hole-card). Le nombre de jeux (1, 2, 4, 6 ou 8) se choisit indépendamment de la configuration de règles ; avec le profil français, tout nombre différent de six est explicitement signalé comme une configuration personnalisée et non comme le cadre réglementaire français de référence. Ce catalogue n'est pas exhaustif : les règles d'une table réelle doivent être vérifiées individuellement. Les traductions nécessitent encore une relecture humaine native avant commercialisation.
 
 Application web progressive gratuite pour apprendre le blackjack, s'entraîner à la stratégie de base et maîtriser le comptage Hi-Lo.
 
