@@ -19,6 +19,7 @@ Le profil France est inspiré du cadre français, mais les règlements intérieu
 - Le profil France suit le modèle ENHC : le croupier n'a qu'une carte visible pendant les décisions du joueur ; sa seconde carte est tirée ensuite. Un blackjack du croupier peut donc faire perdre les mises supplémentaires.
 - Les profils US distribuent une carte fermée au croupier. Avec un As ou une carte de valeur 10 visible, le moteur vérifie le blackjack avant les décisions ; l'assurance est résolue lors du choix d'assurance ou du refus.
 - La carte fermée n'entre pas dans le compte Hi-Lo avant d'être révélée. Elle est comptée une seule fois à sa révélation.
+- La carte fermée reste incluse dans l'estimation des cartes invisibles, même après atteinte de la carte de coupe ; elle n'entre dans le compte courant qu'à sa révélation.
 - Les profils sont conservés localement. Un changement de profil est bloqué pendant une manche et démarre un nouveau sabot après la manche.
 
 ## 3. Stratégie de base
@@ -40,7 +41,7 @@ Les valeurs sont exprimées en unités de mise initiale. Un test déterministe c
 - tirer donne −1, car le joueur dépasse 21 ;
 - doubler donne −2, car la mise est doublée avant le bust.
 
-Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible. Le traitement du blackjack naturel du joueur distingue désormais le paiement 3:2 lorsque le croupier n'a pas de naturel et l'égalité lorsque le croupier obtient également un blackjack naturel. Le calcul reçoit aussi l'état de partage de la main : un 21 en deux cartes obtenu après séparation n'est jamais traité comme un blackjack naturel et ne reçoit pas le bonus 3:2. Le test d'intégration couvre désormais le cas réel d'une paire de 10 séparée, suivie d'un As, et vérifie que le conseiller affiche un gain normal de +1 unité. L'article 55-4 français précise explicitement qu'un 21 obtenu après partage d'une paire d'As ou de cartes valant 10 n'est pas un blackjack naturel et est payé à égalité. Dans ce cas, seules l'action et l'EV du naturel sont affichées : tirer et doubler ne sont pas des décisions disponibles.
+Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible. Le traitement du blackjack naturel du joueur distingue désormais le paiement 3:2 lorsque le croupier n'a pas de naturel et l'égalité lorsque le croupier obtient également un blackjack naturel. Le calcul reçoit aussi l'état de partage de la main : un 21 en deux cartes obtenu après séparation n'est jamais traité comme un blackjack naturel et ne reçoit pas le bonus 3:2. Le test unitaire du moteur vérifie l'EV de +1 unité pour ce cas ; le test d'intégration vérifie qu'une main séparée atteignant 21 s'arrête automatiquement, que le tour passe à l'autre main et que le règlement reste à 1:1. L'article 55-4 français précise explicitement qu'un 21 obtenu après partage d'une paire d'As ou de cartes valant 10 n'est pas un blackjack naturel et est payé à égalité. Dans ce cas, seules l'action et l'EV du naturel sont affichées : tirer et doubler ne sont pas des décisions disponibles.
 
 ## 5. Limites mathématiques identifiées
 
@@ -67,6 +68,10 @@ La CI vérifie :
 - 21 en deux cartes après partage : gain normal à 1:1, sans prime de blackjack naturel ;
 - affichage spécifique du blackjack naturel sans valeurs artificielles de tirage ou de double ;
 - affichage des limites de l'EV des splits.
+- arrêt automatique des mains séparées atteignant 21 et règlement à 1:1 ;
+- dénominateur du compte réel incluant la carte fermée après atteinte de la carte de coupe ;
+- rejet des sessions restaurées sans carte visible du croupier ou avec un état de carte de coupe incohérent ;
+- scénarios de l'académie sans doublon physique et séquences Hi-Lo utilisant le nombre de jeux sélectionné.
 
 Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont optimaux pour chaque règle. Il faut une validation indépendante avant toute revendication de précision certifiée.
 
