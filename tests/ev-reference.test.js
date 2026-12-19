@@ -37,8 +37,8 @@ function bestAfterDraw(playerCards,dealerRank,shoe){
   return Math.max(stand,hit);
 }
 function valueOf(cards){return total(cards);}
-function referenceValues(hand,dealer,shoe){
-  const playerNatural=hand.length===2&&total(hand)===21&&hand.some(c=>c.r==='A');
+function referenceValues(hand,dealer,shoe,fromSplit=false){
+  const playerNatural=!fromSplit&&hand.length===2&&total(hand)===21&&hand.some(c=>c.r==='A');
   if(playerNatural)return {stand:standEV(hand,dealer,shoe,true),hit:null,double:null,action:'stand'};
   const stand=standEV(hand,dealer,shoe);
   let hit=0,double=0;
@@ -58,11 +58,12 @@ const scenarios=[
   {name:'hard 11 vs ace',hand:[{r:'5',s:'♠'},{r:'6',s:'♦'}],dealer:'A',shoe:[{r:'10',s:'♣'},{r:'2',s:'♠'},{r:'7',s:'♦'},{r:'3',s:'♥'},{r:'4',s:'♣'}]},
   {name:'three-card 21 vs 6',hand:[{r:'7',s:'♠'},{r:'7',s:'♦'},{r:'7',s:'♥'}],dealer:'6',shoe:[{r:'10',s:'♣'},{r:'2',s:'♠'},{r:'3',s:'♦'},{r:'4',s:'♥'}]},
   {name:'natural 21 vs ace',hand:[{r:'A',s:'♠'},{r:'K',s:'♦'}],dealer:'A',shoe:[{r:'10',s:'♣'},{r:'2',s:'♠'},{r:'7',s:'♦'},{r:'3',s:'♥'},{r:'4',s:'♣'}]},
+  {name:'split 21 vs 6',hand:[{r:'A',s:'♠'},{r:'10',s:'♦'}],dealer:'6',shoe:[{r:'10',s:'♣'},{r:'2',s:'♠'},{r:'3',s:'♦'},{r:'4',s:'♥'}],fromSplit:true},
   {name:'soft 18 vs ten',hand:[{r:'A',s:'♠'},{r:'7',s:'♦'}],dealer:'10',shoe:[{r:'10',s:'♣'},{r:'2',s:'♠'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'5',s:'♣'}]}
 ];
 for(const scenario of scenarios){
-  const expected=referenceValues(scenario.hand,scenario.dealer,scenario.shoe);
-  const actual=E.recommendComposition(scenario.hand,scenario.dealer,scenario.shoe,'france',false);
+  const expected=referenceValues(scenario.hand,scenario.dealer,scenario.shoe,scenario.fromSplit===true);
+  const actual=E.recommendComposition(scenario.hand,scenario.dealer,scenario.shoe,'france',scenario.fromSplit===true);
   assert.ok(actual&&actual.source==='composition',scenario.name+': engine must return composition EV');
   for(const key of ['stand','hit','double']){
     if(expected[key]===null)assert.equal(actual.values[key],null,scenario.name+': '+key+' should be unavailable for a natural');
