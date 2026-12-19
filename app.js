@@ -80,6 +80,7 @@
       if(round.dealerHole&&(profile.noHoleCard||round.dealer.length!==1||round.done===true))return false;
       if(round.done!==undefined&&typeof round.done!=='boolean')return false;
       if(round.done&&!round.hands.every(hand=>hand.done))return false;
+      if(round.done!==true&&round.hands[session.active].done)return false;
       if(round.hands.some(hand=>hand.surrendered)&&(!round.done||round.hands.length!==1||round.hands[0].surrendered!==true||!round.hands[0].done||round.hands[0].fromSplit||round.hands[0].cards.length!==2||session.surrender!==true))return false;
       for(const key of ['insuranceOffer','insuranceTaken'])if(round[key]!==undefined&&typeof round[key]!=='boolean')return false;
       if(round.insurance!==undefined&&(!Number.isFinite(round.insurance)||round.insurance<0||round.insurance>round.hands[0].bet/2))return false;
