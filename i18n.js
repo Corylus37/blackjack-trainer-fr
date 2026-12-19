@@ -119,6 +119,23 @@
   Object.assign(dictionaries.es,{'ABANDONNER':'RENDIRSE','abandonner':'rendirse',' · Abandonner ':' · Rendirse '});
   Object.assign(dictionaries.en,{' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare sur les mains non appariées.':' The basic chart does not compare late surrender; advanced mode compares it on non-pair hands.',' L’EV de l’abandon n’est pas comparée sur les paires, car l’EV des splits n’est pas modélisée.':' Surrender EV is not compared for pairs because split EV is not modelled.',' L’EV de l’abandon n’est pas disponible sans composition complète de la carte fermée.':' Surrender EV is unavailable without the complete hole-card composition.'});
   Object.assign(dictionaries.es,{' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare sur les mains non appariées.':' La tabla básica no compara la rendición tardía; el modo avanzado la compara en manos que no son parejas.',' L’EV de l’abandon n’est pas comparée sur les paires, car l’EV des splits n’est pas modélisée.':' El EV de rendirse no se compara en parejas porque el EV de dividir no está modelado.',' L’EV de l’abandon n’est pas disponible sans composition complète de la carte fermée.':' El EV de rendirse no está disponible sin la composición completa de la carta oculta.'});
+  // Keep dynamically assembled rule and EV messages readable in every supported language.
+  Object.assign(dictionaries.en,{
+    ' jeu(x), S17, sans carte fermée (ENHC), ':' deck(s), S17, no hole card (ENHC), ',
+    ' jeu(x), S17, carte fermée avec vérification du blackjack du croupier (peek), ':' deck(s), S17, hole card with dealer-blackjack peek, ',
+    ' jeu(x), H17, carte fermée avec vérification du blackjack du croupier (peek), ':' deck(s), H17, hole card with dealer-blackjack peek, ',
+    'Les exercices suivent la configuration sélectionnée : ':'Exercises follow the selected setup: ',
+    'Blackjack naturel — EV nette : ':'Natural blackjack — net EV: ',
+    ' unité(s) de mise initiale.':' initial bet unit(s).'
+  });
+  Object.assign(dictionaries.es,{
+    ' jeu(x), S17, sans carte fermée (ENHC), ':' mazo(s), S17, sin carta oculta (ENHC), ',
+    ' jeu(x), S17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazo(s), S17, con carta oculta y comprobación de blackjack del crupier (peek), ',
+    ' jeu(x), H17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazo(s), H17, con carta oculta y comprobación de blackjack del crupier (peek), ',
+    'Les exercices suivent la configuration sélectionnée : ':'Los ejercicios siguen la configuración seleccionada: ',
+    'Blackjack naturel — EV nette : ':'Blackjack natural — EV neto: ',
+    ' unité(s) de mise initiale.':' unidad(es) de apuesta inicial.'
+  });
   const key='bjfr-language';
   const supported=['fr','en','es'];
   let language='fr';
