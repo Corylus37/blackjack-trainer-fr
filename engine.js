@@ -131,7 +131,7 @@ const engine = (() => {
   // Exact finite-shoe EV with a hidden dealer card. The player does not know
   // the hole card: its rank remains a latent variable while player draws update
   // its posterior distribution. A successful peek excludes dealer-natural cards.
-  function recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit) {
+  function recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender=false) {
     if(!hiddenCard||!RANKS.includes(hiddenCard.r))return {action:recommend(cards,dealerRank,profile.id,fromSplit),source:'profile-chart-only'};
     const unseen=[...remainingCards,hiddenCard];
     if(unseen.some(card=>!card||!RANKS.includes(card.r)))return null;
@@ -201,20 +201,22 @@ const engine = (() => {
       hit+=branch.probability*(value>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));
       if(doubleAllowed)double+=branch.probability*(value>21?-2:2*standEV(branch.scenarios,nextRaw,nextAces));
     }
-    const values={stand,hit,double};let action='stand';
+    const surrender=profile.surrender&&allowSurrender&&!fromSplit&&cards.length===2&&!canSplit(cards,profile.id)?-0.5:null;
+    const values={stand,hit,double};if(surrender!==null)values.surrender=surrender;let action='stand';
     if(hit>values[action]+1e-10)action='hit';
     if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
+    if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';
     return {action,source:'composition',values};
   }
   // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
   // Pair splitting intentionally retains the published basic-strategy recommendation.
-  function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false, hiddenCard=null) {
+  function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false, hiddenCard=null, allowSurrender=false) {
     const profile=getProfile(profileId);
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
     // Pair hands must use the profile-aware split rules and never receive a
     // stand/hit/double-only EV that silently omits the split alternative.
     if(canSplit(cards,profileId))return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
-    if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit);
+    if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender);
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
     for(const c of remainingCards){

@@ -292,12 +292,16 @@ elements.get('rules-profile').value='usS17';elements.get('rules-profile').change
 elements.get('surrender-option').value='true';elements.get('surrender-option').change();
 assert.equal(store.get('bjfr-late-surrender'),'true','Late surrender persists locally');
 assert.equal(E.getProfile('usS17').surrender,true,'The engine exposes the independent late-surrender rule');
-E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'9',s:'♠'},{r:'10',s:'♥'}];
+elements.get('deck-count').value='1';elements.get('deck-count').change();
+E.createShoe=()=>{const deck=Array.from({length:1},()=>E.SUITS.flatMap(s=>E.RANKS.map(r=>({r,s})))).flat();const used=[{r:'6',s:'♥'},{r:'10',s:'♠'},{r:'10',s:'♣'},{r:'6',s:'♦'}];for(const card of used){const index=deck.findIndex(c=>c.r===card.r&&c.s===card.s);deck.splice(index,1);}return [...deck,...used.slice().reverse()];};
 elements.get('new-shoe').click();
 const bankrollBeforeSurrender=Number(store.get('bjfr-bankroll'));
 const initialSurrenderBet=Number(elements.get('bet-value').textContent);
+
 elements.get('deal').click();
 assert.equal(elements.get('surrender').disabled,false,'Late surrender is available before acting on an original two-card hand');
+assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares late surrender on an eligible non-pair hand');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0.500'),'The interface displays the exact half-bet surrender EV');
 elements.get('surrender').click();
 assert.equal(Number(store.get('bjfr-bankroll')),bankrollBeforeSurrender-initialSurrenderBet/2,'Late surrender returns half the original wager');
 assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands[0].surrendered,true,'The surrendered hand is recorded in the local session');

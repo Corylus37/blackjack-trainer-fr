@@ -177,3 +177,16 @@ for(const scenario of holeCardScenarios){
 }
 console.log('US S17/H17 hole-card EV matches independent 13-rank physical-card enumeration.');
 console.log('Finite-shoe EV matches independent exhaustive physical-card enumeration in all scenarios.');
+
+
+// Late surrender has an exact, constant net EV of -0.5 initial bets after a successful peek.
+const lateDeck=E.SUITS.flatMap(s=>E.RANKS.map(r=>({r,s})));
+const lateHand=[{r:'10',s:'♣'},{r:'6',s:'♦'}],lateUp={r:'10',s:'♥'},lateHole={r:'6',s:'♠'};
+const lateUsed=[...lateHand,lateUp,lateHole];
+const lateRemaining=lateDeck.filter(card=>!lateUsed.some(known=>known.r===card.r&&known.s===card.s));
+E.setSurrender(true);
+const late=E.recommendComposition(lateHand,'10',lateRemaining,'usS17',false,lateHole,true);
+assert.equal(late.values.surrender,-0.5,'Surrender EV must be an exact half-bet loss');
+assert.equal(late.action,'surrender','The exact EV selector must choose surrender for hard 16 versus dealer 10');
+E.setSurrender(false);
+console.log('Late-surrender EV matches its exact half-bet settlement value.');

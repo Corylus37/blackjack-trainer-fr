@@ -60,6 +60,17 @@ assert.equal(E.setSurrender(true),true,'Late surrender is independently configur
 assert.equal(E.getProfile('usS17').surrender,true,'The surrender setting is independent from the selected profile');
 E.setSurrender(false);
 assert.throws(()=>E.setSurrender('true'),TypeError,'Late surrender must be a boolean setting');
+const physicalDeck=E.SUITS.flatMap(s=>E.RANKS.map(r=>({r,s})));
+const surrenderHand=[{r:'10',s:'♣'},{r:'6',s:'♦'}],surrenderUp={r:'10',s:'♥'},surrenderHole={r:'6',s:'♠'};
+const surrenderKnown=[...surrenderHand,surrenderUp,surrenderHole];
+const surrenderRemaining=physicalDeck.filter(card=>!surrenderKnown.some(known=>known.r===card.r&&known.s===card.s));
+E.setSurrender(true);
+const surrenderAdvice=E.recommendComposition(surrenderHand,'10',surrenderRemaining,'usS17',false,surrenderHole,true);
+assert.equal(surrenderAdvice.values.surrender,-0.5,'Late surrender EV is exactly -0.5 initial bets');
+assert.equal(surrenderAdvice.action,'surrender','Hard 16 against a dealer 10 should choose late surrender when its EV is best');
+const noSurrenderAdvice=E.recommendComposition(surrenderHand,'10',surrenderRemaining,'usS17',false,surrenderHole,false);
+assert.equal(noSurrenderAdvice.values.surrender,undefined,'Surrender EV is omitted when the action is unavailable');
+E.setSurrender(false);
 E.setDoubleAfterSplit(false);
 const holeCardSplitAdvice=E.recommendComposition(c('6','5'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usH17',true,null);
 assert.equal(holeCardSplitAdvice.action,'hit','The hole-card chart fallback must respect DAS when no hidden card is supplied');
