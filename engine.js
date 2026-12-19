@@ -554,6 +554,7 @@ const engine = (() => {
         const key=dealerCounts.join(',')+'|'+value+'|'+(soft?1:0)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
+        const left=cardsLeft;
         let ev=0;
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
         // dealer draws. Aggregate their probability into one branch instead
