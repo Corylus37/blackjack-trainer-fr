@@ -33,6 +33,7 @@ assert.ok(app.includes("ruleProfile='france'")&&app.includes('profileTexts'),'Se
 assert.ok(html.includes('id="rules-profile"'),'Rules profile selector must exist');
 assert.ok(html.includes('id="profile-description"'),'Profile explanation must exist');
 assert.ok(html.includes('id="profile-rule-details"'),'Profile-specific rules display must exist');
+assert.ok(html.includes('id="strategy-ev-values"'),'Advanced EV values must be displayed transparently');
 assert.ok(app.includes('bjfr-rule-profile'),'Selected rules profile must persist locally');
 assert.ok(app.includes('dealerHasNatural'),'Hole-card profiles must check dealer blackjack');
 assert.ok(app.includes('E.recommend(candidates,dealer.r,ruleProfile)'),'Academy must use selected profile');
