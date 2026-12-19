@@ -155,6 +155,10 @@
     else showResult('Assurance prise. Elle gagne si la carte suivante du croupier vaut 10 points.');
     if(round.hands.every(x=>x.done))playDealer();else render();
   }
+  function confirmDealerPeek(){
+    if(E.getProfile(ruleProfile).holeCard&&round?.insuranceOffer){round.insuranceOffer=false;if(dealerHasNatural()){resolveDealerNatural();return false;}}
+    return true;
+  }
   function recordDecision(action,h){
     const suggested=activeAdvice(h)?.action;
     const usable=suggested==='double'&&bankroll<h.bet?'hit':suggested==='split'&&bankroll<h.bet?'hit':suggested;
@@ -162,6 +166,7 @@
   }
   function hit(){
     const h=current();if(!h||h.done||h.locked)return;
+    if(!confirmDealerPeek())return;
     recordDecision('hit',h);round.insuranceOffer=false;
     const c=draw();if(c)h.cards.push(c);
     const t=E.total(h.cards);
@@ -170,16 +175,18 @@
     render();
   }
   function stand(){
-    const h=current();if(!h||h.done)return;recordDecision('stand',h);round.insuranceOffer=false;h.done=true;
+    const h=current();if(!h||h.done)return;if(!confirmDealerPeek())return;recordDecision('stand',h);round.insuranceOffer=false;h.done=true;
     showResult('Tu restes à '+E.total(h.cards)+'.');advance();render();
   }
   function doubleDown(){
     const h=current();if(!h||h.done||h.cards.length!==2||bankroll<h.bet)return;
+    if(!confirmDealerPeek())return;
     recordDecision('double',h);round.insuranceOffer=false;bankroll-=h.bet;h.bet*=2;
     const c=draw();if(c)h.cards.push(c);h.done=true;showResult('Mise doublée : une seule carte supplémentaire.');advance();render();
   }
   function splitPair(){
     const h=current();if(!h||h.done||h.cards.length!==2||E.rankValue(h.cards[0].r)!==E.rankValue(h.cards[1].r)||bankroll<h.bet)return;
+    if(!confirmDealerPeek())return;
     const aces=h.cards[0].r==='A';if(aces&&round.hands.some(x=>x.fromAces))return;
     recordDecision('split',h);round.insuranceOffer=false;bankroll-=h.bet;
     const secondCard=h.cards.pop();h.fromSplit=true;h.fromAces=aces;

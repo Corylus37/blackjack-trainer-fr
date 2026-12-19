@@ -6,6 +6,7 @@ class FakeElement{
   constructor(id='',dataset={}){this.id=id;this.dataset=dataset;this.textContent='';this.innerHTML='';this.disabled=false;this.hidden=false;this.value='';this.style={};this.listeners={};this.classes=new Set();}
   addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
   click(){if(this.disabled)return;if(typeof this.onclick==='function')this.onclick();for(const fn of this.listeners.click||[])fn();}
+  change(){for(const fn of this.listeners.change||[])fn();}
   focus(){}
   setAttribute(name,value){this[name]=value;}
   classList={add:(x)=>this.classes.add(x),remove:(x)=>this.classes.delete(x),toggle:(x,on)=>on?this.classes.add(x):this.classes.delete(x)};
@@ -59,3 +60,19 @@ console.log('Game integration: split, double, turn order, insurance and natural 
 
 assert.equal(elements.get('rules-profile').value,'france','French ENHC is the default profile');
 assert.ok(elements.get('profile-description').textContent.includes('ENHC'));
+
+E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣'}];
+elements.get('rules-profile').value='usS17';
+elements.get('rules-profile').change();
+assert.equal(elements.get('profile-badge').textContent,'États-Unis — S17');
+elements.get('deal').click();
+assert.equal(elements.get('dealer-total').textContent,'Total : 21','US peek must reveal and settle dealer blackjack immediately');
+assert.equal(elements.get('deal').disabled,false,'round ends immediately after dealer blackjack peek');
+E.createShoe=()=>[{r:'K',s:'♣'},{r:'7',s:'♥'},{r:'A',s:'♠'},{r:'9',s:'♦'}];
+elements.get('new-shoe').click();
+elements.get('deal').click();
+assert.equal(elements.get('insure').disabled,false,'US ace upcard offers insurance before peek');
+elements.get('insure').click();
+assert.equal(elements.get('dealer-total').textContent,'Total : 21','insurance peek reveals dealer blackjack');
+assert.equal(elements.get('bankroll').textContent.replace(/\\s/g,''),'1010','insurance pays 2:1 on dealer blackjack while the main hand loses');
+console.log('US hole-card peek and insurance settlement passed.');

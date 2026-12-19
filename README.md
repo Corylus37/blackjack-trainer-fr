@@ -62,3 +62,30 @@ Le projet ne revendique aucune certification réglementaire, validation par un c
 ## Licence
 
 Projet pédagogique gratuit. Aucun argent réel ni aucune connexion à un opérateur de jeu.
+
+
+## Profils de règles disponibles
+
+Le sélecteur de profil permet de choisir entre trois configurations pédagogiques :
+- **France — ENHC S17** : six jeux, sans carte fermée, S17, double sur deux cartes, DAS, sans abandon. La stratégie suit une référence ENHC publiée pour six jeux, S17, DOA et DAS ; les restrictions de re-séparation des As doivent être prises en compte lors d'une validation indépendante.
+- **États-Unis — S17** : six jeux, carte fermée, vérification du blackjack du croupier (peek), S17, DOA, DAS, sans abandon.
+- **États-Unis — H17** : mêmes paramètres que le profil US S17, mais le croupier tire sur 17 souple et les décisions stratégiques correspondantes sont adaptées.
+
+Le profil est conservé localement. Un changement de profil est appliqué entre deux manches et démarre un nouveau sabot. Le mode EV avancé reste disponible uniquement pour le modèle sans carte fermée ; pour les profils US à carte fermée, le conseiller utilise le tableau stratégique adapté et signale que l'EV avancée n'est pas encore implémentée. Les EV complètes des splits restent hors périmètre.
+
+## Préparation commerciale — état non prêt à commercialiser
+
+Le projet n'est pas encore prêt à être vendu. Il reste notamment à réaliser :
+- validation indépendante des tableaux de stratégie pour chaque profil, y compris les restrictions exactes de partage des As ;
+- validation mathématique indépendante du moteur et des probabilités, puis EV des splits ;
+- tests de bout en bout et contrôle visuel sur appareils et navigateurs réels ;
+- relecture native des traductions et harmonisation terminologique ;
+- définition de l'éditeur (personne ou société), coordonnées, mentions légales et contact ;
+- validation juridique de la politique de confidentialité, des conditions d'utilisation et des informations précontractuelles selon le modèle de vente ;
+- étude des obligations françaises et européennes applicables aux contenus/services numériques, au droit de la consommation et à la protection des données ;
+- vérification des règles locales et de la qualification réglementaire du produit dans chaque marché ciblé ;
+- politique de support, gestion des incidents, mises à jour et continuité du service.
+
+Les profils actuels sont des configurations pédagogiques précises, pas un catalogue exhaustif des casinos ou juridictions. Toute règle non représentée doit être explicitement signalée.
+
+La présente liste est une préparation interne et ne constitue pas un avis juridique.
