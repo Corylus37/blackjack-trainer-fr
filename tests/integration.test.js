@@ -364,4 +364,29 @@ assert.ok(elements.get('strategy-detail').textContent.includes('état complet de
 assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer '),'The live table EV panel includes the re-split action value');
 elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
 console.log('Phase B2 live table re-split advice integration passed.');
+ 
+// Phase C: exact initial ace split EV and forced live ace re-split.
+elements.get('max-split-hands').value='3';elements.get('max-split-hands').change();
+elements.get('resplit-aces').value='true';elements.get('resplit-aces').change();
+elements.get('split-aces-one-card').value='true';elements.get('split-aces-one-card').change();
+elements.get('reset-bankroll').click();
+E.createShoe=()=>[
+  {r:'K',s:'♣'},{r:'Q',s:'♦'},{r:'J',s:'♣'},{r:'10',s:'♦'},
+  {r:'10',s:'♠'},{r:'A',s:'♦'},{r:'A',s:'♥'},{r:'6',s:'♥'},{r:'A',s:'♠'}
+];
+elements.get('new-shoe').click();elements.get('deal').click();
+assert.equal(elements.get('player-total').textContent,'Total : 12','Initial ace pair must be dealt before the split decision');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +3.000'),'Initial split EV includes the forced future ace re-split');
+elements.get('split').click();
+assert.equal(elements.get('player-total').textContent,'Total : 12','The first split ace receives one card and remains locked as a pair');
+assert.equal(elements.get('split').disabled,false,'A locked pair of aces may be re-split when the rule is enabled');
+assert.ok(elements.get('strategy-detail').textContent.includes('état complet de la table'),'Live ace re-split advice uses the full table state');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Re-séparer +3.000'),'The interface displays the exact live ace re-split EV');
+elements.get('split').click();
+assert.equal(elements.get('deal').disabled,false,'The forced ace re-split and shared dealer settlement complete the round');
+assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands.length,3,'The live ace re-split creates exactly three hands');
+elements.get('resplit-aces').value='false';elements.get('resplit-aces').change();
+elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
+console.log('Phase C ace split, one-card rule and live re-split integration passed.');
+
 
