@@ -75,3 +75,14 @@ Environ 42,2 % des appels réutilisent une distribution déjà calculée. Cepend
 ### Décision
 
 Aucune des variantes n'est fusionnée. Le plafond, les EV et le fallback de `main` restent inchangés. La prochaine piste doit réduire le nombre d'états uniques ou le coût de leur représentation sans augmenter arbitrairement le plafond. Toute nouvelle formulation devra être confrontée à une référence indépendante sur cartes physiques avant intégration.
+
+
+### Essai temporaire à un million d'états — 20 décembre 2026
+
+Un essai CI a porté les quatre plafonds des solveurs de séparation initiaux et de table à 1 000 000 états, sans changer les règles, les probabilités ni le comportement de fallback. La validation a rejeté cette variante :
+
+- séparation hole-card/peek six jeux : 2 737 ms, toujours `split-cap` ;
+- séparation ENHC six jeux : 3 317 ms, toujours `split-cap`, au-delà du garde-fou de trois secondes ;
+- les contrôles mathématiques exécutés avant le benchmark ont réussi, mais la suite CI a échoué sur ce garde-fou de performance.
+
+Le plafond d'un million n'a donc pas rendu disponible une EV exacte supplémentaire sur les cas complets testés. Il augmente le temps de calcul et n'est pas fusionné. Le plafond de 250 000 états reste la référence. Les tests de performance continuent à garantir qu'un calcul plafonné reste borné et ne publie jamais d'EV partielle.
