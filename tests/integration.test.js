@@ -27,7 +27,7 @@ const document={
   addEventListener(type,listener){if(type==='DOMContentLoaded')this.onReady=listener;},
   querySelector(){return null;}
 };
-const store=new Map([['bjfr-bankroll','1234.5'],['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{cut:true},{r:'2',s:'♠'},...Array.from({length:6},()=>({r:'10',s:'♠'}))],cutReached:false,runningCount:0,bet:10,round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'}],bet:10,done:false}],done:false},active:0,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
+const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{cut:true},{r:'2',s:'♠'},...Array.from({length:6},()=>({r:'10',s:'♠'}))],cutReached:false,runningCount:0,bet:10,round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'}],bet:10,done:false}],done:false},active:0,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
 const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
 const window={addEventListener(){}};
 const context={document,window,navigator:{language:'fr-FR',serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date,MutationObserver:class{observe(){} disconnect(){}},Node:{TEXT_NODE:3,ELEMENT_NODE:1},NodeFilter:{SHOW_TEXT:4}};
@@ -54,6 +54,28 @@ assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic 
 assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
 window.BJFR_I18N.setLanguage('fr');
 assert.ok(elements.get('level-label').textContent.startsWith('Niveau '),'Dynamic level labels return to French');
+
+// Number formatting is tested in an isolated application context so the fixture
+// bankroll cannot affect later gameplay settlement assertions.
+const localeElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const localeStore=new Map([['bjfr-bankroll','1234.5']]);
+const localeStorage={getItem:key=>localeStore.has(key)?localeStore.get(key):null,setItem:(key,value)=>localeStore.set(key,String(value))};
+const localeWindow={addEventListener(){}};
+const localeDocument={...document,body:new FakeElement('body'),getElementById:id=>localeElements.get(id)||new FakeElement(id)};
+const localeContext={...context,document:localeDocument,window:localeWindow,localStorage:localeStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),localeContext);
+localeDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),localeContext);
+localeContext.window.BJEngine.createShoe=()=>[{cut:true},...Array.from({length:10},()=>({r:'2',s:'♠'}))];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),localeContext);
+localeContext.window.BJFR_I18N.setLanguage('en');
+assert.ok(localeElements.get('bankroll').textContent.includes('1,234.5'),'Bankroll uses English thousands and decimal separators');
+assert.equal(localeElements.get('decks-left').textContent,'0.2','Deck estimate uses the English decimal separator');
+localeContext.window.BJFR_I18N.setLanguage('es');
+assert.ok(localeElements.get('bankroll').textContent.endsWith(',5'),'Bankroll uses the Spanish decimal separator');
+assert.equal(localeElements.get('decks-left').textContent,'0,2','Deck estimate uses the Spanish decimal separator');
+localeContext.window.BJFR_I18N.setLanguage('fr');
+assert.ok(localeElements.get('bankroll').textContent.includes('234,5'),'Bankroll returns to French number formatting');
  
 // A saved hand must not resume under a different split-ace rule.
 const splitAceMismatchStore=new Map([
