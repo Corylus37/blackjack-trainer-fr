@@ -50,6 +50,28 @@ assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic 
 assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
 window.BJFR_I18N.setLanguage('fr');
 assert.ok(elements.get('level-label').textContent.startsWith('Niveau '),'Dynamic level labels return to French');
+
+// Number formatting is tested in an isolated application context so the fixture
+// bankroll cannot affect later gameplay settlement assertions.
+const localeElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const localeStore=new Map([['bjfr-bankroll','1234.5']]);
+const localeStorage={getItem:key=>localeStore.has(key)?localeStore.get(key):null,setItem:(key,value)=>localeStore.set(key,String(value))};
+const localeWindow={addEventListener(){}};
+const localeDocument={...document,body:new FakeElement('body'),getElementById:id=>localeElements.get(id)||new FakeElement(id)};
+const localeContext={...context,document:localeDocument,window:localeWindow,localStorage:localeStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),localeContext);
+localeDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),localeContext);
+localeContext.window.BJEngine.createShoe=()=>[{cut:true},...Array.from({length:10},()=>({r:'2',s:'♠'}))];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),localeContext);
+localeContext.window.BJFR_I18N.setLanguage('en');
+assert.ok(localeElements.get('bankroll').textContent.includes('1,234.5'),'Bankroll uses English thousands and decimal separators');
+assert.equal(localeElements.get('decks-left').textContent,'0.2','Deck estimate uses the English decimal separator');
+localeContext.window.BJFR_I18N.setLanguage('es');
+assert.ok(localeElements.get('bankroll').textContent.endsWith(',5'),'Bankroll uses the Spanish decimal separator');
+assert.equal(localeElements.get('decks-left').textContent,'0,2','Deck estimate uses the Spanish decimal separator');
+localeContext.window.BJFR_I18N.setLanguage('fr');
+assert.ok(localeElements.get('bankroll').textContent.includes('234,5'),'Bankroll returns to French number formatting');
  
 // A saved hand must not resume under a different split-ace rule.
 const splitAceMismatchStore=new Map([
@@ -543,7 +565,7 @@ const initialSurrenderBet=Number(elements.get('bet-value').textContent);
 elements.get('deal').click();
 assert.equal(elements.get('surrender').disabled,false,'Late surrender is available before acting on an original two-card hand');
 assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares late surrender on an eligible non-pair hand');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0.500'),'The interface displays the exact half-bet surrender EV');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0,500'),'The interface displays the exact half-bet surrender EV');
 elements.get('surrender').click();
 assert.equal(Number(store.get('bjfr-bankroll')),bankrollBeforeSurrender-initialSurrenderBet/2,'Late surrender returns half the original wager');
 assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands[0].surrendered,true,'The surrendered hand is recorded in the local session');
@@ -559,7 +581,7 @@ const enhcBankrollBeforeDeal=Number(elements.get('bankroll').textContent.replace
 elements.get('deal').click();
 assert.equal(elements.get('surrender').disabled,false,'ENHC surrender is available when the dealer upcard is not an ace');
 assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares ENHC surrender on an eligible non-pair hand');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0.500'),'ENHC surrender displays the exact half-bet EV');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0,500'),'ENHC surrender displays the exact half-bet EV');
 const enhcBankrollAfterDeal=Number(elements.get('bankroll').textContent.replace(/[^\\d.-]/g,''));
 const enhcInitialBet=enhcBankrollBeforeDeal-enhcBankrollAfterDeal;
 elements.get('surrender').click();
@@ -579,7 +601,7 @@ elements.get('max-split-hands').value='2';elements.get('max-split-hands').change
 E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'10',s:'♥'},{r:'10',s:'♠'},{r:'8',s:'♣'},{r:'6',s:'♠'},{r:'8',s:'♦'}];
 elements.get('new-shoe').click();elements.get('deal').click();
 assert.ok(elements.get('strategy-advice').textContent.includes('SÉPARER'),'Advanced strategy recommends splitting when the exact shared-shoe EV is best');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +2.000'),'The interface displays the exact joint EV of both split hands');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +2,000'),'The interface displays the exact joint EV of both split hands');
 elements.get('split').click();
 elements.get('stand').click();elements.get('stand').click();
 assert.equal(elements.get('deal').disabled,false,'Both split hands settle after the dealer completes the shared shoe');
@@ -618,12 +640,12 @@ E.createShoe=()=>[
 ];
 elements.get('new-shoe').click();elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 12','Initial ace pair must be dealt before the split decision');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +2.333'),'Initial split EV weights the chance of a forced future ace re-split');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +2,333'),'Initial split EV weights the chance of a forced future ace re-split');
 elements.get('split').click();
 assert.equal(elements.get('player-total').textContent,'Total : 12','The first split ace receives one card and remains locked as a pair');
 assert.equal(elements.get('split').disabled,false,'A locked pair of aces may be re-split when the rule is enabled');
 assert.ok(elements.get('strategy-detail').textContent.includes('état complet de la table'),'Live ace re-split advice uses the full table state');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Re-séparer +3.000'),'The interface displays the exact live ace re-split EV');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Re-séparer +3,000'),'The interface displays the exact live ace re-split EV');
 elements.get('split').click();
 assert.equal(elements.get('deal').disabled,false,'The forced ace re-split and shared dealer settlement complete the round');
 assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands.length,3,'The live ace re-split creates exactly three hands');
@@ -666,7 +688,7 @@ elements.get('split').click();
 assert.equal(elements.get('player-total').textContent,'Total : 12','The first US split ace receives one card and is locked');
 assert.equal(elements.get('split').disabled,false,'A locked US ace pair can be re-split when the rule is enabled');
 assert.ok(elements.get('strategy-detail').textContent.includes('état complet de la table'),'US live ace re-split advice uses the full table and latent hole card');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Re-séparer +3.000'),'US live ace re-split EV is calculated jointly');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Re-séparer +3,000'),'US live ace re-split EV is calculated jointly');
 elements.get('split').click();
 assert.equal(elements.get('deal').disabled,false,'US live ace re-split settles against the single revealed dealer hand');
 assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands.length,3,'US live ace re-split creates three hands');
