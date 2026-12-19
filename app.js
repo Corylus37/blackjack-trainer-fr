@@ -259,26 +259,6 @@
     $('profile-rule-details').innerHTML='<article><b>'+profileName+'</b><p>'+profileText+'</p><p>'+splitText+' '+resplitText+' '+splitAcesText+' '+surrenderText+'</p><p>'+countText+'</p></article>';
     $('rules-profile').value=ruleProfile;$('deck-count').value=String(selectedDecks);$('blackjack-payout').value=String(selectedBlackjackPayout);
     $('profile-description').textContent=profileText;
-    $('profile-badge').textContent=profile.name+' · '+selectedDecks+(selectedDecks===1?' jeu · ':' jeux · ')+payoutLabel+' · DAS '+(selectedDoubleAfterSplit?'oui':'non')+' · '+selectedMaxSplitHands+' mains · RAA '+(selectedResplitAces?'oui':'non')+' · '+translate(doubleModeLabels[selectedDoubleMode])+' · '+translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable')+' · Abandon '+(selectedSurrender?'oui':'non');
-    const academySummary=translate('profile.academy.summary')
-      .replaceAll('{profile}',translate('profile.name.'+ruleProfile))
-      .replaceAll('{decks}',String(selectedDecks))
-      .replaceAll('{payout}',payoutLabel)
-      .replaceAll('{das}',translate(selectedDoubleAfterSplit?'Oui':'Non'))
-      .replaceAll('{splitLimit}',String(selectedMaxSplitHands))
-      .replaceAll('{resplitAces}',translate(selectedResplitAces?'Oui':'Non'))
-      .replaceAll('{doubleMode}',translate(doubleModeLabels[selectedDoubleMode]))
-      .replaceAll('{splitAces}',translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'))
-      .replaceAll('{surrender}',translate(selectedSurrender?'Oui':'Non'));
-    $('academy-profile-description').textContent=academySummary;
-    const splitText=translate(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank');
-    const countText=translate(profile.holeCard?'profile.count.holeCard':'profile.count.exposedOnly').replace('{payout}',payoutLabel);
-    const resplitText=translate(selectedResplitAces?'profile.resplit.enabled':'profile.resplit.disabled');
-    const splitAcesText=translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard.sentence':'profile.splitAces.playable.sentence');
-    const surrenderText=selectedSurrender
-      ?translate(profile.noHoleCard?'profile.surrender.enhc':'profile.surrender.peek')
-      :translate('profile.surrender.disabled');
-    $('profile-rule-details').innerHTML='<article><b>'+translate('profile.name.'+ruleProfile)+'</b><p>'+profileText+'</p><p>'+splitText+' '+resplitText+' '+splitAcesText+' '+surrenderText+'</p><p>'+countText+'</p></article>';
     const frenchRulesActive=ruleProfile==='france'&&selectedBlackjackPayout===1.5&&selectedDoubleAfterSplit&&selectedMaxSplitHands===4&&!selectedResplitAces&&selectedDoubleMode==='any-two'&&selectedSplitAcesOneCard&&!selectedSurrender;$('french-rule-list').hidden=!frenchRulesActive;$('french-rule-note').hidden=!frenchRulesActive;$('french-rule-link').hidden=!frenchRulesActive;
     $('strategy-mode-toggle').setAttribute('aria-pressed',String(advancedStrategy));
     $('bet-value').textContent=bet;
