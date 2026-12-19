@@ -280,7 +280,7 @@ const engine = (() => {
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
     const MAX_STATES=250000;
     let states=0,overflow=false;
-    const playerMemo=new Map(),dealerMemo=new Map();
+    const playerMemo=new Map(),dealerMemo=new Map(),drawBranchMemo=new Map();
     // Posterior weights are determined by each hole-card category and remaining
     // counts. Excluding their floating representation reuses equivalent states
     // reached through different draw orders without rounding or approximating EV.
@@ -292,23 +292,30 @@ const engine = (() => {
       return draws+'|'+scenarios.map(s=>s.holeIndex).join(',');
     };
     function drawBranches(scenarios){
+      const key=scenarioKey(scenarios);
+      const cached=drawBranchMemo.get(key);
+      if(cached)return cached;
+      // All latent-hole scenarios share the same number of remaining cards:
+      // each represents the same player draw multiset with one hole card removed.
+      const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      if(!left)return [];
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
-        const left=scenario.counts.reduce((sum,n)=>sum+n,0);
-        if(!left)continue;
         for(let i=0;i<counts.length;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/left;
       }
       const branches=[];
       for(let i=0;i<counts.length;i++)if(probabilities[i]>0){
         const next=[];
-        for(const scenario of scenarios){
-          const left=scenario.counts.reduce((sum,n)=>sum+n,0);
-          if(!left||!scenario.counts[i])continue;
+        for(const scenario of scenarios)if(scenario.counts[i]){
           const joint=scenario.weight*scenario.counts[i]/left;
           next.push({...scenario,counts:dec(scenario.counts,i),weight:joint/probabilities[i]});
         }
         branches.push({index:i,probability:probabilities[i],scenarios:next});
       }
+      // A small FIFO cache reuses posterior branches across distinct hand states
+      // without retaining the potentially large full-shoe state graph.
+      if(drawBranchMemo.size>=512)drawBranchMemo.delete(drawBranchMemo.keys().next().value);
+      drawBranchMemo.set(key,branches);
       return branches;
     }
     function payout(hands,dealerTotal,dealerBust,dealerNatural){
