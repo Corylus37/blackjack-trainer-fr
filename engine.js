@@ -574,7 +574,7 @@ const engine = (() => {
         for(const branch of drawBranches(initial)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
           const nextHands=hands.slice();nextHands[activeIndex]={...hand,raw,aces,count:hand.count+1,bet:action==='double'?hand.bet*2:hand.bet,done:action==='double'||value>=21,pairRank:null,locked:false};
-          const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.initial);
+          const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.scenarios);
           if(result===null)return null;
           ev+=branch.probability*result;
         }
