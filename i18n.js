@@ -313,6 +313,14 @@
       'profile.notice.frenchResplitAces':'La re-séparation des As diffère du profil français de référence.',
       'profile.notice.frenchSplitAces':'Le jeu normal des As après séparation diffère du profil français de référence.',
       'profile.notice.enhcSurrender':'En ENHC, l’abandon tardif est proposé uniquement si la carte visible du croupier n’est pas un As.'
+      'profile.badge':'{profile} · {decks} {deckUnit} · {payout} · DAS {das} · {splitLimit} mains · RAA {resplitAces} · {doubleMode} · {splitAces} · Abandon {surrender}',
+      'profile.deckUnit.one':'jeu',
+      'profile.deckUnit.many':'jeux',
+      'profile.doubleMode.anyTwo':'sur les deux premières cartes',
+      'profile.doubleMode.hard9to11':'totaux durs 9–11',
+      'profile.doubleMode.hard10to11':'totaux durs 10–11',
+      'profile.yes':'oui',
+      'profile.no':'non',
     },
     en:{
       'profile.academy.summary':'Exercises follow the selected setup: {profile}, {decks} deck(s), natural blackjack payout {payout}, DAS {das}, maximum {splitLimit} split hands, resplit aces {resplitAces}, double conditions {doubleMode}, split-ace treatment {splitAces}, late surrender {surrender}. The basic chart is a six-deck reference; table composition EV also evaluates splits in supported profiles and situations. No partial EV is shown outside the modeled scope or above the 250,000-state limit.',
@@ -337,6 +345,14 @@
       'profile.notice.frenchResplitAces':'Ace resplitting differs from the French reference profile.',
       'profile.notice.frenchSplitAces':'Playable split aces differ from the French reference profile.',
       'profile.notice.enhcSurrender':'With ENHC, late surrender is offered only when the dealer upcard is not an ace.'
+      'profile.badge':'{profile} · {decks} {deckUnit} · {payout} · DAS {das} · {splitLimit} hands · RAA {resplitAces} · {doubleMode} · {splitAces} · Late surrender {surrender}',
+      'profile.deckUnit.one':'deck',
+      'profile.deckUnit.many':'decks',
+      'profile.doubleMode.anyTwo':'any two cards',
+      'profile.doubleMode.hard9to11':'hard totals 9–11',
+      'profile.doubleMode.hard10to11':'hard totals 10–11',
+      'profile.yes':'yes',
+      'profile.no':'no',
     },
     es:{
       'profile.academy.summary':'Los ejercicios siguen la configuración seleccionada: {profile}, {decks} mazo(s), pago del blackjack natural {payout}, DAS {das}, máximo de {splitLimit} manos tras dividir, volver a dividir ases {resplitAces}, condiciones para doblar {doubleMode}, tratamiento de los ases divididos {splitAces}, rendición tardía {surrender}. La tabla básica es una referencia de seis mazos; el EV por composición de la mesa también evalúa divisiones en los perfiles y situaciones compatibles. No se muestra un EV parcial fuera del ámbito modelado ni al superar el límite de 250.000 estados.',
@@ -361,6 +377,14 @@
       'profile.notice.frenchResplitAces':'Volver a dividir ases difiere del perfil de referencia francés.',
       'profile.notice.frenchSplitAces':'Permitir jugar normalmente los ases divididos difiere del perfil de referencia francés.',
       'profile.notice.enhcSurrender':'Con ENHC, la rendición tardía solo se ofrece cuando la carta descubierta del crupier no es un as.'
+      'profile.badge':'{profile} · {decks} {deckUnit} · {payout} · DAS {das} · {splitLimit} manos · RAA {resplitAces} · {doubleMode} · {splitAces} · Rendición tardía {surrender}',
+      'profile.deckUnit.one':'mazo',
+      'profile.deckUnit.many':'mazos',
+      'profile.doubleMode.anyTwo':'cualquier dos cartas',
+      'profile.doubleMode.hard9to11':'totales duros 9–11',
+      'profile.doubleMode.hard10to11':'totales duros 10–11',
+      'profile.yes':'sí',
+      'profile.no':'no',
     }
   };
   const formatProfileMessage=(key,values={})=>{
