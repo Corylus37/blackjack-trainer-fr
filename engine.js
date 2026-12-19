@@ -222,15 +222,30 @@ const engine = (() => {
     if(!hiddenCard||!RANKS.includes(hiddenCard.r)||!Array.isArray(remainingCards))return null;
     const unseen=[...remainingCards,hiddenCard];
     if(unseen.some(card=>!card||!RANKS.includes(card.r)))return null;
-    const counts=Array(13).fill(0);
-    for(const card of unseen)counts[RANKS.indexOf(card.r)]++;
-    const forbidden=dealerRank==='A'?[9,10,11,12]:rankValue(dealerRank)===10?[0]:[];
-    if(forbidden.includes(RANKS.indexOf(hiddenCard.r)))return null;
+    // Keep only ranks that can recreate the split pair as distinct categories.
+    // Every other rank is grouped by blackjack value: its exact identity cannot
+    // affect a later player decision, while dealer settlement uses values only.
+    const pairRank=cards[0].r,pairValue=rankValue(pairRank);
+    const categories=[],categoryByRank=new Map();
+    for(const rank of RANKS){
+      const pair=profile.splitByValue?rankValue(rank)===pairValue:rank===pairRank;
+      const raw=rank==='A'?1:rankValue(rank);
+      const key=pair?'pair':`value:${raw}`;
+      let index=categories.findIndex(category=>category.key===key);
+      if(index<0){index=categories.length;categories.push({key,raw,aces:rank==='A'?1:0,pair});}
+      categoryByRank.set(rank,index);
+    }
+    const counts=Array(categories.length).fill(0);
+    for(const card of unseen)counts[categoryByRank.get(card.r)]++;
+    const forbidden=categories.flatMap((category,index)=>
+      (dealerRank==='A'&&category.raw===10)||(rankValue(dealerRank)===10&&category.raw===1)?[index]:[]);
+    const hiddenIndex=categoryByRank.get(hiddenCard.r);
+    if(forbidden.includes(hiddenIndex))return null;
     const allowedTotal=counts.reduce((sum,n,i)=>sum+(forbidden.includes(i)?0:n),0);
     if(allowedTotal<1||unseen.length<3)return null;
     const dec=(source,index)=>{const next=source.slice();next[index]--;return next;};
-    const cardRaw=i=>i===0?1:i>=9?10:i+1;
-    const cardAce=i=>i===0?1:0;
+    const cardRaw=i=>categories[i].raw;
+    const cardAce=i=>categories[i].aces;
     const rankRaw=r=>r==='A'?1:rankValue(r);
     const handTotal=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
     const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank),dealerAces=dealerRank==='A'?1:0;
@@ -274,7 +289,8 @@ const engine = (() => {
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
       function recurse(shoe,playerHands,dRaw,dAces,n){
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
+        const dealerCounts=Array(10).fill(0);
+        for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
         const key=dealerCounts.join(',')+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
@@ -294,17 +310,16 @@ const engine = (() => {
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
         // dealer draws. Aggregate their probability into one branch instead
         // of evaluating four identical successor states.
-        for(let i=0;i<9;i++)if(shoe[i]){
-          const next=recurse(dec(shoe,i),playerHands,dRaw+cardRaw(i),dAces+cardAce(i),n+1);
+        for(let raw=1;raw<=10;raw++){
+          let amount=0,representative=-1;
+          for(let i=0;i<shoe.length;i++)if(categories[i].raw===raw&&shoe[i]){
+            amount+=shoe[i];
+            if(representative<0)representative=i;
+          }
+          if(!amount)continue;
+          const next=recurse(dec(shoe,representative),playerHands,dRaw+raw,dAces+(raw===1?1:0),n+1);
           if(next===null)return null;
-          ev+=(shoe[i]/left)*next;
-        }
-        const tenCount=shoe[9]+shoe[10]+shoe[11]+shoe[12];
-        if(tenCount){
-          let tenIndex=9;while(!shoe[tenIndex])tenIndex++;
-          const next=recurse(dec(shoe,tenIndex),playerHands,dRaw+10,dAces,n+1);
-          if(next===null)return null;
-          ev+=(tenCount/left)*next;
+          ev+=(amount/left)*next;
         }
         dealerMemo.set(key,ev);return ev;
       }
@@ -330,7 +345,7 @@ const engine = (() => {
     }
     function makeChild(pairRank,drawIndex,bet,resultingHandsCount){
       const baseRank=rankRaw(pairRank),aceSplit=pairRank==='A',raw=baseRank+cardRaw(drawIndex),aces=(aceSplit?1:0)+cardAce(drawIndex);
-      const pair=(profile.splitByValue?rankValue(RANKS[drawIndex])===rankValue(pairRank):RANKS[drawIndex]===pairRank),locked=aceSplit&&profile.splitAcesOneCard;
+      const pair=categories[drawIndex].pair,locked=aceSplit&&profile.splitAcesOneCard;
       const canResplit=aceSplit&&pair&&profile.resplitAces&&resultingHandsCount<profile.maxSplitHands;
       const value=handTotal(raw,aces);
       return {raw,aces,count:2,bet,done:locked?!canResplit:value>=21,locked,pairRank:pair?pairRank:null};
