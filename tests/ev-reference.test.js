@@ -71,4 +71,25 @@ for(const scenario of scenarios){
   }
   assert.equal(actual.action,expected.action,scenario.name+': optimal action mismatch');
 }
+// Independent physical-card reference for insurance, including the hidden hole card.
+function referenceInsuranceEV(unseen){
+  if(!unseen.length)return null;
+  const natural=unseen.filter(card=>['10','J','Q','K'].includes(card.r)).length;
+  const probability=natural/unseen.length;
+  const net=unseen.reduce((sum,card)=>sum+(['10','J','Q','K'].includes(card.r)?2:-1),0)/unseen.length;
+  return {natural,probability,netPerInsuranceUnit:net,netPerInitialBet:net/2};
+}
+const insuranceCases=[
+  {name:'ENHC next card',shoe:[{r:'10',s:'♠'},{r:'J',s:'♥'},{r:'2',s:'♦'},{r:'3',s:'♣'}],hidden:null},
+  {name:'US hidden ten-valued card',shoe:[{r:'J',s:'♥'},{r:'2',s:'♦'},{r:'3',s:'♣'}],hidden:{r:'Q',s:'♠'}},
+  {name:'US hidden low card',shoe:[{r:'10',s:'♠'},{r:'2',s:'♦'},{r:'3',s:'♣'}],hidden:{r:'5',s:'♥'}}
+];
+for(const scenario of insuranceCases){
+  const unseen=[...scenario.shoe,...(scenario.hidden?[scenario.hidden]:[])],expected=referenceInsuranceEV(unseen),actual=E.insuranceEV(scenario.shoe,scenario.hidden);
+  assert.equal(actual.probability,expected.probability,scenario.name+': probability must match physical-card enumeration');
+  assert.equal(actual.evPerInsuranceUnit,expected.netPerInsuranceUnit,scenario.name+': net EV per insurance stake must match physical-card enumeration');
+  assert.equal(actual.evPerInitialBet,expected.netPerInitialBet,scenario.name+': net EV per original wager must match physical-card enumeration');
+  assert.equal(actual.tenValueCards,expected.natural,scenario.name+': all ten-valued ranks must be counted');
+}
+console.log('Insurance EV matches independent physical-card enumeration, including hidden hole cards.');
 console.log('Finite-shoe EV matches independent exhaustive physical-card enumeration in all scenarios.');

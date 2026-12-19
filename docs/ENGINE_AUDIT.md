@@ -49,7 +49,7 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 
 1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
 2. **EV US hole-card non disponible** : le mode avancé n'affiche pas de chiffres pour les profils US, car le calcul conditionnel au peek et à la carte fermée n'est pas implémenté.
-3. **Assurance non optimisée** : le moteur permet l'assurance mais ne calcule pas sa valeur optimale selon la composition restante.
+3. **Assurance** : le mode avancé calcule désormais sa probabilité exacte et son EV pour la composition finie des cartes invisibles. Le calcul inclut explicitement la carte fermée encore cachée dans les profils US et utilise la carte suivante du sabot en ENHC. L'EV est affichée en unités de mise initiale (l'assurance représentant la moitié de cette mise). Cela évalue uniquement le pari d'assurance ; cela ne calcule pas l'EV complète de la main ni une stratégie optimale globale avec assurance.
 4. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
 5. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
 6. **Variantes non couvertes** : H17 sans carte fermée, règles européennes à double limité à 9–11, re-séparation des As, limites de doubles, abandon, paiements atypiques (dont 6:5) et combinaison libre des règles ne sont pas encore proposés. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
