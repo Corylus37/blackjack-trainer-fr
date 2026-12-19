@@ -31,6 +31,15 @@ const dynamicTranslations=[
 for(const phrase of dynamicTranslations)assert.ok(i18n.includes(phrase),'Missing dynamic translation source: '+phrase);
 assert.ok(i18n.includes("'Total : ':'Total: '"),'Player and dealer totals must be translated into English and Spanish');
 assert.ok(i18n.includes("'Configuration : ':'Configuration: '")&&i18n.includes("'Configuration : ':'Configuración: '"),'The generic profile configuration label must be translated in both languages');
+const vm=require('node:vm');
+for(const language of ['en','es']){
+  const window={};
+  const context={window,document:{addEventListener(){}},localStorage:{getItem:()=>language},navigator:{language},console};
+  vm.runInNewContext(i18n,context);
+  assert.equal(window.BJFR_I18N.t('Total : 16'),'Total: 16','Dynamic player and dealer totals must be translated in '+language);
+  const configuration=window.BJFR_I18N.t('Configuration : 6 jeu(x) · règles de la variante sélectionnée.');
+  assert.ok(!configuration.startsWith('Configuration :'),'Dynamic configuration labels must be translated in '+language);
+}
 const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
 assert.ok(html.includes('id="language-select"'),'Language selector must be available');

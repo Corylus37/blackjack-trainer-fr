@@ -74,7 +74,10 @@
     const trimmed=raw.trim();
     if(dict[trimmed])return raw.replace(trimmed,dict[trimmed]);
     let out=raw;
-    for(const [from,to] of Object.entries(dict)) if(from.length>12&&out.includes(from)) out=out.replaceAll(from,to);
+    for(const [from,to] of Object.entries(dict)){
+      if(from.length>12&&out.includes(from))out=out.replaceAll(from,to);
+      else if(from.length<=12&&from.endsWith(' ')&&out.startsWith(from))out=to+out.slice(from.length);
+    }
     return out;
   };
   const textSources=new WeakMap();
