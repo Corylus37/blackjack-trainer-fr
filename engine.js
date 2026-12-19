@@ -2,6 +2,7 @@ const engine = (() => {
   'use strict';
   const SUITS = ['♠','♥','♦','♣'];
   const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const SUPPORTED_DECK_COUNTS = [1,2,4,6,8];
   const hiLo = rank => ['2','3','4','5','6'].includes(rank) ? 1 : ['10','J','Q','K','A'].includes(rank) ? -1 : 0;
   const value = rank => rank === 'A' ? 11 : ['K','Q','J'].includes(rank) ? 10 : Number(rank);
   function total(cards) {
@@ -29,7 +30,7 @@ const engine = (() => {
     return cards;
   }
   function createShoe(random=Math.random,decks=6) {
-    if(!Number.isInteger(decks)||decks<1||decks>8)throw new RangeError('Deck count must be an integer from 1 to 8');
+    if(!SUPPORTED_DECK_COUNTS.includes(decks))throw new RangeError('Deck count must be one of 1, 2, 4, 6 or 8');
     const cards=[];
     for(let d=0;d<decks;d++) for(const s of SUITS) for(const r of RANKS) cards.push({r,s});
     shuffle(cards,random);
