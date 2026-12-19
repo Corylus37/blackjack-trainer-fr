@@ -319,7 +319,7 @@ assert.equal(elements.get('surrender').disabled,false,'ENHC surrender is availab
 assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares ENHC surrender on an eligible non-pair hand');
 assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0.500'),'ENHC surrender displays the exact half-bet EV');
 const enhcBankrollBefore=Number(store.get('bjfr-bankroll'));
-const enhcInitialBet=Number(elements.get('bet-value').textContent);
+const enhcInitialBet=JSON.parse(store.get('bjfr-session-v1')).round.hands[0].bet;
 elements.get('surrender').click();
 assert.equal(Number(store.get('bjfr-bankroll')),enhcBankrollBefore-enhcInitialBet/2,'ENHC surrender returns half the original wager');
 E.createShoe=()=>[{r:'10',s:'♣'},{r:'A',s:'♠'},{r:'8',s:'♥'}];
