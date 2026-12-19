@@ -43,6 +43,12 @@ const engine = (() => {
     const p=getProfile(profileId);
     return p.splitByValue?rankValue(cards[0].r)===rankValue(cards[1].r):cards[0].r===cards[1].r;
   }
+  function canResplitAces(cards,handCount,profileId='france',cardsLeft=0){
+    const profile=getProfile(profileId);
+    return Array.isArray(cards)&&cards.length===2&&cards.every(card=>card?.r==='A')&&
+      Number.isInteger(handCount)&&handCount>=1&&handCount<profile.maxSplitHands&&
+      Number.isInteger(cardsLeft)&&cardsLeft>=2&&profile.resplitAces;
+  }
   function shuffle(cards, random=Math.random) {
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     return cards;
@@ -1195,7 +1201,7 @@ const engine = (() => {
     }
     return {action,source:'composition',values,...(dealerRank==='A'?{insuranceProbability:chosenResult.insuranceProbability}: {})};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,recommendTableComposition,recommendHoleCardTableComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,canResplitAces,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,recommendTableComposition,recommendHoleCardTableComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
