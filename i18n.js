@@ -401,9 +401,11 @@
     }
     return output;
   };
-  const enhcInsuranceEVNotice='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
-  dictionaries.en[enhcInsuranceEVNotice]="Insurance — exact EV unavailable with ENHC: the dealer's second card is drawn after the player's decisions; player draws can change the probability.";
-  dictionaries.es[enhcInsuranceEVNotice]='Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.';
+  const enhcInsuranceEVNotice='Assurance — EV exacte indisponible : aucune politique ENHC complète n’a été calculée pour cette main (plafond de calcul ou stratégie de référence).';
+  dictionaries.en[enhcInsuranceEVNotice]='Insurance — exact EV unavailable: no complete ENHC policy was calculated for this hand (state cap or fallback strategy).';
+  dictionaries.es[enhcInsuranceEVNotice]='Seguro — EV exacto no disponible: no se calculó una política ENHC completa para esta mano (límite de estados o estrategia de referencia).';
+  dictionaries.en[' (selon la politique principale optimale).']=' (under the optimal main-hand policy).';
+  dictionaries.es[' (selon la politique principale optimale).']=' (según la política óptima de la mano principal).';
   Object.assign(dictionaries.en,{
     'Termine la manche avant de changer le paiement du blackjack.':'Finish the hand before changing the blackjack payout.',
     'Termine la manche avant de changer la limite de partage.':'Finish the hand before changing the split-hand limit.',
