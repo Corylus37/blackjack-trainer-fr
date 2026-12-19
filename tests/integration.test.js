@@ -194,3 +194,24 @@ assert.equal(JSON.parse(store.get('bjfr-session-v1')).blackjackPayout,1.2,'Saved
 elements.get('blackjack-payout').value='1.5';elements.get('blackjack-payout').change();
 assert.equal(store.get('bjfr-blackjack-payout'),'1.5','The payout can be restored to the default 3:2');
 console.log('Independent 6:5 payout, EV and natural settlement passed.');
+
+// DAS is an independent table rule and blocks doubles on split hands when disabled.
+elements.get('double-after-split').value='false';elements.get('double-after-split').change();
+assert.equal(store.get('bjfr-double-after-split'),'false','DAS preference persists locally');
+assert.equal(E.getProfile('france').doubleAfterSplit,false,'The engine receives DAS disabled independently of the profile');
+assert.ok(elements.get('profile-description').textContent.includes('DAS : non'),'The active rules description reports DAS disabled');
+assert.equal(elements.get('french-rule-list').hidden,true,'French reference information is hidden when DAS is disabled');
+E.createShoe=()=>[{r:'9',s:'♦'},{r:'2',s:'♣'},{r:'3',s:'♥'},{r:'8',s:'♦'},{r:'6',s:'♠'},{r:'8',s:'♣'}];
+elements.get('reset-bankroll').click();elements.get('new-shoe').click();elements.get('deal').click();
+assert.equal(elements.get('player-total').textContent,'Total : 16','The deterministic pair of eights is dealt');
+elements.get('split').click();
+assert.equal(elements.get('double').disabled,true,'Doubling is disabled on a split hand when DAS is off');
+const splitBankroll=elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ','');
+elements.get('double').click();
+assert.equal(elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ',''),splitBankroll,'A disabled post-split double cannot debit the bankroll');
+elements.get('stand').click();elements.get('stand').click();
+assert.equal(elements.get('deal').disabled,false,'Both split hands settle without DAS');
+elements.get('double-after-split').value='true';elements.get('double-after-split').change();
+assert.equal(store.get('bjfr-double-after-split'),'true','DAS can be restored independently');
+assert.equal(E.getProfile('france').doubleAfterSplit,true,'The engine restores DAS after the setting changes');
+console.log('DAS setting and post-split double restriction passed.');

@@ -19,9 +19,10 @@ const engine = (() => {
     usS17: {id:'usS17',name:'US-style — configuration S17 · carte fermée',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false},
     usH17: {id:'usH17',name:'US-style — configuration H17 · carte fermée',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false}
   };
-  let activeBlackjackPayout=1.5;
-  const getProfile = id => ({...(PROFILES[id] || PROFILES.france),blackjackPayout:activeBlackjackPayout});
+  let activeBlackjackPayout=1.5,activeDoubleAfterSplit=true;
+  const getProfile = id => ({...(PROFILES[id] || PROFILES.france),blackjackPayout:activeBlackjackPayout,doubleAfterSplit:activeDoubleAfterSplit});
   function setBlackjackPayout(value){const payout=Number(value);if(payout!==1.5&&payout!==1.2)throw new RangeError('Blackjack payout must be 3:2 or 6:5');activeBlackjackPayout=payout;return payout;}
+  function setDoubleAfterSplit(value){if(typeof value!=='boolean')throw new TypeError('Double after split must be boolean');activeDoubleAfterSplit=value;return value;}
   function canSplit(cards,profileId='france'){
     if(!Array.isArray(cards)||cards.length!==2)return false;
     const p=getProfile(profileId);
@@ -177,15 +178,16 @@ const engine = (() => {
     const playerNatural=!fromSplit&&cards.length===2&&handTotal(raw,aces)===21;
     if(playerNatural)return {action:'stand',source:'composition',values:{stand:profile.blackjackPayout,hit:null,double:null}};
     const stand=standEV(initial,raw,aces);
-    let hit=0,double=0;
+    const doubleAllowed=cards.length===2&&(!fromSplit||profile.doubleAfterSplit);
+    let hit=0,double=doubleAllowed?0:null;
     for(const branch of drawBranches(initial)){
       const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i),value=handTotal(nextRaw,nextAces);
       hit+=branch.probability*(value>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));
-      double+=branch.probability*(value>21?-2:2*standEV(branch.scenarios,nextRaw,nextAces));
+      if(doubleAllowed)double+=branch.probability*(value>21?-2:2*standEV(branch.scenarios,nextRaw,nextAces));
     }
     const values={stand,hit,double};let action='stand';
     if(hit>values[action]+1e-10)action='hit';
-    if(cards.length===2&&double>values[action]+1e-10)action='double';
+    if(doubleAllowed&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
   // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
@@ -248,19 +250,20 @@ const engine = (() => {
       return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
     }
     const stand=standEV(counts,raw,aces);
-    let hit=0,double=0,left=counts.reduce((a,b)=>a+b,0);
+    const doubleAllowed=cards.length===2&&(!fromSplit||profile.doubleAfterSplit);
+    let hit=0,double=doubleAllowed?0:null,left=counts.reduce((a,b)=>a+b,0);
     for(let i=0;i<counts.length;i++)if(counts[i]){
       const p=counts[i]/left,cs=add(counts,i),r=raw+cardRaw(i),a=aces+cardAce(i),t=total(r,a);
       hit+=p*(t>21?-1:bestAfterDraw(cs,r,a));
-      double+=p*(t>21?-2:2*standEV(cs,r,a));
+      if(doubleAllowed)double+=p*(t>21?-2:2*standEV(cs,r,a));
     }
     const values={stand,hit,double};
     let action='stand';
     if(hit>values[action]+1e-10)action='hit';
-    if(cards.length===2&&double>values[action]+1e-10)action='double';
+    if(doubleAllowed&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
