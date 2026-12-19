@@ -240,7 +240,7 @@ const benchmarkSplit=E.recommendComposition(benchmarkKnown.slice(0,2),'6',benchm
 const splitElapsed=Date.now()-splitStarted;
 console.log('Six-deck split solver bounded runtime:',splitElapsed+'ms; result:',benchmarkSplit?.source);
 assert.ok(splitElapsed<3000,'The six-deck split calculation must not block the interface for more than three seconds');
-assert.ok(benchmarkSplit?.source==='split-composition'||benchmarkSplit?.source==='basic-pair'||benchmarkSplit?.source==='split-cap','A capped calculation must return a complete exact result or a chart fallback, never a partial EV');
+assert.ok(benchmarkSplit?.source==='split-composition'||benchmarkSplit?.source==='split-cap','A capped calculation must return a complete exact result or a chart fallback, never a partial EV');
 if(benchmarkSplit.source==='split-composition')assert.ok(Number.isFinite(benchmarkSplit.values.split),'A completed six-deck split EV must be finite');
 else assert.equal(Object.hasOwn(benchmarkSplit.values||{},'split'),false,'A state-cap fallback must not expose a partial split EV');
 E.setMaxSplitHands(4);
