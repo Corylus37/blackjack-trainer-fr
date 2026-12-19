@@ -75,6 +75,7 @@
       if(!round.hands.every(hand=>hand&&Array.isArray(hand.cards)&&hand.cards.length>0&&hand.cards.every(card=>validCard(card))&&Number.isFinite(hand.bet)&&hand.bet>0&&typeof hand.done==='boolean'&&(hand.surrendered===undefined||typeof hand.surrendered==='boolean')&&(hand.locked===undefined||typeof hand.locked==='boolean')&&(hand.fromSplit===undefined||typeof hand.fromSplit==='boolean')&&(hand.fromAces===undefined||typeof hand.fromAces==='boolean')))return false;
       if(round.dealerHole!==null&&round.dealerHole!==undefined&&!validCard(round.dealerHole))return false;
       const profile=E.PROFILES[session.profileId||ruleProfile]||E.PROFILES.france;
+      if(profile.holeCard&&!round.done&&!round.dealerHole)return false;
       if(round.dealerHole&&(profile.noHoleCard||round.dealer.length!==1||round.done===true))return false;
       if(round.done!==undefined&&typeof round.done!=='boolean')return false;
       for(const key of ['insuranceOffer','insuranceTaken'])if(round[key]!==undefined&&typeof round[key]!=='boolean')return false;
