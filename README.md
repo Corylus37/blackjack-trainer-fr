@@ -94,7 +94,7 @@ La présente liste est une préparation interne et ne constitue pas un avis juri
 Documents de préparation interne : [audit du moteur](docs/ENGINE_AUDIT.md), [références stratégiques](docs/STRATEGY_REFERENCES.md), [brouillon de confidentialité](docs/PRIVACY_POLICY_DRAFT.md), [brouillon des conditions d'utilisation](docs/TERMS_DRAFT.md) et [préparation commerciale](docs/COMMERCIAL_READINESS.md). Ces documents ne sont pas publiables sans validation juridique.
 
 
-Le mode EV avancé affiche désormais les EV nettes par mise initiale pour rester, tirer et doubler lorsque le calcul fini-sabot est disponible (profil France ENHC S17). Pour les paires, il signale explicitement que l'EV du split n'est pas calculée. Pour les profils américains à carte fermée, il reste sur le tableau stratégique adapté et n'affiche pas de valeur d'EV non modélisée.
+Le mode EV avancé affiche désormais les EV nettes par mise initiale pour rester, tirer et doubler lorsque le calcul fini-sabot est disponible (profil France ENHC S17). Pour les paires, il signale explicitement que l'EV du split n'est pas calculée. Le blackjack naturel est traité séparément : paiement 3:2 hors égalité avec un naturel du croupier, auquel cas la main pousse. Pour les profils américains à carte fermée, il reste sur le tableau stratégique adapté et n'affiche pas de valeur d'EV non modélisée.
 
 La variante France est un profil pédagogique précis inspiré du cadre réglementaire français ; elle ne prétend pas représenter toutes les tables françaises. Le règlement intérieur de chaque établissement peut modifier les possibilités de séparation, d'abandon ou de double.
 
