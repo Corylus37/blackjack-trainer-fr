@@ -61,7 +61,7 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 Le solveur ENHC de séparation canonicalise désormais le nombre de cartes du croupier en trois états : 1 carte, 2 cartes, puis 3 cartes ou plus. À partir de trois cartes, un blackjack naturel est impossible ; le nombre exact de cartes n'affecte donc plus la distribution future. Dans les branches où toutes les mains du joueur ont busté, le règlement principal est déjà fixé : le solveur évite la récursion complète du croupier et calcule exactement la probabilité d'assurance comme la proportion de cartes de valeur 10 restantes, uniquement lorsque la carte visible est un As. Cette optimisation ne change ni l'EV principale ni la politique d'action.
 
 Mesures observées sur le runner GitHub Actions pour le scénario de référence 8,8 contre 6 sur un sabot ENHC de six jeux (valeurs indicatives, non garanties sur d'autres machines) :
-- Plafond de 250 000 états : fallback explicite conservé ; les deux derniers contrôles CI mesurent environ 624 à 756 ms sur le scénario ENHC six jeux, toujours avec le résultat `split-cap`.
+- Plafond de 250 000 états : fallback explicite conservé ; les deux derniers contrôles CI mesurent environ 624 à 790 ms sur le scénario ENHC six jeux, toujours avec le résultat `split-cap`.
 - Essai temporaire à 300 000 états : toujours plafonné ; environ 824 ms.
 - Essai temporaire à 500 000 états : toujours plafonné ; environ 1 896 ms.
 - Une canonicalisation expérimentale supplémentaire des mains terminales a été écartée car elle ralentissait les benchmarks concernés.
