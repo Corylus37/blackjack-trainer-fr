@@ -40,7 +40,7 @@ Les valeurs sont exprimées en unités de mise initiale. Un test déterministe c
 - tirer donne −1, car le joueur dépasse 21 ;
 - doubler donne −2, car la mise est doublée avant le bust.
 
-Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible. Le traitement du blackjack naturel du joueur distingue désormais le paiement 3:2 lorsque le croupier n'a pas de naturel et l'égalité lorsque le croupier obtient également un blackjack naturel. Le calcul reçoit aussi l'état de partage de la main : un 21 en deux cartes obtenu après séparation n'est jamais traité comme un blackjack naturel et ne reçoit pas le bonus 3:2. Dans ce cas, seules l'action et l'EV du naturel sont affichées : tirer et doubler ne sont pas des décisions disponibles.
+Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible. Le traitement du blackjack naturel du joueur distingue désormais le paiement 3:2 lorsque le croupier n'a pas de naturel et l'égalité lorsque le croupier obtient également un blackjack naturel. Le calcul reçoit aussi l'état de partage de la main : un 21 en deux cartes obtenu après séparation n'est jamais traité comme un blackjack naturel et ne reçoit pas le bonus 3:2. Le test d'intégration couvre désormais le cas réel d'une paire de 10 séparée, suivie d'un As, et vérifie que le conseiller affiche un gain normal de +1 unité. L'article 55-4 français précise explicitement qu'un 21 obtenu après partage d'une paire d'As ou de cartes valant 10 n'est pas un blackjack naturel et est payé à égalité. Dans ce cas, seules l'action et l'EV du naturel sont affichées : tirer et doubler ne sont pas des décisions disponibles.
 
 ## 5. Limites mathématiques identifiées
 
@@ -79,4 +79,4 @@ Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont 
 5. Comparer les résultats à un second moteur ou à des tables de référence indépendantes.
 6. Compléter les tests probabilistes, tests de propriété et scénarios limites.
 
-Références détaillées : voir [STRATEGY_REFERENCES.md](STRATEGY_REFERENCES.md).
+Référence réglementaire du traitement du 21 après partage : [arrêté du 14 mai 2007, article 55-4 (Légifrance)](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044167422). Références stratégiques détaillées : voir [STRATEGY_REFERENCES.md](STRATEGY_REFERENCES.md).
