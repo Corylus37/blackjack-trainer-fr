@@ -6,11 +6,11 @@
 
 | Profil | Cartes du croupier | 17 souple | Double | DAS | Abandon | Séparation |
 |---|---|---|---|---|---|---|
-| France-inspired — ENHC S17 | Pas de carte fermée ; seconde carte après les décisions | Reste | Deux cartes | Oui | Non | Même valeur ; pas de re-séparation des As |
-| US-style — S17 hole card | Carte fermée et peek | Reste | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
-| US-style — H17 hole card | Carte fermée et peek | Tire | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
+| France-inspired — ENHC S17 | Pas de carte fermée ; seconde carte après les décisions | Reste | Deux cartes | Oui | Non | Même valeur ; re-séparation des As désactivée par défaut (option activable) |
+| US-style — S17 hole card | Carte fermée et peek | Reste | Deux cartes | Oui | Non | Même rang ; re-séparation des As désactivée par défaut (option activable) |
+| US-style — H17 hole card | Carte fermée et peek | Tire | Deux cartes | Oui | Non | Même rang ; re-séparation des As désactivée par défaut (option activable) |
 
-Le nombre de jeux (1, 2, 4, 6 ou 8), le paiement du blackjack (3:2 par défaut ou 6:5), le double après partage (DAS : oui/non) et le maximum de mains après partage (2, 3 ou 4) sont des paramètres indépendants du profil. Le moteur rejette aussi directement toute valeur non prise en charge (notamment 3, 5 et 7), même si son API est appelée hors interface. Les configurations de règles restent des exemples pédagogiques précis, pas des descriptions universelles de tous les casinos d'un pays. Les As séparés ne reçoivent qu'une carte et ne peuvent pas être re-séparés dans les profils actuels.
+Le nombre de jeux (1, 2, 4, 6 ou 8), le paiement du blackjack (3:2 par défaut ou 6:5), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) et la re-séparation des As (désactivée par défaut, activable) sont des paramètres indépendants du profil. Le moteur rejette directement toute valeur non prise en charge, même si son API est appelée hors interface. Les configurations restent des exemples pédagogiques précis, pas des descriptions universelles des casinos d'un pays. Les As séparés reçoivent une seule carte ; lorsqu'elle est activée, la re-séparation n'est possible que si un nouvel As est distribué et reste soumise à la limite globale de mains.
 
 Le profil France est inspiré du cadre français, mais les règlements intérieurs peuvent varier. Les profils US sont des configurations génériques : les règles réelles de chaque établissement doivent être vérifiées.
 
@@ -27,7 +27,7 @@ Le profil France est inspiré du cadre français, mais les règlements intérieu
 - Les recommandations tiennent compte du profil choisi : ENHC, S17/H17, peek, et conditions de séparation.
 - Les différences H17 actuellement intégrées comprennent le double de 11 dur contre As, de A,7 contre 2 et de A,8 contre 6, ainsi que le tirage du croupier sur 17 souple.
 - Le profil ENHC applique les décisions distinctives du tableau de référence, notamment tirer avec 8,8 contre 10/As, avec A,A contre As et avec 11 dur contre 10.
-- Les stratégies restent des références pédagogiques. Le profil France utilise un tableau ENHC dont l'hypothèse de re-séparation des As diffère de la simulation. Cette différence est explicitement documentée et nécessite une validation mathématique indépendante.
+- Les stratégies restent des références pédagogiques. Le tableau ENHC de référence suppose la re-séparation des As, alors que le profil France la désactive par défaut. Un paramètre indépendant permet désormais de l'activer ; les EV complètes des branches de split ne sont toutefois pas calculées et cette combinaison ne doit pas être présentée comme une stratégie optimale validée.
 
 ## 4. Calcul d'espérance
 
@@ -51,7 +51,7 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 2. **Assurance distincte de l'EV de la main** : le mode avancé calcule exactement la probabilité et l'EV du pari d'assurance selon les cartes invisibles, carte fermée incluse pour les profils US. Il ne calcule pas l'EV conjointe de la main et de l'assurance ni une stratégie globale optimisant les deux décisions ensemble.
 3. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
 4. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
-5. **Variantes non couvertes** : H17 sans carte fermée, règles européennes à double limité à 9–11, re-séparation des As, limites de doubles, abandon, paiements atypiques (dont 6:5) et combinaison libre des règles ne sont pas encore proposés. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
+5. **Variantes non couvertes** : H17 sans carte fermée, règles européennes à double limité à 9–11, limites de doubles, abandon, paiements atypiques autres que 3:2 et 6:5, ainsi que combinaison libre de tous les paramètres ne sont pas encore proposés. La re-séparation des As est configurable, mais son EV complète n'est pas modélisée. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
 6. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
 
 ## 6. Tests automatisés
@@ -81,7 +81,7 @@ Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont 
 ## 7. Travaux techniques recommandés ensuite
 
 1. Construire un solveur indépendant pour les EV des splits, avec des limites de partage explicitement modélisées.
-2. Recalculer et valider les tableaux France avec la règle exacte de non-re-séparation des As.
+2. Recalculer et valider les tableaux France avec la règle exacte de re-séparation des As, activée ou désactivée.
 3. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète de toutes leurs interactions.
 4. Comparer les résultats à un second moteur ou à des tables de référence indépendantes.
 5. Compléter les tests probabilistes, tests de propriété et scénarios limites.
