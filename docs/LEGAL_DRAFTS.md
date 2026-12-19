@@ -144,7 +144,63 @@ Droit applicable, juridiction compétente et éventuelles modalités de médiati
 - [ ] Faire relire les traductions juridiques par une personne compétente dans chaque langue avant publication.
 - [ ] Remplacer les mentions de brouillon par des documents finalisés et afficher les liens de manière visible sur le site.
 
-## 6. Sources officielles de travail
+## 6. Checklist réglementaire par marché
+
+> Cette grille sert à organiser les vérifications, pas à conclure qu'une activité est autorisée ou exemptée. Refaire l'analyse avant toute mise à jour du modèle économique ou des fonctionnalités.
+
+### France
+
+- [ ] Décrire précisément le service réel : simulation gratuite, crédits fictifs, absence de mise financière, de prix, de dépôt et de retrait dans l'application.
+- [ ] Vérifier la qualification au regard des critères rappelés par l'ANJ (offre au public, espérance de gain, hasard, sacrifice financier). Ne pas assimiler automatiquement un simulateur à un opérateur agréé.
+- [ ] Vérifier séparément les règles applicables si ajout de concours, classement avec récompense, droit d'entrée, mise réelle, affiliation vers un opérateur ou publicité pour des jeux d'argent.
+- [ ] Pour la partie pédagogique, distinguer la reproduction d'un règlement de casino (par exemple l'article 55-4) de toute autorisation d'exploiter un jeu d'argent.
+- [ ] Vérifier RGPD, loi Informatique et Libertés, article 82 pour le stockage/accès au terminal, droit de la consommation et obligations d'information selon le statut de l'éditeur.
+
+Références : ANJ — porteurs de projet (https://anj.fr/index.php/professionnels/porteur-de-projet) ; ANJ — marché des jeux d'argent (https://www.anj.fr/index.php/offre-de-jeu-et-marche/le-marche) ; Légifrance — article 55-4 (https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044167422).
+
+### Union européenne / EEE
+
+- [ ] Vérifier le RGPD et les règles nationales transposant la directive ePrivacy pour le stockage local, les traceurs et les communications.
+- [ ] Identifier les lois sur les jeux applicables dans chaque État ciblé : il n'existe pas de licence unique de jeu couvrant automatiquement tout l'EEE.
+- [ ] Vérifier les règles de consommation, les informations précontractuelles, la TVA et les droits de rétractation si une offre payante est ajoutée.
+- [ ] Examiner les transferts de données hors EEE et les contrats des prestataires avant tout nouveau service tiers.
+
+Références : RGPD (https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32016R0679) ; CNIL — premières étapes RGPD (https://www.cnil.fr/fr/passer-laction/rgpd-les-premieres-etapes).
+
+### Royaume-Uni (Grande-Bretagne)
+
+- [ ] Faire qualifier le service au regard du Gambling Act 2005 avant toute offre de jeu avec mise, prix ou autre valeur économique.
+- [ ] Si le service fournit des installations de jeu à distance à des consommateurs de Grande-Bretagne, vérifier les catégories de licence et les exigences de la Gambling Commission.
+- [ ] Vérifier UK GDPR, Data Protection Act et PECR pour les données, le stockage terminal, les communications et les traceurs.
+- [ ] Vérifier les règles de consommation et de publicité pour les fonctionnalités payantes ou les partenariats.
+
+Références : Gambling Commission — secteur à distance (https://www.gamblingcommission.gov.uk/licensees-and-businesses/sectors/sector/remote) ; Gambling Commission — licence d'exploitation (https://www.gamblingcommission.gov.uk/service/apply-for-an-operating-licence).
+
+### Espagne
+
+- [ ] Faire qualifier toute offre en ligne au regard de la Ley 13/2011 et des règles territoriales applicables.
+- [ ] Si l'activité relève d'un jeu réglementé à portée étatique, vérifier les titres habilitants et licences générales/singulières auprès de la DGOJ avant lancement.
+- [ ] Vérifier les compétences des communautés autonomes lorsque le périmètre ou l'activité relève de leur réglementation.
+- [ ] Vérifier RGPD, LOPDGDD, LSSI, droit de la consommation et règles de publicité.
+
+Références : DGOJ — licences de jeu (https://www.ordenacionjuego.es/operadores-juego/informacion-operadores/licencias-juego) ; DGOJ — jeu illégal et périmètre de la Ley 13/2011 (https://www.ordenacionjuego.es/gl/participantes-juego/juego-ilegal).
+
+### États-Unis
+
+- [ ] Établir une matrice par État avant d'y cibler une fonctionnalité de jeu, une compétition, un prix ou une offre payante : les règles de jeu et de promotion varient selon les États.
+- [ ] Vérifier séparément les lois fédérales et étatiques sur les jeux, loteries, concours promotionnels, publicité, protection du consommateur et paiements.
+- [ ] Si le service est destiné aux moins de 13 ans ou sait collecter des données personnelles d'enfants de moins de 13 ans, examiner COPPA et ses obligations avant toute collecte.
+- [ ] Examiner les lois étatiques de confidentialité et les droits des consommateurs selon les États ciblés.
+
+Référence fédérale : FTC — Children's Online Privacy Protection Rule (https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa). Cette référence ne remplace pas l'analyse des lois de chaque État.
+
+### À refaire pour chaque évolution
+
+- [ ] Refaire cette grille avant d'ajouter argent réel, dépôts/retraits, prix, concours, comptes, sauvegarde distante, affiliation, publicité, dons récurrents ou abonnement.
+- [ ] Conserver la décision, les sources consultées, le périmètre géographique, la date et les hypothèses de l'analyse.
+- [ ] En cas de doute sur la qualification, suspendre la fonctionnalité concernée jusqu'à clarification auprès de l'autorité compétente ou d'un professionnel.
+
+## 7. Sources officielles de travail
 
 - RGPD, article 13 (informations à fournir) : https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32016R0679
 - CNIL, premières étapes RGPD : https://www.cnil.fr/fr/passer-laction/rgpd-les-premieres-etapes
