@@ -500,18 +500,17 @@ const engine = (() => {
       if(!first)return '';
       return counts.map((n,i)=>n-(i===first.holeIndex?1:0)-first.counts[i]).join(',');
     };
-    function drawBranches(scenarios){
-      const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
-      if(!left)return [];
+    function drawBranches(scenarios,cardsLeft){
+      if(!cardsLeft)return [];
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
-        for(let i=0;i<counts.length;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/left;
+        for(let i=0;i<counts.length;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/cardsLeft;
       }
       const branches=[];
       for(let i=0;i<counts.length;i++)if(probabilities[i]>0){
         const next=[];
         for(const scenario of scenarios)if(scenario.counts[i]){
-          const joint=scenario.weight*scenario.counts[i]/left;
+          const joint=scenario.weight*scenario.counts[i]/cardsLeft;
           next.push({...scenario,counts:dec(scenario.counts,i),weight:joint/probabilities[i]});
         }
         branches.push({index:i,probability:probabilities[i],scenarios:next});
@@ -528,9 +527,9 @@ const engine = (() => {
       }
       return result;
     }
-    function dealerScenarioEV(cs,holeIndex,hands){
+    function dealerScenarioEV(cs,holeIndex,hands,cardsLeft){
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
-      function recurse(shoe,playerHands,dRaw,dAces,n){
+      function recurse(shoe,playerHands,dRaw,dAces,n,cardsLeft){
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
         const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
@@ -543,32 +542,32 @@ const engine = (() => {
         if(value>21){const result=payout(playerHands,value,true,false);dealerMemo.set(key,result);return result;}
         const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
         if(!mustHit){const result=payout(playerHands,value,false,n===2&&value===21);dealerMemo.set(key,result);return result;}
-        const left=shoe.reduce((sum,n)=>sum+n,0);
+        const left=cardsLeft;
         if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
         let ev=0;
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
         // dealer draws. Aggregate their probability into one branch instead
         // of evaluating four identical successor states.
         for(let i=0;i<9;i++)if(shoe[i]){
-          const next=recurse(dec(shoe,i),playerHands,dRaw+cardRaw(i),dAces+cardAce(i),n+1);
+          const next=recurse(dec(shoe,i),playerHands,dRaw+cardRaw(i),dAces+cardAce(i),n+1,cardsLeft-1);
           if(next===null)return null;
           ev+=(shoe[i]/left)*next;
         }
         const tenCount=shoe[9]+shoe[10]+shoe[11]+shoe[12];
         if(tenCount){
           let tenIndex=9;while(!shoe[tenIndex])tenIndex++;
-          const next=recurse(dec(shoe,tenIndex),playerHands,dRaw+10,dAces,n+1);
+          const next=recurse(dec(shoe,tenIndex),playerHands,dRaw+10,dAces,n+1,cardsLeft-1);
           if(next===null)return null;
           ev+=(tenCount/left)*next;
         }
         dealerMemo.set(key,ev);return ev;
       }
-      return recurse(cs,hands,raw,aces,2);
+      return recurse(cs,hands,raw,aces,2,cardsLeft);
     }
-    function dealerJointEV(scenarios,hands){
+    function dealerJointEV(scenarios,hands,cardsLeft){
       let ev=0;
       for(const scenario of scenarios){
-        const value=dealerScenarioEV(scenario.counts,scenario.holeIndex,hands);
+        const value=dealerScenarioEV(scenario.counts,scenario.holeIndex,hands,cardsLeft);
         if(value===null)return null;
         ev+=scenario.weight*value;
       }
@@ -605,34 +604,33 @@ const engine = (() => {
       const value=handTotal(raw,aces);
       return {raw,aces,count:2,bet,done:locked?!canResplit:value>=21,locked,pairRank:pair?pairRank:null};
     }
-    function splitBranch(allHands,index,scenarios){
-      const hand=allHands[index],pairRank=hand.pairRank,left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+    function splitBranch(allHands,index,scenarios,cardsLeft){
+      const hand=allHands[index],pairRank=hand.pairRank,left=cardsLeft;
       if(pairRank===null||(pairRank==='A'&&!profile.resplitAces)||allHands.length>=profile.maxSplitHands||left<2)return null;
       let ev=0;
-      for(const first of drawBranches(scenarios)){
-        for(const second of drawBranches(first.scenarios)){
+      for(const first of drawBranches(scenarios,left)){
+        for(const second of drawBranches(first.scenarios,left-1)){
           const resultingHandsCount=allHands.length+1;
-          const cardsLeftAfterSplit=second.scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+          const cardsLeftAfterSplit=left-2;
           const firstHand=makeChild(pairRank,first.index,hand.bet,resultingHandsCount,cardsLeftAfterSplit);
           const secondHand=makeChild(pairRank,second.index,hand.bet,resultingHandsCount,cardsLeftAfterSplit);
           const nextHands=allHands.slice();nextHands.splice(index,1,firstHand,secondHand);
-          const value=solveHands(nextHands,index,second.scenarios);
+          const value=solveHands(nextHands,index,second.scenarios,cardsLeftAfterSplit);
           if(value===null)return null;
           ev+=first.probability*second.probability*value;
         }
       }
       return ev;
     }
-    function solveHands(allHands,active,scenarios){
+    function solveHands(allHands,active,scenarios,cardsLeft){
       let index=active;
-      const cardsLeft=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
       while(index<allHands.length){
         const hand=allHands[index];
         const lockedAceCannotResplit=hand.locked&&(hand.pairRank!=='A'||!profile.resplitAces||allHands.length>=profile.maxSplitHands||cardsLeft<2);
         if(hand.done||handTotal(hand.raw,hand.aces)>=21||lockedAceCannotResplit)index++;
         else break;
       }
-      if(index>=allHands.length)return dealerJointEV(scenarios,allHands);
+      if(index>=allHands.length)return dealerJointEV(scenarios,allHands,cardsLeft);
       // The completed prefix is settlement-only; preserve its multiset, not order.
       const completedKey=allHands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
       const pendingKey=allHands.slice(index).map(h=>[handTotal(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairRank??'',h.locked?1:0].join(':')).join(';');
@@ -643,22 +641,22 @@ const engine = (() => {
       let best=null;
       if(!locked){
         const stood=allHands.slice();stood[index]={...hand,done:true};
-        best=solveHands(stood,index+1,scenarios);
+        best=solveHands(stood,index+1,scenarios,cardsLeft);
         if(best===null)return null;
       }
-      const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      const left=cardsLeft;
       if(left&&!locked){
         let hit=0,double=0;const doubleAllowed=canDouble(hand);
-        for(const branch of drawBranches(scenarios)){
+        for(const branch of drawBranches(scenarios,cardsLeft)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
           const drawn={...hand,raw,aces,count:hand.count+1,done:value>=21,pairRank:null,locked:false};
           const hitHands=allHands.slice();hitHands[index]=drawn;
-          const hitValue=solveHands(hitHands,drawn.done?index+1:index,branch.scenarios);
+          const hitValue=solveHands(hitHands,drawn.done?index+1:index,branch.scenarios,cardsLeft-1);
           if(hitValue===null)return null;
           hit+=branch.probability*hitValue;
           if(doubleAllowed){
             const doubleHands=allHands.slice();doubleHands[index]={...drawn,bet:hand.bet*2,done:true};
-            const doubleValue=solveHands(doubleHands,index+1,branch.scenarios);
+            const doubleValue=solveHands(doubleHands,index+1,branch.scenarios,cardsLeft-1);
             if(doubleValue===null)return null;
             double+=branch.probability*doubleValue;
           }
@@ -669,26 +667,26 @@ const engine = (() => {
       const acePair=hand.pairRank==='A';
       const mayResplit=hand.count===2&&hand.pairRank!==null&&(!acePair||profile.resplitAces)&&allHands.length<profile.maxSplitHands&&left>=2;
       if(mayResplit){
-        const split=splitBranch(allHands,index,scenarios);
+        const split=splitBranch(allHands,index,scenarios,cardsLeft);
         if(split===null)return null;
         best=best===null?split:Math.max(best,split);
       }
       playerMemo.set(key,best);return best;
     }
     function rootAction(action){
-      const hand=hands[activeIndex],left=initial[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
-      if(action==='stand'){if(hand.locked)return null;const next=hands.slice();next[activeIndex]={...hand,done:true};return solveHands(next,activeIndex+1,initial);}
+      const hand=hands[activeIndex],left=initialCardsLeft;
+      if(action==='stand'){if(hand.locked)return null;const next=hands.slice();next[activeIndex]={...hand,done:true};return solveHands(next,activeIndex+1,initial,left);}
       if(action==='split'){
         if(hand.pairRank===null||(hand.pairRank==='A'&&!profile.resplitAces)||hands.length>=profile.maxSplitHands||left<2)return null;
-        return splitBranch(hands,activeIndex,initial);
+        return splitBranch(hands,activeIndex,initial,left);
       }
       if(action==='hit'||action==='double'){
         if(hand.locked||(action==='double'&&!canDouble(hand))||!left)return null;
         let ev=0;
-        for(const branch of drawBranches(initial)){
+        for(const branch of drawBranches(initial,left)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
           const nextHands=hands.slice();nextHands[activeIndex]={...hand,raw,aces,count:hand.count+1,bet:action==='double'?hand.bet*2:hand.bet,done:action==='double'||value>=21,pairRank:null,locked:false};
-          const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.scenarios);
+          const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.scenarios,left-1);
           if(result===null)return null;
           ev+=branch.probability*result;
         }
