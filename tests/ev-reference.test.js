@@ -872,14 +872,14 @@ console.log('Live-table EV is invariant to suits and ten-value rank substitution
 // A future hand that is already terminal contributes only its final total and
 // wager to settlement. Its card count, soft status, pair marker and lock flag
 // must not fragment the memo key; hand order itself remains unchanged.
-const terminalFutureShoe=['2','3','4','5','7','8','9','10'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const terminalFutureShoe=['2','3','4','5','7','8','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
 const terminalFutureBase=[
   {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
   {cards:[{r:'10',s:'♥'},{r:'10',s:'♣'}],bet:2,done:true,fromSplit:true}
 ];
 const terminalFutureVariant=[
   {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
-  {cards:[{r:'K',s:'♥'},{r:'10',s:'♣'}],bet:2,done:true,fromSplit:true}
+  {cards:[{r:'A',s:'♥'},{r:'9',s:'♣'}],bet:2,done:true,fromSplit:true}
 ];
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
 const terminalFutureExpected=physicalLiveTableActionReference(terminalFutureBase,0,terminalFutureShoe,'6','any-two',true,4);
