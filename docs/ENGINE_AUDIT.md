@@ -131,3 +131,7 @@ Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont 
 5. Étudier les performances du solveur sur sabots complets et dégradés, sans dépasser le plafond ni afficher de résultats partiels.
 
 Référence réglementaire du traitement du 21 après partage : [arrêté du 14 mai 2007, article 55-4 (Légifrance)](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044167422). Références stratégiques détaillées : voir [STRATEGY_REFERENCES.md](STRATEGY_REFERENCES.md).
+
+### Essai temporaire à un million d'états (20 décembre 2026)
+
+Un essai CI a augmenté temporairement les plafonds des quatre solveurs de séparation à 1 000 000 états. Le scénario hole-card six jeux a encore retourné `split-cap` en 2 737 ms ; le scénario ENHC six jeux a encore retourné `split-cap` en 3 317 ms et dépassé le garde-fou de trois secondes. Aucun résultat exact supplémentaire n'a été obtenu. La variante a été rejetée et le plafond de 250 000 états est conservé. Aucune EV partielle n'est affichée.
