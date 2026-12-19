@@ -38,7 +38,7 @@ Remplacer progressivement le conseil de séparation issu uniquement du tableau d
 
 Chaque phase doit ajouter des tests de moteur, d'intégration et de référence indépendante avant d'être activée dans l'interface.
 
-## Tests indispensables
+## Diagnostic de performance\n\nLes mesures détaillées du plafond d'états et le plan d'optimisation du solveur croupier sont consignés dans [SPLIT_EV_PERFORMANCE.md](SPLIT_EV_PERFORMANCE.md). Le goulot identifié est la distribution exacte du croupier, pas l'exploration des décisions joueur.\n\n## Tests indispensables
 
 - Split contre dealer bust déterministe ; split perdant déterministe ; égalité et dealer natural.
 - Deux mains partageant le même sabot : comparer à une énumération physique brute, pas à la somme de deux EV indépendantes.
