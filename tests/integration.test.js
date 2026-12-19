@@ -348,6 +348,7 @@ console.log('Phase A split EV UI and settlement integration passed.');
 // Phase B2: live re-split advice must use every hand in the current round.
 elements.get('max-split-hands').value='3';elements.get('max-split-hands').change();
 elements.get('reset-bankroll').click();
+if(elements.get('strategy-mode-toggle').textContent!=='Mode avancé : activé')elements.get('strategy-mode-toggle').click();
 E.createShoe=()=>[
   {r:'8',s:'♠'},{r:'6',s:'♦'},{r:'8',s:'♥'},
   {r:'8',s:'♣'},{r:'10',s:'♠'},
