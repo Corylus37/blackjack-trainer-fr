@@ -67,6 +67,7 @@ La CI vérifie :
 - comportement H17 sur un 17 souple ;
 - sélection et persistance du profil ;
 - EV déterministe du sabot réduit ;
+- EV de composition complète sur un sabot de six jeux en hole-card/peek, après retrait des cartes connues du joueur, de la carte visible et de la carte fermée ;
 - comparaison des EV ENHC à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
 - comparaison des EV US avec carte fermée et peek réussi à une référence indépendante sur 13 rangs physiques, en S17 et H17 ;
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
