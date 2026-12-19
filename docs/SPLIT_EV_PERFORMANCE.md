@@ -86,3 +86,17 @@ Un essai CI a porté les quatre plafonds des solveurs de séparation initiaux et
 - les contrôles mathématiques exécutés avant le benchmark ont réussi, mais la suite CI a échoué sur ce garde-fou de performance.
 
 Le plafond d'un million n'a donc pas rendu disponible une EV exacte supplémentaire sur les cas complets testés. Il augmente le temps de calcul et n'est pas fusionné. Le plafond de 250 000 états reste la référence. Les tests de performance continuent à garantir qu'un calcul plafonné reste borné et ne publie jamais d'EV partielle.
+
+
+### Expérience de budget limité aux états non terminaux — 20 décembre 2026
+
+Une variante a été testée sur les quatre solveurs de séparation. Les états où toutes les mains du joueur ont busté, où le croupier a busté, où il s'arrête ou où le sabot est épuisé sont traités directement avant le budget de récursion. Les règlements terminaux des solveurs hole-card sont mutualisés par résultat des mains et résultat du croupier ; les solveurs à distribution utilisent des vecteurs terminaux partagés. Le plafond numérique reste à 250 000 états et aucune EV partielle n'est exposée.
+
+La CI complète passe, y compris les références physiques indépendantes, les matrices S17/H17, les tests de règles, l'intégration et l'accessibilité. Pourtant, les scénarios complets six jeux atteignent encore le plafond :
+
+- split ENHC de référence : environ 705 ms, résultat `split-cap` ;
+- split hole-card/peek : environ 1 062 ms, résultat `split-cap`.
+
+Les durées varient selon le runner et ne sont pas des garanties. Le fait que le plafond soit encore atteint après exclusion des états terminaux indique que ceux-ci ne constituent pas le levier suffisant : le volume des états non terminaux reste lui-même supérieur au budget. La variante n'est pas fusionnée, car elle ne rend pas les EV complètes disponibles et n'établit pas de gain de performance par rapport à la référence.
+
+**Décision :** conserver le moteur de `main` et le plafond de 250 000 états. Les prochaines optimisations doivent réduire les états non terminaux réellement distincts, pas simplement modifier leur comptabilisation.
