@@ -29,7 +29,7 @@ const engine = (() => {
   function setSplitAcesOneCard(value){if(typeof value!=='boolean')throw new TypeError('Split aces one-card setting must be boolean');activeSplitAcesOneCard=value;return value;}
   function setSurrender(value){if(typeof value!=='boolean')throw new TypeError('Late surrender setting must be boolean');activeSurrender=value;return value;}
   function doubleRuleAllows(cards,profileId='france',fromSplit=false){
-    if(!Array.isArray(cards)||!cards.length)return false;
+    if(!Array.isArray(cards)||cards.length!==2)return false;
     const profile=getProfile(profileId);
     if(fromSplit&&!profile.doubleAfterSplit)return false;
     if(profile.doubleMode==='any-two')return true;
