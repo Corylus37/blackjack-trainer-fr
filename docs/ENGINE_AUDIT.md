@@ -47,7 +47,7 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 
 ## 5. Limites mathématiques identifiées
 
-1. **EV des splits partielle** : Phase A calcule l'EV conjointe de deux mains non As en ENHC S17, sans re-séparation. Les profils hole-card/H17, les As, les re-splits, les configurations à plus de deux mains et les calculs dépassant le plafond d'états conservent le tableau de référence sans EV affichée.
+1. **EV des splits partielle** : Phase A calcule l'EV conjointe de deux mains non As en ENHC S17, sans re-séparation. La Phase B étend actuellement le solveur aux re-splits non As et aux limites de trois ou quatre mains ; cette extension reste soumise à la référence physique indépendante et à la CI avant activation. Les profils hole-card/H17, les As et les calculs dépassant le plafond d'états conservent le tableau de référence sans EV affichée.
 2. **Assurance distincte de l'EV de la main** : le mode avancé calcule exactement la probabilité et l'EV du pari d'assurance selon les cartes invisibles, carte fermée incluse pour les profils US. Il ne calcule pas l'EV conjointe de la main et de l'assurance ni une stratégie globale optimisant les deux décisions ensemble.
 3. **Abandon facultatif** : disponible sur la main initiale de deux cartes avant toute action. En ENHC, il n'est proposé que si la carte visible du croupier n'est pas un As ; avec carte fermée, il intervient après un peek sans blackjack. Il restitue 50 % de la mise ; son EV de règlement est exactement −0,5 mise initiale. Le mode avancé la compare aux EV rester/tirer/doubler sur les mains non appariées. Pour les paires non As, l'EV conjointe du split est désormais calculée en Phase A uniquement sur ENHC S17, deux mains maximum et sans re-séparation. Les autres profils, les As, les re-splits et les configurations dépassant deux mains restent sur le tableau de référence sans EV de split.
 4. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
@@ -70,7 +70,7 @@ La CI vérifie :
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
 - 21 en deux cartes après partage : gain normal à 1:1, sans prime de blackjack naturel ;
 - affichage spécifique du blackjack naturel sans valeurs artificielles de tirage ou de double ;
-- EV de split conjointe sur ENHC S17, deux mains maximum, sans re-séparation et hors As ;
+- EV de split conjointe sur ENHC S17, hors As ; prise en charge des re-splits non As et des limites de trois ou quatre mains en cours de validation ;
 - comparaison de l'EV de split à une référence exhaustive indépendante sur cartes physiques, avec risque de blackjack naturel ENHC, DAS activé/désactivé et restrictions de double ;
 - affichage explicite du périmètre Phase A et fallback sans EV en cas de configuration non prise en charge ou de dépassement du plafond d'états ;
 - abandon ENHC autorisé uniquement si la carte visible du croupier n'est pas un As, avec restitution exacte de 50 % de la mise.
@@ -83,7 +83,7 @@ Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont 
 
 ## 7. Travaux techniques recommandés ensuite
 
-1. Étendre le solveur Phase A aux re-splits, aux As et aux profils hole-card/H17, chaque phase devant disposer d'une référence exhaustive indépendante.
+1. Finaliser et valider la Phase B (re-splits non As, ENHC S17), puis étudier séparément les As et les profils hole-card/H17, chaque phase devant disposer d'une référence exhaustive indépendante.
 2. Recalculer et valider les tableaux France avec la règle exacte de re-séparation des As, activée ou désactivée.
 3. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète de toutes leurs interactions.
 4. Comparer les résultats à un second moteur ou à des tables de référence indépendantes.
