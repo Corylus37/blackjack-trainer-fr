@@ -618,7 +618,13 @@ const engine = (() => {
     }
     function solveHands(allHands,active,scenarios){
       let index=active;
-      while(index<allHands.length&&(allHands[index].done||handTotal(allHands[index].raw,allHands[index].aces)>=21))index++;
+      const cardsLeft=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      while(index<allHands.length){
+        const hand=allHands[index];
+        const lockedAceCannotResplit=hand.locked&&(hand.pairRank!=='A'||!profile.resplitAces||allHands.length>=profile.maxSplitHands||cardsLeft<2);
+        if(hand.done||handTotal(hand.raw,hand.aces)>=21||lockedAceCannotResplit)index++;
+        else break;
+      }
       if(index>=allHands.length)return dealerJointEV(scenarios,allHands);
       // The completed prefix is settlement-only; preserve its multiset, not order.
       const completedKey=allHands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
@@ -791,7 +797,13 @@ const engine = (() => {
     }
     function solve(allHands,index,cs){
       let cursor=index;
-      while(cursor<allHands.length&&(allHands[cursor].done||total(allHands[cursor].raw,allHands[cursor].aces)>=21))cursor++;
+      const cardsLeft=cs.reduce((sum,n)=>sum+n,0);
+      while(cursor<allHands.length){
+        const hand=allHands[cursor];
+        const lockedAceCannotResplit=hand.locked&&(hand.pairValue!==1||!profile.resplitAces||allHands.length>=profile.maxSplitHands||cardsLeft<2);
+        if(hand.done||total(hand.raw,hand.aces)>=21||lockedAceCannotResplit)cursor++;
+        else break;
+      }
       if(cursor>=allHands.length)return dealerEV(cs,dealerRaw,dealerAces,1,allHands);
       // Completed hands are interchangeable once their decisions are over.
       const completedKey=allHands.slice(0,cursor).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
