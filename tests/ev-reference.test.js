@@ -867,3 +867,27 @@ const enhcDealerTen=E.recommendTableComposition(liveHoleTenHands,1,'10',liveHole
 const enhcDealerKing=E.recommendTableComposition(liveHoleTenHands,1,'K',liveHoleTenShoe,'france');
 assertSameComposition(enhcDealerKing,enhcDealerTen,'ENHC live-table dealer ten-rank equivalence');
 console.log('Live-table EV is invariant to suits and ten-value rank substitutions.');
+
+
+// Unplayed split hands are exchangeable: keep the active hand fixed and
+// permute only future hands. This validates the suffix canonicalization used
+// by the shared-shoe split solvers without reordering completed hands.
+const activeSplitHand=[{cards:[{r:'8',s:'♠'},{r:'8',s:'♥'}],bet:1,done:false,fromSplit:true}];
+const futureSplitHands=[
+  {cards:[{r:'10',s:'♦'},{r:'2',s:'♣'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'A',s:'♦'},{r:'7',s:'♣'}],bet:2,done:false,fromSplit:true}
+];
+const suffixShoe=['2','3','4','5','6','7','9','10','J','Q','K','A'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]}));
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const suffixForward=[...activeSplitHand,...futureSplitHands];
+const suffixReverse=[...activeSplitHand,...futureSplitHands.slice().reverse()];
+const suffixENHC=E.recommendTableComposition(suffixForward,0,'6',suffixShoe,'france');
+const suffixENHCReverse=E.recommendTableComposition(suffixReverse,0,'6',suffixShoe,'france');
+assert.equal(suffixENHC.source,'table-split-composition','ENHC suffix-order fixture must be solved exactly');
+assertSameComposition(suffixENHCReverse,suffixENHC,'ENHC future-hand permutation');
+const suffixHidden={r:'8',s:'♦'};
+const suffixHole=E.recommendHoleCardTableComposition(suffixForward,0,'6',suffixShoe,suffixHidden,'usS17');
+const suffixHoleReverse=E.recommendHoleCardTableComposition(suffixReverse,0,'6',suffixShoe,suffixHidden,'usS17');
+assert.equal(suffixHole.source,'table-split-composition','Hole-card suffix-order fixture must be solved exactly');
+assertSameComposition(suffixHoleReverse,suffixHole,'Hole-card future-hand permutation');
+console.log('Unplayed split-hand suffix permutation invariance tests passed.');
