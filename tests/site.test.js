@@ -205,4 +205,5 @@ for(const [name,foreground,background] of [
 }
 assert.ok(contrastRatio('#d5e4d8','#14543e')>=4.5,'Table felt labels must remain readable');
 assert.ok(contrastRatio('#a73532','#fffef8')>=4.5,'Red card suits must remain readable');
+assert.ok(fs.readFileSync('docs/ACCESSIBILITY_AUDIT.md','utf8').includes('ne démontrent pas la conformité complète à WCAG 2.2 AA'),'Accessibility documentation must state the limits of static checks');
 console.log('Static accessibility guardrails: labels, keyboard focus, reduced motion and selected palette contrast passed.');
