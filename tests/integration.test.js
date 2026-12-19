@@ -383,7 +383,7 @@ const document2={
 };
 const store2=new Map([['bjfr-session-v1',JSON.stringify({shoe:[{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,round:null,active:0,profileId:'france',decks:6})]]);
 const localStorage2={getItem:key=>store2.has(key)?store2.get(key):null,setItem:(key,value)=>store2.set(key,String(value))};
-const window2={addEventListener(){}};
+const window2={addEventListener(){},BJFR_I18N:{t:value=>value}};
 const context2={document:document2,window:window2,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage:localStorage2,console,module:{exports:{}},Math,Date};
 vm.runInNewContext(fs.readFileSync('engine.js','utf8'),context2);
 window2.BJEngine.createShoe=()=>[
