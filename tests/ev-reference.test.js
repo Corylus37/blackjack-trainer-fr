@@ -539,6 +539,12 @@ const liveHoleTenExpected=physicalHoleTableReference(forcedTenReferenceHands,1,'
 const liveHoleTenActual=E.recommendHoleCardTableComposition(liveHoleTenHands,1,'6',liveHoleTenShoe,liveHoleTenHidden,'usS17');
 assert.equal(liveHoleTenActual.source,'table-split-composition','Live same-rank ten pairs receive hole-card table EV');
 assert.ok(Math.abs(liveHoleTenActual.values.split-liveHoleTenExpected)<1e-10,'US same-rank splitting must not mistake J/Q/K for a pair of tens');
+const oneCardLeftHoleTable=E.recommendHoleCardTableComposition(
+  [{cards:[{r:'8',s:'♠'},{r:'8',s:'♥'}],bet:1,done:false,fromSplit:true}],
+  0,'6',[{r:'10',s:'♦'}],{r:'5',s:'♣'},'usS17'
+);
+assert.equal(oneCardLeftHoleTable.source,'table-split-composition','A one-card remainder still permits an exact live-table EV');
+assert.equal(oneCardLeftHoleTable.values.split,null,'A re-split requiring two cards is unavailable when only one remains');
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
 
 const splitReferenceScenarios=[
