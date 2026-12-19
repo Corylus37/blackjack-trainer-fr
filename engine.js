@@ -752,7 +752,7 @@ const engine = (() => {
     }
     function dealerOutcomeDistribution(cs,raw,aces,n){
       const value=total(raw,aces),soft=aces>0&&raw+10<=21;
-      const key=cs.join(',')+'|'+value+'|'+(soft?1:0)+'|'+n;
+      const key=cs.join(',')+'|'+value+'|'+(soft?1:0)+'|'+Math.min(n,3);
       if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
       const distribution=new Float64Array(24);
@@ -939,7 +939,7 @@ const engine = (() => {
     const dealerOutcomeMemo=new Map(),playerMemo=new Map();
     function dealerOutcomeDistribution(cs,raw,aces,n){
       const value=total(raw,aces),soft=aces>0&&raw+10<=21;
-      const key=cs.join(',')+'|'+value+'|'+(soft?1:0)+'|'+n;
+      const key=cs.join(',')+'|'+value+'|'+(soft?1:0)+'|'+Math.min(n,3);
       if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
       const distribution=new Float64Array(24);
       if(value>21)distribution[1]=1;
@@ -1018,7 +1018,7 @@ const engine = (() => {
       }
       function dealerOutcomeDistribution(cs,raw,aces,n){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
-        const key=cs.join(',')+'|'+dealerTotal+'|'+(soft?1:0)+'|'+n;
+        const key=cs.join(',')+'|'+dealerTotal+'|'+(soft?1:0)+'|'+Math.min(n,3);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const distribution=new Float64Array(24);
@@ -1039,10 +1039,18 @@ const engine = (() => {
       }
       function dealerJointEV(cs,raw,aces,n,hands){
         const allBust=hands.every(h=>total(h.raw,h.aces)>21);
+        if(allBust){
+          // In ENHC the dealer still has only the upcard when player play ends.
+          // If every hand has busted, settlement is fixed; insurance still needs
+          // the exact natural probability, which is simply the next-card ten share.
+          const left=cs.reduce((sum,count)=>sum+count,0);
+          const insuranceProbability=dealerRank==='A'&&left?cs[9]/left:0;
+          return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
+        }
         const distribution=dealerOutcomeDistribution(cs,raw,aces,n);
         if(distribution===null)return null;
-        let ev=allBust?-hands.reduce((sum,h)=>sum+h.bet,0):0;
-        if(!allBust)for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+        let ev=0;
+        for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
           const dealerNatural=outcome===0,dealerBust=outcome===1;
           const dealerTotal=dealerNatural?21:dealerBust?22:outcome-2;
           ev+=distribution[outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
