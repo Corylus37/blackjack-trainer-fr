@@ -245,11 +245,14 @@
     const evBox=$('strategy-ev-values');
     if(advancedStrategy&&round?.insuranceOffer&&round.dealer?.[0]?.r==='A'){
       if(E.getProfile(ruleProfile).noHoleCard){
-        const probability=advice?.insuranceProbability;
-        if(Number.isFinite(probability)){
-          const ev=0.5*(3*probability-1),pct=formatNumber(probability*100,{minimumFractionDigits:2,maximumFractionDigits:2}),formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});
-          evBox.hidden=false;
-          evBox.textContent=(window.BJFR_I18N?.t('Assurance — probabilité de blackjack du croupier : ')||'Assurance — probabilité de blackjack du croupier : ')+pct+(window.BJFR_I18N?.t(' %. EV nette par mise initiale : ')||' %. EV nette par mise initiale : ')+formatted+(window.BJFR_I18N?.t(' unité(s) de mise.')||' unité(s) de mise.')+(window.BJFR_I18N?.t(' (selon la politique principale optimale).')||' (selon la politique principale optimale).');
+        const insuranceAdvice=advice||E.recommendComposition(round.hands[0].cards,'A',shoe.filter(card=>!card.cut),ruleProfile,false,null,false);
+        const probability=insuranceAdvice?.insuranceProbability;
+        if(Number.isFinite(probability)&&(insuranceAdvice.source==='composition'||insuranceAdvice.source==='split-composition')){
+          const pct=formatNumber(probability*100,{minimumFractionDigits:2,maximumFractionDigits:2});
+          const ev=(3*probability-1)/2;
+          const formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});
+          const template='Assurance — probabilité de blackjack du croupier selon la politique optimale de la main principale : {pct} %. EV nette par mise initiale : {ev} unité(s) de mise.';
+          evBox.hidden=false;evBox.textContent=(window.BJFR_I18N?.t(template)||template).replace('{pct}',pct).replace('{ev}',formatted);
         }else{
           const message='Assurance — EV exacte indisponible : aucune politique ENHC complète n’a été calculée pour cette main (plafond de calcul ou stratégie de référence).';
           evBox.hidden=false;evBox.textContent=window.BJFR_I18N?.t(message)||message;

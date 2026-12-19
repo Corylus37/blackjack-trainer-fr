@@ -29,7 +29,7 @@ Ces comparaisons automatisées réduisent les régressions mais ne constituent p
 
 Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et doubler en énumérant les tirages possibles sans remplacement à partir de la composition restante du sabot. Pour les profils US S17/H17, il traite la carte fermée comme une variable latente, actualise sa distribution après les tirages du joueur et conditionne le peek à l'absence de blackjack du croupier. Les valeurs sont exprimées en unités de mise initiale et respectent le S17/H17 du profil. Un contrôle indépendant sur 13 rangs physiques vérifie les calculs US sur des sabots réduits.
 
-L'EV de l'assurance est calculée séparément à partir des cartes invisibles, carte fermée incluse pour les profils US. Elle évalue le pari d'assurance seul, pas l'EV conjointe de la main et de l'assurance.
+L'EV de l'assurance est calculée séparément à partir des cartes invisibles, carte fermée incluse pour les profils US. En ENHC, la probabilité de blackjack du croupier est propagée sur la politique optimale de la main principale, y compris les chemins exacts de split/re-split pris en charge ; l'EV nette par mise initiale est `(3 × p − 1) / 2`. Cette valeur reste conditionnelle à la politique de la main principale : l'assurance ne modifie pas les décisions de jeu et ne représente pas une optimisation conjointe différente.
 
 Limites :
 - EV du split et des re-splits calculée en ENHC S17, As compris ; le conseil en cours de manche utilise l'état complet de la table et respecte les options de traitement des As (Phases A à C) ;
