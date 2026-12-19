@@ -61,7 +61,7 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 Le solveur ENHC de séparation canonicalise désormais le nombre de cartes du croupier en trois états : 1 carte, 2 cartes, puis 3 cartes ou plus. À partir de trois cartes, un blackjack naturel est impossible ; le nombre exact de cartes n'affecte donc plus la distribution future. Dans les branches où toutes les mains du joueur ont busté, le règlement principal est déjà fixé : le solveur évite la récursion complète du croupier et calcule exactement la probabilité d'assurance comme la proportion de cartes de valeur 10 restantes, uniquement lorsque la carte visible est un As. Cette optimisation ne change ni l'EV principale ni la politique d'action.
 
 Mesures observées sur le runner GitHub Actions pour le scénario de référence 8,8 contre 6 sur un sabot ENHC de six jeux (valeurs indicatives, non garanties sur d'autres machines) :
-- Plafond de 250 000 états : fallback explicite conservé ; environ 648 ms après les optimisations.
+- Plafond de 250 000 états : fallback explicite conservé ; environ 704 ms lors du dernier contrôle CI sur le scénario ENHC six jeux.
 - Essai temporaire à 300 000 états : toujours plafonné ; environ 824 ms.
 - Essai temporaire à 500 000 états : toujours plafonné ; environ 1 896 ms.
 - Une canonicalisation expérimentale supplémentaire des mains terminales a été écartée car elle ralentissait les benchmarks concernés.
@@ -72,7 +72,7 @@ Le plafond de 250 000 états est donc conservé. Aucune EV partielle n'est retou
 
 Les solveurs de séparation initiaux et les solveurs de continuation de table transmettent désormais le nombre de cartes restantes dans leurs récursions ENHC et hole-card/peek, y compris dans les branches de tirage du croupier. Le compteur est décrémenté d'une carte après un tirage, de deux après la distribution des deux cartes d'une séparation, et reste inchangé lorsqu'on passe à une autre main. Les probabilités utilisent ce compteur transmis ; les compositions de cartes, les postérieurs de carte fermée, les clés de mémoïsation et le plafond de 250 000 états restent inchangés. Le solveur de séparation partagé distingue aussi explicitement dans sa clé de mémoïsation les mains verrouillées (notamment les As limités à une carte) des mains jouables ; ces états ne sont pas interchangeables.
 
-Cette modification supprime des recomptages répétés dans les tableaux de cartes. Elle ne réduit pas, à elle seule, le nombre d'états distincts explorés et ne constitue donc pas une preuve d'accélération du solveur complet. Sur le runner GitHub Actions, le dernier benchmark six jeux observé a renvoyé le fallback exact `split-cap` en environ 712 ms pour le split ENHC 8,8 contre 6, et en environ 693 ms pour le split hole-card US S17. Ces durées sont indicatives ; le plafond n'a pas été augmenté et aucune EV partielle n'est affichée.
+Cette modification supprime des recomptages répétés dans les tableaux de cartes. Elle ne réduit pas, à elle seule, le nombre d'états distincts explorés et ne constitue donc pas une preuve d'accélération du solveur complet. Sur le runner GitHub Actions, le dernier benchmark six jeux observé a renvoyé le fallback exact `split-cap` en environ 704 ms pour le split ENHC 8,8 contre 6, et en environ 721 ms pour le split hole-card US S17. Ces durées sont indicatives ; le plafond n'a pas été augmenté et aucune EV partielle n'est affichée.
 
 La réduction du nombre d'états réellement explorés sur sabot complet reste le chantier prioritaire.
 
