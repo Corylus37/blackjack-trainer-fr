@@ -63,6 +63,7 @@ La CI vérifie :
 - intégrité de l'interface ;
 - simulation d'une manche avec séparation et double ;
 - peek US, assurance et règlement d'un blackjack du croupier ;
+- rejet des états hole-card incohérents après peek réussi : carte de valeur 10 impossible contre un As visible et As impossible contre une carte visible de valeur 10 ;
 - comportement H17 sur un 17 souple ;
 - sélection et persistance du profil ;
 - EV déterministe du sabot réduit ;
