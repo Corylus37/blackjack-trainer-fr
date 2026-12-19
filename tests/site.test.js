@@ -73,9 +73,9 @@ for(const language of ['en','es']){
   const unavailablePair='Paire : le conseil suit le tableau de référence six jeux ; les EV exactes des actions ne sont pas disponibles pour cette situation.';
   assert.ok(window.BJFR_I18N.t(unavailablePair).includes(language==='en'?'exact action EVs are unavailable':'los EV exactos de las acciones no están disponibles'),'Pair action fallback must be translated in '+language);
   const splitAceFeedback=[
-    ['Re-séparation des As désactivée : cette paire ne peut pas être re-séparée.','Resplitting aces is disabled','No se permite volver a dividir ases'],
+    ['Re-séparation des As désactivée : cette paire ne peut pas être re-séparée.','Ace resplitting is disabled','La nueva división de ases está desactivada'],
     ['Re-séparation des As autorisée : l’EV de cette décision n’est pas calculée.','Resplitting aces is allowed','Se permite volver a dividir ases'],
-    ['Les As séparés peuvent être joués normalement ; la re-séparation reste désactivée.','Split aces may be played normally','Se puede jugar normalmente con los ases divididos']
+    ['Les As séparés peuvent être joués normalement ; la re-séparation reste désactivée.','Split aces may be played normally','Los ases divididos se pueden jugar normalmente']
   ];
   for(const [source,en,es] of splitAceFeedback){
     const translated=window.BJFR_I18N.t(source);
