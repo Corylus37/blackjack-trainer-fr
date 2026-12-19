@@ -41,7 +41,6 @@ assert.ok(i18n.includes('Insurance — dealer blackjack probability: ')&&i18n.in
 const dynamicTranslations=[
   'Paire à séparer : le tableau de référence suggère cette action. L’EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre ; vérifie les valeurs EV affichées ci-dessous.',
   'Paire : la recommandation vient du tableau de référence six jeux. Le calcul exact des actions sur cette paire peut être indisponible pour cette configuration ou dépasser la limite de calcul ; aucune EV partielle n’est alors affichée.',
-  'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.',
   'Le croupier n’a pas blackjack. L’assurance est perdue ; la manche continue.',
   'Blackjack du croupier confirmé au contrôle. ',
   'Le croupier montre un As : assurance possible.',
