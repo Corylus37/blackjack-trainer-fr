@@ -401,9 +401,12 @@
     }
     return output;
   };
-  const enhcInsuranceEVNotice='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
-  dictionaries.en[enhcInsuranceEVNotice]="Insurance — exact EV unavailable with ENHC: the dealer's second card is drawn after the player's decisions; player draws can change the probability.";
-  dictionaries.es[enhcInsuranceEVNotice]='Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.';
+  const enhcInsuranceEVNotice='Assurance — probabilité exacte indisponible pour cette situation ENHC : le calcul de la politique de jeu n’a pas fourni de résultat exact.';
+  dictionaries.en[enhcInsuranceEVNotice]='Insurance — exact probability unavailable for this ENHC situation: the playing-policy calculation did not produce an exact result.';
+  dictionaries.es[enhcInsuranceEVNotice]='Seguro — probabilidad exacta no disponible para esta situación ENHC: el cálculo de la política de juego no produjo un resultado exacto.';
+  const enhcInsuranceEVPolicy='Assurance — probabilité de blackjack du croupier selon la politique optimale de la main principale : {pct} %. EV nette par mise initiale : {ev} unité(s) de mise.';
+  dictionaries.en[enhcInsuranceEVPolicy]='Insurance — dealer blackjack probability under the optimal main-hand policy: {pct}%. Net EV per initial wager: {ev} betting unit(s).';
+  dictionaries.es[enhcInsuranceEVPolicy]='Seguro — probabilidad de blackjack del crupier según la política óptima de la mano principal: {pct} %. EV neto por apuesta inicial: {ev} unidad(es) de apuesta.';
   Object.assign(dictionaries.en,{
     'Termine la manche avant de changer le paiement du blackjack.':'Finish the hand before changing the blackjack payout.',
     'Termine la manche avant de changer la limite de partage.':'Finish the hand before changing the split-hand limit.',
