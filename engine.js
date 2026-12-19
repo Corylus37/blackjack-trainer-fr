@@ -373,7 +373,7 @@ const engine = (() => {
     const values={stand:rootAction('stand'),hit:rootAction('hit'),double:canDouble(hands[activeIndex])?rootAction('double'):null};
     const canSplitNow=hands[activeIndex].pairValue!==null&&hands[activeIndex].pairValue!==1&&hands.length<profile.maxSplitHands;
     values.split=canSplitNow?rootAction('split'):null;
-    if(overflow||Object.values(values).some(v=>v===null&&v!==null))return {source:'table-split-cap'};
+    if(overflow||values.stand===null||values.hit===null||(canDouble(hands[activeIndex])&&values.double===null)||(canSplitNow&&values.split===null))return {source:'table-split-cap'};
     let action='stand';
     if(values.hit>values[action]+1e-10)action='hit';
     if(values.double!==null&&values.double>values[action]+1e-10)action='double';
