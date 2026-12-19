@@ -407,6 +407,33 @@ elements.get('split').click();elements.get('stand').click();elements.get('stand'
 assert.equal(elements.get('deal').disabled,false,'The hole-card split round settles after revealing the same latent dealer card');
 elements.get('rules-profile').value='france';elements.get('rules-profile').change();
 console.log('Phase D1 hole-card split EV integration passed.');
+ 
+// Phase D2: live hole-card ace re-splitting uses all table hands and one latent dealer card.
+elements.get('rules-profile').value='usS17';elements.get('rules-profile').change();
+elements.get('max-split-hands').value='3';elements.get('max-split-hands').change();
+elements.get('resplit-aces').value='true';elements.get('resplit-aces').change();
+elements.get('split-aces-one-card').value='true';elements.get('split-aces-one-card').change();
+elements.get('reset-bankroll').click();
+E.createShoe=()=>[
+  {r:'K',s:'♣'},{r:'Q',s:'♦'},{r:'J',s:'♥'},{r:'10',s:'♠'},
+  {r:'A',s:'♣'},{r:'6',s:'♣'},{r:'A',s:'♥'},{r:'A',s:'♦'},{r:'A',s:'♠'}
+];
+elements.get('new-shoe').click();elements.get('deal').click();
+elements.get('decline-insurance').click();
+assert.equal(elements.get('player-total').textContent,'Total : 12','The US live ace test begins with a pair of aces');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer '),'The US initial ace split EV is available with the latent hole card');
+elements.get('split').click();
+assert.equal(elements.get('player-total').textContent,'Total : 12','The first US split ace receives one card and is locked');
+assert.equal(elements.get('split').disabled,false,'A locked US ace pair can be re-split when the rule is enabled');
+assert.ok(elements.get('strategy-detail').textContent.includes('état complet de la table'),'US live ace re-split advice uses the full table and latent hole card');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Re-séparer +3.000'),'US live ace re-split EV is calculated jointly');
+elements.get('split').click();
+assert.equal(elements.get('deal').disabled,false,'US live ace re-split settles against the single revealed dealer hand');
+assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands.length,3,'US live ace re-split creates three hands');
+elements.get('resplit-aces').value='false';elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
+elements.get('rules-profile').value='france';elements.get('rules-profile').change();
+console.log('Phase D2 live hole-card ace re-split integration passed.');
+
 
 
 
