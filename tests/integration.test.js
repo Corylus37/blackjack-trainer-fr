@@ -21,7 +21,7 @@ const document={
   getElementById:id=>elements.get(id)||new FakeElement(id),
   querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[]
 };
-const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{r:'X',s:'?' }],cutReached:false,runningCount:0,bet:10,round:{dealer:null,hands:{}},active:99,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
+const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,round:{dealer:[],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'}],bet:10,done:false}],done:false},active:0,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
 const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
 const window={addEventListener(){}};
 const context={document,window,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date};
