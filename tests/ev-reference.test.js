@@ -627,3 +627,25 @@ assert.equal(terminalHoleReversed.source,'table-split-composition');
 assert.ok(Math.abs(terminalHole.values.stand-terminalHoleReversed.values.stand)<1e-12,'Hole-card dealer settlement must be invariant to terminal hand order');
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
 console.log('Terminal-hand permutation invariance tests passed.');
+
+
+// A terminal player hand only needs a bust marker, not its exact excess total.
+// Changing 22 to 25 while holding all other cards/shoe state fixed must not
+// change the dealer's joint settlement EV.
+const bustTerminalShoe=['4','7','9','J','Q','K','A'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const bustTerminal22=[
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♥'}],bet:1,done:true,fromSplit:true},
+  {cards:[{r:'10',s:'♦'},{r:'10',s:'♣'},{r:'2',s:'♠'}],bet:2,done:true,fromSplit:true}
+];
+const bustTerminal25=[
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♥'}],bet:1,done:true,fromSplit:true},
+  {cards:[{r:'10',s:'♦'},{r:'10',s:'♣'},{r:'5',s:'♠'}],bet:2,done:true,fromSplit:true}
+];
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const bustENHC22=E.recommendTableComposition(bustTerminal22,0,'6',bustTerminalShoe,'france');
+const bustENHC25=E.recommendTableComposition(bustTerminal25,0,'6',bustTerminalShoe,'france');
+assert.ok(Math.abs(bustENHC22.values.stand-bustENHC25.values.stand)<1e-12,'ENHC settlement depends on bust status, not the exact busted total');
+const bustHole22=E.recommendHoleCardTableComposition(bustTerminal22,0,'6',bustTerminalShoe,{r:'3',s:'♥'},'usS17');
+const bustHole25=E.recommendHoleCardTableComposition(bustTerminal25,0,'6',bustTerminalShoe,{r:'3',s:'♥'},'usS17');
+assert.ok(Math.abs(bustHole22.values.stand-bustHole25.values.stand)<1e-12,'Hole-card settlement depends on bust status, not the exact busted total');
+console.log('Terminal bust-state canonicalization tests passed.');
