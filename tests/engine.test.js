@@ -233,6 +233,9 @@ assert.equal(E.recommendComposition(splitPair,'6',splitTens,'france').source,'sp
 const resplitFixture=c('8','10','2','3','4','5','6');
 E.setMaxSplitHands(3);
 assert.equal(E.recommendComposition(splitPair,'6',resplitFixture,'france').source,'split-composition','A three-hand resplit state is evaluated exactly');
+const deterministicResplit=E.recommendComposition(splitPair,'6',c('8','10','10','10'),'france');
+assert.equal(deterministicResplit.source,'split-composition');
+assert.equal(deterministicResplit.values.split,2.5,'The exact initial split EV includes the beneficial future re-split branch');
 E.setMaxSplitHands(2);
 assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'basic-pair','Split aces remain outside Phase A');
 assert.equal(E.recommendComposition(c('8','8'),'6',resplitFixture,'france',true).source,'basic-pair','A live re-split decision remains unavailable until the complete in-round table state is supplied');
