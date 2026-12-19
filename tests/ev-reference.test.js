@@ -468,20 +468,18 @@ function physicalHoleSplitReference(pair,dealerUp,shoe,hidden,options){
   const unseen=[...shoe,hidden];
   const isForbidden=card=>dealerUp==='A'?['10','J','Q','K'].includes(card.r):['10','J','Q','K'].includes(dealerUp)?card.r==='A':false;
   const allowed=unseen.map((card,index)=>({card,index})).filter(x=>!isForbidden(x.card));
+  const scenarios=allowed.map(candidate=>({hole:candidate.card,shoe:removeAt(unseen,candidate.index),weight:1/allowed.length}));
   let ev=0;
-  for(const candidate of allowed){
-    const scenarios=[{hole:candidate.card,shoe:removeAt(unseen,candidate.index),weight:1}];
-    for(const first of physicalHoleDrawBranches(scenarios)){
-      for(const second of physicalHoleDrawBranches(first.scenarios)){
-        const firstCards=[pair[0],first.card],secondCards=[pair[1],second.card];
-        const acePair=pair.every(c=>c.r==='A');
-        const firstPair=acePair&&firstCards.every(c=>c.r==='A'),secondPair=acePair&&secondCards.every(c=>c.r==='A');
-        const firstCan=firstPair&&options.resplit&&2<options.maxHands,secondCan=secondPair&&options.resplit&&2<options.maxHands;
-        const locked=acePair&&options.oneCard;
-        const firstHand={cards:firstCards,bet:1,locked,done:locked?!firstCan:physicalHandTotal(firstCards)>=21};
-        const secondHand={cards:secondCards,bet:1,locked,done:locked?!secondCan:physicalHandTotal(secondCards)>=21};
-        ev+=candidate.card?first.probability*second.probability*physicalHoleSplitContinuation([firstHand,secondHand],0,second.scenarios,dealerUp,options)/allowed.length:0;
-      }
+  for(const first of physicalHoleDrawBranches(scenarios)){
+    for(const second of physicalHoleDrawBranches(first.scenarios)){
+      const firstCards=[pair[0],first.card],secondCards=[pair[1],second.card];
+      const acePair=pair.every(c=>c.r==='A');
+      const firstPair=acePair&&firstCards.every(c=>c.r==='A'),secondPair=acePair&&secondCards.every(c=>c.r==='A');
+      const firstCan=firstPair&&options.resplit&&2<options.maxHands,secondCan=secondPair&&options.resplit&&2<options.maxHands;
+      const locked=acePair&&options.oneCard;
+      const firstHand={cards:firstCards,bet:1,locked,done:locked?!firstCan:physicalHandTotal(firstCards)>=21};
+      const secondHand={cards:secondCards,bet:1,locked,done:locked?!secondCan:physicalHandTotal(secondCards)>=21};
+      ev+=first.probability*second.probability*physicalHoleSplitContinuation([firstHand,secondHand],0,second.scenarios,dealerUp,options);
     }
   }
   return ev;
