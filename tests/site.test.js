@@ -233,6 +233,6 @@ const strategyReferences=fs.readFileSync('docs/STRATEGY_REFERENCES.md','utf8');
 const splitDesign=fs.readFileSync('docs/SPLIT_EV_DESIGN.md','utf8');
 assert.ok(readme.includes('hole-card/peek S17/H17')&&readme.includes('EV conjointe de séparation initiale')&&!readme.includes("l'EV complète du split n'est pas calculée"),'README must describe integrated split EV for ENHC and US S17/H17 profiles');
 assert.ok(engineAudit.includes('EV de split sont modélisées en ENHC S17 et en hole-card/peek S17/H17'),'Engine audit must not retain pre-D1/D2 split limitations');
-assert.ok(strategyReferences.includes('décisions en cours de manche')&&strategyReferences.includes('Phase D1/D2'),'Strategy reference must document both initial and live hole-card split EV');
+assert.ok(strategyReferences.includes('décisions en cours de manche')&&strategyReferences.includes('Phase D1/D2')&&strategyReferences.includes('profils hole-card/peek S17 et H17'),'Strategy reference must document both initial and live hole-card split EV');
 assert.ok(splitDesign.includes('Phase D2 — intégrée')&&splitDesign.includes('hole-card/peek S17/H17')&&!splitDesign.includes('Aucun EV universel ou certifié n\'est revendiqué. Aucun EV universel'),'Split solver roadmap status must be current and contain no duplicated disclaimer');
 console.log('Split EV scope consistency: README, audit, strategy and UI messaging aligned.');
