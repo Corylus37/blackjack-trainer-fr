@@ -167,14 +167,14 @@ assert.ok(fs.readFileSync('docs/SPLIT_EV_DESIGN.md','utf8').includes('Phase D2 â
 
  
 // Static accessibility guardrails: names, labels, focus, motion and palette contrast.
-const staticButtons=[...html.matchAll(/<button\\b([^>]*)>([\\s\\S]*?)<\\/button>/gi)];
+const staticButtons=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
 for(const match of staticButtons){
   const attributes=match[1],label=match[2].replace(/<[^>]*>/g,' ').replace(/&[a-z]+;/gi,' ').trim();
-  assert.ok(label||/\\baria-label=/.test(attributes),'Every static button must expose a readable name');
+  assert.ok(label||/\baria-label=/.test(attributes),'Every static button must expose a readable name');
 }
-const selectIds=[...html.matchAll(/<select\\b[^>]*\\bid="([^"]+)"/gi)].map(m=>m[1]);
+const selectIds=[...html.matchAll(/<select\b[^>]*\bid="([^"]+)"/gi)].map(m=>m[1]);
 for(const id of selectIds)assert.ok(new RegExp('<label[^>]*for="'+id+'"').test(html)||new RegExp('<select[^>]*id="'+id+'"[^>]*aria-label=').test(html),'Every select must have an associated label: '+id);
-const inputIds=[...html.matchAll(/<input\\b[^>]*\\bid="([^"]+)"/gi)].map(m=>m[1]);
+const inputIds=[...html.matchAll(/<input\b[^>]*\bid="([^"]+)"/gi)].map(m=>m[1]);
 for(const id of inputIds)assert.ok(new RegExp('<label[^>]*for="'+id+'"').test(html)||new RegExp('<input[^>]*id="'+id+'"[^>]*aria-label=').test(html),'Every input must have an associated label: '+id);
 assert.ok(css.includes('button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible'),'Keyboard focus must remain visible for interactive controls');
 assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'),'Motion must respect reduced-motion preferences');
