@@ -351,7 +351,7 @@ const engine = (() => {
         let hit=0,double=0;const doubleAllowed=canDouble(hand);
         for(const branch of drawBranches(scenarios)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
-          const drawn={...hand,raw,aces,count:hand.count+1,done:value>=21,pairValue:null,locked:false};
+          const drawn={...hand,raw,aces,count:hand.count+1,done:value>=21,pairRank:null,locked:false};
           const hitHands=hands.slice();hitHands[index]=drawn;
           const hitValue=solveHands(hitHands,drawn.done?index+1:index,branch.scenarios);
           if(hitValue===null)return null;
@@ -537,7 +537,7 @@ const engine = (() => {
         let hit=0,double=0;const doubleAllowed=canDouble(hand);
         for(const branch of drawBranches(scenarios)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
-          const drawn={...hand,raw,aces,count:hand.count+1,done:value>=21,pairValue:null,locked:false};
+          const drawn={...hand,raw,aces,count:hand.count+1,done:value>=21,pairRank:null,locked:false};
           const hitHands=allHands.slice();hitHands[index]=drawn;
           const hitValue=solveHands(hitHands,drawn.done?index+1:index,branch.scenarios);
           if(hitValue===null)return null;
@@ -573,7 +573,7 @@ const engine = (() => {
         let ev=0;
         for(const branch of drawBranches(scenarios)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
-          const nextHands=hands.slice();nextHands[activeIndex]={...hand,raw,aces,count:hand.count+1,bet:action==='double'?hand.bet*2:hand.bet,done:action==='double'||value>=21,pairValue:null,locked:false};
+          const nextHands=hands.slice();nextHands[activeIndex]={...hand,raw,aces,count:hand.count+1,bet:action==='double'?hand.bet*2:hand.bet,done:action==='double'||value>=21,pairRank:null,locked:false};
           const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.scenarios);
           if(result===null)return null;
           ev+=branch.probability*result;
