@@ -53,7 +53,7 @@ Le mode classique affiche un tableau pédagogique de référence six jeux / S17 
 
 Chaque mise à jour passe par une vérification automatique de la syntaxe JavaScript, des règles et décisions du moteur, de l'intégrité HTML/PWA, puis le déploiement GitHub Pages.
 
-Les tests automatisés couvrent les totaux avec As, les mains souples, les valeurs Hi-Lo, les décisions de stratégie usuelles, les résultats et la composition du sabot. Ils ne remplacent pas une certification réglementaire ou un audit indépendant de casino.
+Les tests automatisés couvrent les totaux avec As, les mains souples, les valeurs Hi-Lo, les décisions de stratégie usuelles, les résultats et la composition du sabot. Une seconde implémentation exhaustive compare également les EV sur plusieurs scénarios finis ; ce contrôle croisé interne ne constitue pas un audit indépendant. Ces tests ne remplacent pas une certification réglementaire ou un audit indépendant de casino.
 
 ## Avertissement et périmètre commercial
 

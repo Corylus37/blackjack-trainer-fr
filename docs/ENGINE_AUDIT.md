@@ -43,6 +43,8 @@ Les valeurs sont exprimées en unités de mise initiale. Un test déterministe c
 
 Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible. Le traitement du blackjack naturel du joueur distingue désormais le paiement 3:2 lorsque le croupier n'a pas de naturel et l'égalité lorsque le croupier obtient également un blackjack naturel. Le calcul reçoit aussi l'état de partage de la main : un 21 en deux cartes obtenu après séparation n'est jamais traité comme un blackjack naturel et ne reçoit pas le bonus 3:2. Le test unitaire du moteur vérifie l'EV de +1 unité pour ce cas ; le test d'intégration vérifie qu'une main séparée atteignant 21 s'arrête automatiquement, que le tour passe à l'autre main et que le règlement reste à 1:1. L'article 55-4 français précise explicitement qu'un 21 obtenu après partage d'une paire d'As ou de cartes valant 10 n'est pas un blackjack naturel et est payé à égalité. Dans ce cas, seules l'action et l'EV du naturel sont affichées : tirer et doubler ne sont pas des décisions disponibles.
 
+Une seconde implémentation de référence énumère les cartes physiques restantes sans regrouper les cartes valant 10. La CI compare ses EV de rester, tirer et doubler ainsi que l'action optimale aux résultats du moteur sur plusieurs mains dures, souples, à plusieurs cartes, naturelles et sur un 21 après partage. C'est un contrôle croisé interne au dépôt, pas une validation externe indépendante.
+
 ## 5. Limites mathématiques identifiées
 
 1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
@@ -64,6 +66,7 @@ La CI vérifie :
 - comportement H17 sur un 17 souple ;
 - sélection et persistance du profil ;
 - EV déterministe du sabot réduit ;
+- comparaison des EV à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
 - 21 en deux cartes après partage : gain normal à 1:1, sans prime de blackjack naturel ;
 - affichage spécifique du blackjack naturel sans valeurs artificielles de tirage ou de double ;
