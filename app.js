@@ -250,12 +250,12 @@
       profile:profileName,...profileValues
     });
     $('academy-profile-description').textContent=academySummary;
-    const splitText=translate(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank');
+    const splitText=formatProfile(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank',{});
     const countKey=profile.holeCard?'profile.count.holeCard':'profile.count.exposedOnly';
     const countText=formatProfile(countKey,{payout:payoutLabel});
-    const resplitText=translate(selectedResplitAces?'profile.resplit.enabled':'profile.resplit.disabled');
-    const splitAcesText=translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard.sentence':'profile.splitAces.playable.sentence');
-    const surrenderText=translate(!selectedSurrender?'profile.surrender.disabled':profile.noHoleCard?'profile.surrender.enhc':'profile.surrender.peek');
+    const resplitText=formatProfile(selectedResplitAces?'profile.resplit.enabled':'profile.resplit.disabled',{});
+    const splitAcesText=formatProfile(selectedSplitAcesOneCard?'profile.splitAces.oneCard.sentence':'profile.splitAces.playable.sentence',{});
+    const surrenderText=formatProfile(!selectedSurrender?'profile.surrender.disabled':profile.noHoleCard?'profile.surrender.enhc':'profile.surrender.peek',{});
     $('profile-rule-details').innerHTML='<article><b>'+profileName+'</b><p>'+profileText+'</p><p>'+splitText+' '+resplitText+' '+splitAcesText+' '+surrenderText+'</p><p>'+countText+'</p></article>';
     $('rules-profile').value=ruleProfile;$('deck-count').value=String(selectedDecks);$('blackjack-payout').value=String(selectedBlackjackPayout);
     $('profile-description').textContent=profileText;
