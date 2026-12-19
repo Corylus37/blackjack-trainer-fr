@@ -121,17 +121,27 @@
   Object.assign(dictionaries.es,{' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare sur les mains non appariées.':' La tabla básica no compara la rendición tardía; el modo avanzado la compara en manos que no son parejas.',' L’EV de l’abandon n’est pas comparée sur les paires, car l’EV des splits n’est pas modélisée.':' El EV de rendirse no se compara en parejas porque el EV de dividir no está modelado.',' L’EV de l’abandon n’est pas disponible sans composition complète de la carte fermée.':' El EV de rendirse no está disponible sin la composición completa de la carta oculta.'});
   // Keep dynamically assembled rule and EV messages readable in every supported language.
   Object.assign(dictionaries.en,{
-    ' jeu(x), S17, sans carte fermée (ENHC), ':' deck(s), S17, no hole card (ENHC), ',
-    ' jeu(x), S17, carte fermée avec vérification du blackjack du croupier (peek), ':' deck(s), S17, hole card with dealer-blackjack peek, ',
-    ' jeu(x), H17, carte fermée avec vérification du blackjack du croupier (peek), ':' deck(s), H17, hole card with dealer-blackjack peek, ',
+    ' jeu, S17, sans carte fermée (ENHC), ':' deck, S17, no hole card (ENHC), ',
+    ' jeux, S17, sans carte fermée (ENHC), ':' decks, S17, no hole card (ENHC), ',
+    ' jeu, S17, carte fermée avec vérification du blackjack du croupier (peek), ':' deck, S17, hole card with dealer-blackjack peek, ',
+    ' jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), ':' decks, S17, hole card with dealer-blackjack peek, ',
+    ' jeu, H17, carte fermée avec vérification du blackjack du croupier (peek), ':' deck, H17, hole card with dealer-blackjack peek, ',
+    ' jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), ':' decks, H17, hole card with dealer-blackjack peek, ',
+    ' jeu. Paiement du blackjack : ':' deck. Blackjack payout: ',
+    ' jeux. Paiement du blackjack : ':' decks. Blackjack payout: ',
     'Les exercices suivent la configuration sélectionnée : ':'Exercises follow the selected setup: ',
     'Blackjack naturel — EV nette : ':'Natural blackjack — net EV: ',
     ' unité(s) de mise initiale.':' initial bet unit(s).'
   });
   Object.assign(dictionaries.es,{
-    ' jeu(x), S17, sans carte fermée (ENHC), ':' mazo(s), S17, sin carta oculta (ENHC), ',
-    ' jeu(x), S17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazo(s), S17, con carta oculta y comprobación de blackjack del crupier (peek), ',
-    ' jeu(x), H17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazo(s), H17, con carta oculta y comprobación de blackjack del crupier (peek), ',
+    ' jeu, S17, sans carte fermée (ENHC), ':' mazo, S17, sin carta oculta (ENHC), ',
+    ' jeux, S17, sans carte fermée (ENHC), ':' mazos, S17, sin carta oculta (ENHC), ',
+    ' jeu, S17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazo, S17, con carta oculta y comprobación de blackjack del crupier (peek), ',
+    ' jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazos, S17, con carta oculta y comprobación de blackjack del crupier (peek), ',
+    ' jeu, H17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazo, H17, con carta oculta y comprobación de blackjack del crupier (peek), ',
+    ' jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), ':' mazos, H17, con carta oculta y comprobación de blackjack del crupier (peek), ',
+    ' jeu. Paiement du blackjack : ':' mazo. Pago del blackjack: ',
+    ' jeux. Paiement du blackjack : ':' mazos. Pago del blackjack: ',
     'Les exercices suivent la configuration sélectionnée : ':'Los ejercicios siguen la configuración seleccionada: ',
     'Blackjack naturel — EV nette : ':'Blackjack natural — EV neto: ',
     ' unité(s) de mise initiale.':' unidad(es) de apuesta inicial.'
