@@ -208,7 +208,7 @@ const engine = (() => {
     if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';
     if(splitEligible){
       const split=splitEVForPair();
-      if(split===null)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
+      if(split===null)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:splitStateLimitReached?'split-cap':'basic-pair'};
       values.split=split;
       if(split>values[action]+1e-10)action='split';
       return {action,source:'split-composition',values};
@@ -269,11 +269,11 @@ const engine = (() => {
       }
       best=Math.max(best,hit);playerMemo.set(key,best);return best;
     }
+    let splitStateLimitReached=false;
     function splitEVForPair(){
       const MAX_STATES=50000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerStates=new Map();
-      const rankFromGroup=i=>i===0?'A':i===9?'10':String(i+1);
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
       const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank);
@@ -300,7 +300,7 @@ const engine = (() => {
         const terminalHands=hands.map(h=>total(h.raw,h.aces)+':'+h.bet).join(';');
         const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+terminalHands;
         if(dealerStates.has(key))return dealerStates.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         if(hands.every(h=>total(h.raw,h.aces)>21)){
           const result=-hands.reduce((sum,h)=>sum+h.bet,0);dealerStates.set(key,result);return result;
         }
