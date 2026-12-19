@@ -956,7 +956,8 @@ const engine = (() => {
       }
       dealerOutcomeMemo.set(key,distribution);return distribution;
     }
-    function dealerEV(cs,raw,aces,n,playerTotal,playerNatural){
+    const dealerUpRaw=dealerRank==='A'?1:rankValue(dealerRank),dealerUpAces=dealerRank==='A'?1:0;
+    function dealerStats(cs,raw,aces,n,playerTotal,playerNatural){
       const distribution=dealerOutcomeDistribution(cs,raw,aces,n);
       let ev=0;
       for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
@@ -964,21 +965,28 @@ const engine = (() => {
         const payoff=playerNatural?(natural?0:profile.blackjackPayout):bust?1:natural?-1:dealerTotal>playerTotal?-1:dealerTotal<playerTotal?1:0;
         ev+=distribution[outcome]*payoff;
       }
-      return ev;
+      return {ev,insuranceProbability:distribution[0]||0};
     }
-    function standEV(cs,raw,aces,playerNatural=false){
-      const up=dealerRank==='A'?1:rankValue(dealerRank);
-      return dealerEV(cs,up,dealerRank==='A'?1:0,1,total(raw,aces),playerNatural);
+    function standStats(cs,raw,aces,playerNatural=false){
+      return dealerStats(cs,dealerUpRaw,dealerUpAces,1,total(raw,aces),playerNatural);
     }
     function bestAfterDraw(cs,raw,aces){
-      const t=total(raw,aces);if(t>21)return -1;
+      const t=total(raw,aces);
+      if(t>21){
+        const distribution=dealerOutcomeDistribution(cs,dealerUpRaw,dealerUpAces,1);
+        return {ev:-1,insuranceProbability:distribution[0]||0};
+      }
       const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0);
       if(playerMemo.has(key))return playerMemo.get(key);
-      let best=standEV(cs,raw,aces),left=cs.reduce((a,b)=>a+b,0),hit=0;
+      let best=standStats(cs,raw,aces),left=cs.reduce((a,b)=>a+b,0),hit=0,hitInsurance=0;
       if(left)for(let i=0;i<cs.length;i++)if(cs[i]){
-        hit+=(cs[i]/left)*bestAfterDraw(add(cs,i),raw+cardRaw(i),aces+cardAce(i));
+        const probability=cs[i]/left;
+        const next=bestAfterDraw(add(cs,i),raw+cardRaw(i),aces+cardAce(i));
+        hit+=probability*next.ev;
+        hitInsurance+=probability*next.insuranceProbability;
       }
-      best=Math.max(best,hit);playerMemo.set(key,best);return best;
+      if(hit>best.ev+1e-10)best={ev:hit,insuranceProbability:hitInsurance};
+      playerMemo.set(key,best);return best;
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
@@ -1141,31 +1149,38 @@ const engine = (() => {
     for(const c of cards){raw+=c.r==='A'?1:rankValue(c.r);if(c.r==='A')aces++;}
     const playerNatural=!fromSplit&&cards.length===2&&total(raw,aces)===21;
     if(playerNatural){
-      const natural=standEV(counts,raw,aces,true);
-      return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
+      const natural=standStats(counts,raw,aces,true);
+      return {action:'stand',source:'composition',values:{stand:natural.ev,hit:null,double:null},...(dealerRank==='A'?{insuranceProbability:natural.insuranceProbability}: {})};
     }
-    const stand=standEV(counts,raw,aces);
+    const standResult=standStats(counts,raw,aces),stand=standResult.ev;
     const doubleAllowed=doubleRuleAllows(cards,profile.id,fromSplit);
-    let hit=0,double=doubleAllowed?0:null,left=counts.reduce((a,b)=>a+b,0);
+    let hit=0,hitInsurance=0,double=doubleAllowed?0:null,doubleInsurance=0,left=counts.reduce((a,b)=>a+b,0);
     for(let i=0;i<counts.length;i++)if(counts[i]){
       const p=counts[i]/left,cs=add(counts,i),r=raw+cardRaw(i),a=aces+cardAce(i),t=total(r,a);
-      hit+=p*(t>21?-1:bestAfterDraw(cs,r,a));
-      if(doubleAllowed)double+=p*(t>21?-2:2*standEV(cs,r,a));
+      const next=t>21?{ev:-1,insuranceProbability:(dealerOutcomeDistribution(cs,dealerUpRaw,dealerUpAces,1)[0]||0)}:bestAfterDraw(cs,r,a);
+      hit+=p*next.ev;
+      hitInsurance+=p*next.insuranceProbability;
+      if(doubleAllowed){
+        const doubleResult=t>21?null:standStats(cs,r,a);
+        double+=p*(t>21?-2:2*doubleResult.ev);
+        doubleInsurance+=p*(doubleResult?doubleResult.insuranceProbability:(dealerOutcomeDistribution(cs,dealerUpRaw,dealerUpAces,1)[0]||0));
+      }
     }
     const surrender=profile.surrender&&allowSurrender&&!fromSplit&&cards.length===2&&!canSplit(cards,profile.id)?-0.5:null;
+    const surrenderInsurance=dealerOutcomeDistribution(counts,dealerUpRaw,dealerUpAces,1)[0]||0;
     const values={stand,hit,double};if(surrender!==null)values.surrender=surrender;
-    let action='stand';
-    if(hit>values[action]+1e-10)action='hit';
-    if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
-    if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';
+    let action='stand',chosenResult=standResult;
+    if(hit>values[action]+1e-10){action='hit';chosenResult={ev:hit,insuranceProbability:hitInsurance};}
+    if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10){action='double';chosenResult={ev:double,insuranceProbability:doubleInsurance};}
+    if(surrender!==null&&surrender>values[action]+1e-10){action='surrender';chosenResult={ev:surrender,insuranceProbability:surrenderInsurance};}
     if(splitEligible){
       const split=splitEVForPair();
       if(split===null)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:splitStateLimitReached?'split-cap':'basic-pair'};
       values.split=split;
       if(split>values[action]+1e-10)action='split';
-      return {action,source:'split-composition',values};
+      return {action,source:'split-composition',values,...(dealerRank==='A'&&action!=='split'?{insuranceProbability:chosenResult.insuranceProbability}: {})};
     }
-    return {action,source:'composition',values};
+    return {action,source:'composition',values,...(dealerRank==='A'?{insuranceProbability:chosenResult.insuranceProbability}: {})};
   }
   return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,recommendTableComposition,recommendHoleCardTableComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
