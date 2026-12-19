@@ -419,7 +419,7 @@ const engine = (() => {
       // Completed hands no longer make decisions: only their final total and wager
       // affect settlement. Sort that prefix to merge equivalent hand-order paths.
       const completedKey=hands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=hands.slice(index).map(h=>{const value=handTotal(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairRank!=='A'||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairRank!==null&&canResplit&&(h.pairRank!=='A'||profile.resplitAces)?h.pairRank:'';return [value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
+      const pendingKey=hands.slice(index).map(h=>{const value=handTotal(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairRank!=='A'||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairRank!==null&&canResplit&&(h.pairRank!=='A'||profile.resplitAces)?h.pairRank:'',countKey=canDouble(h)||pair!==''?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
       const key=scenarioKey(scenarios)+'|'+index+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
@@ -633,7 +633,7 @@ const engine = (() => {
       if(index>=allHands.length)return dealerJointEV(scenarios,allHands,cardsLeft);
       // The completed prefix is settlement-only; preserve its multiset, not order.
       const completedKey=allHands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=allHands.slice(index).map(h=>{const value=handTotal(h.raw,h.aces),canResplit=allHands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairRank!=='A'||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairRank!==null&&canResplit&&(h.pairRank!=='A'||profile.resplitAces)?h.pairRank:'';return [value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
+      const pendingKey=allHands.slice(index).map(h=>{const value=handTotal(h.raw,h.aces),canResplit=allHands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairRank!=='A'||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairRank!==null&&canResplit&&(h.pairRank!=='A'||profile.resplitAces)?h.pairRank:'',countKey=canDouble(h)||pair!==''?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
       const key=scenarioKey(scenarios)+'|'+index+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
@@ -810,7 +810,7 @@ const engine = (() => {
       if(cursor>=allHands.length)return dealerEV(cs,dealerRaw,dealerAces,1,allHands,cardsLeft);
       // Completed hands are interchangeable once their decisions are over.
       const completedKey=allHands.slice(0,cursor).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=allHands.slice(cursor).map(h=>{const value=total(h.raw,h.aces),canResplit=allHands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;return [value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
+      const pendingKey=allHands.slice(cursor).map(h=>{const value=total(h.raw,h.aces),canResplit=allHands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0,countKey=canDouble(h)||pair!==0?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
       const key=cs.join(',')+'|'+cursor+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
@@ -1088,7 +1088,7 @@ const engine = (() => {
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
         const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const pendingKey=hands.slice(index).map(h=>{const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;return [value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
+        const pendingKey=hands.slice(index).map(h=>{const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0,countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
         const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
