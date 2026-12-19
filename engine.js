@@ -192,7 +192,7 @@ const engine = (() => {
     let raw=0,aces=0;
     for(const card of cards){raw+=card.r==='A'?1:rankValue(card.r);if(card.r==='A')aces++;}
     const playerNatural=!fromSplit&&cards.length===2&&handTotal(raw,aces)===21;
-    if(playerNatural)return {action:'stand',source:'composition',values:{stand:profile.blackjackPayout,hit:null,double:null,surrender:null}};
+    if(playerNatural)return {action:'stand',source:'composition',values:{stand:profile.blackjackPayout,hit:null,double:null}};
     const stand=standEV(initial,raw,aces);
     const doubleAllowed=doubleRuleAllows(cards,profile.id,fromSplit);
     let hit=0,double=doubleAllowed?0:null;
@@ -202,7 +202,7 @@ const engine = (() => {
       if(doubleAllowed)double+=branch.probability*(value>21?-2:2*standEV(branch.scenarios,nextRaw,nextAces));
     }
     const surrender=profile.surrender&&allowSurrender&&!fromSplit&&cards.length===2&&!canSplit(cards,profile.id)?-0.5:null;
-    const values={stand,hit,double,surrender};let action='stand';
+    const values={stand,hit,double};if(surrender!==null)values.surrender=surrender;let action='stand';
     if(hit>values[action]+1e-10)action='hit';
     if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
     if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';

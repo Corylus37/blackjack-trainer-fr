@@ -69,7 +69,7 @@ const surrenderAdvice=E.recommendComposition(surrenderHand,'10',surrenderRemaini
 assert.equal(surrenderAdvice.values.surrender,-0.5,'Late surrender EV is exactly -0.5 initial bets');
 assert.equal(surrenderAdvice.action,'surrender','Hard 16 against a dealer 10 should choose late surrender when its EV is best');
 const noSurrenderAdvice=E.recommendComposition(surrenderHand,'10',surrenderRemaining,'usS17',false,surrenderHole,false);
-assert.equal(noSurrenderAdvice.values.surrender,null,'Surrender EV is omitted when the action is unavailable');
+assert.equal(noSurrenderAdvice.values.surrender,undefined,'Surrender EV is omitted when the action is unavailable');
 E.setSurrender(false);
 E.setDoubleAfterSplit(false);
 const holeCardSplitAdvice=E.recommendComposition(c('6','5'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usH17',true,null);
