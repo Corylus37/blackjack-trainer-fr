@@ -285,6 +285,7 @@ const engine = (() => {
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
     const MAX_STATES=250000;
     let states=0,overflow=false;
+    const dealerDepthMisses=Array(20).fill(0);
     const playerMemo=new Map(),dealerMemo=new Map();
     // Posterior weights are determined by each hole-card category and remaining
     // counts. Excluding their floating representation reuses equivalent states
@@ -331,7 +332,8 @@ const engine = (() => {
         for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
         const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
+        dealerDepthMisses[Math.min(n,19)]++;
+        if(++states>MAX_STATES){overflow=true;if(!statsLogged){statsLogged=true;console.log('[split-depth] hole-card',JSON.stringify(dealerDepthMisses));}return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
           const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
         }
@@ -1012,7 +1014,8 @@ const engine = (() => {
     let splitStateLimitReached=false;
     function splitEVForPair(){
       const MAX_STATES=250000;
-      let states=0,overflow=false;
+      let states=0,overflow=false,depthLogged=false;
+      const dealerDepthMisses=Array(20).fill(0);
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
@@ -1041,7 +1044,8 @@ const engine = (() => {
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
         const key=cs.join(',')+'|'+dealerTotal+'|'+(soft?1:0)+'|'+Math.min(n,3);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        dealerDepthMisses[Math.min(n,19)]++;
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(!depthLogged){depthLogged=true;console.log('[split-depth] ENHC',JSON.stringify(dealerDepthMisses));}return null;}
         const distribution=new Float64Array(24);
         if(dealerTotal>21)distribution[1]=1;
         else if(n===2&&dealerTotal===21)distribution[0]=1;
