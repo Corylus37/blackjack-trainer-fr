@@ -9,14 +9,14 @@ Dernière revue technique du code : **19 décembre 2026**.
 Sur la version examinée :
 
 - Le site est une application statique publiée avec GitHub Pages.
-- Aucun compte utilisateur, formulaire d'inscription, paiement, dépôt ou retrait d'argent réel n'a été identifié dans les fichiers examinés.
-- Les préférences, la langue, le solde fictif, la session de jeu, les statistiques et la progression sont enregistrés dans le stockage local du navigateur (localStorage). Aucune synchronisation cloud de ces éléments n'a été identifiée.
-- Un service worker existant met en cache des ressources statiques du site. Le cache du navigateur et le stockage local peuvent être effacés par l'utilisateur dans les réglages du navigateur.
-- Aucun outil d'analyse d'audience, pixel publicitaire ou SDK publicitaire n'a été identifié dans les scripts et le HTML examinés.
+- Aucun compte utilisateur, formulaire d'inscription, paiement, dépôt ou retrait d'argent réel n'a été identifié dans les fichiers examinés. Les champs présents servent aux exercices et aux réglages de simulation, pas à recueillir une identité.
+- Les préférences, la langue, le solde fictif, la session de jeu, les statistiques et la progression sont enregistrés dans le stockage local du navigateur (localStorage). Les clés observées comprennent `bjfr-language`, `bjfr-progress-v1`, `bjfr-session-v1`, `bjfr-bankroll` et les clés `bjfr-*` de configuration des règles et du mode avancé. Aucune synchronisation cloud de ces éléments n'a été identifiée.
+- Un service worker existant met en cache les ressources statiques du site et ne traite que les requêtes GET de même origine. Le cache du navigateur et le stockage local peuvent être effacés par l'utilisateur dans les réglages du navigateur.
+- Aucun outil d'analyse d'audience, pixel publicitaire, SDK publicitaire, appel `fetch` applicatif ou SDK tiers n'a été identifié dans les scripts et le HTML examinés. Les scripts et feuilles de style référencés par la page sont des fichiers locaux au site.
 - Les textes utilisent des piles de polices système (sans-serif, monospace et serif). Aucun fournisseur de polices externe n'est appelé par la feuille de style examinée.
 - GitHub indique que les visites d'un site GitHub Pages entraînent l'enregistrement et la conservation de l'adresse IP du visiteur pour des raisons de sécurité. Le propriétaire du site ne doit pas présenter cela comme un stockage local.
 
-Cet inventaire doit être refait après chaque ajout de service, connecteur, publicité, formulaire, mesure d'audience ou fonctionnalité de compte.
+Le stockage local n'est pas un coffre-fort chiffré : les scripts exécutés sur la même origine peuvent y accéder. L'application ne doit pas y enregistrer de données sensibles. Cet inventaire doit être refait après chaque ajout de service, connecteur, publicité, formulaire, mesure d'audience ou fonctionnalité de compte.
 
 ## 2. Politique de confidentialité — proposition de texte
 
@@ -40,13 +40,13 @@ Pour assurer les fonctions demandées par l'utilisateur, l'application peut enre
 - les statistiques, l'expérience et la progression pédagogique ;
 - le choix d'activer ou non le mode avancé.
 
-Ces informations sont conservées dans le stockage local du navigateur sur l'appareil utilisé. Elles ne sont pas transmises à un serveur applicatif Blackjack Trainer par les scripts actuellement examinés. Elles peuvent être supprimées en effaçant les données du site dans les paramètres du navigateur ; cette opération peut faire perdre la progression et les préférences locales.
+Ces informations sont conservées dans le stockage local du navigateur sur l'appareil utilisé. Elles ne sont pas transmises à un serveur applicatif Blackjack Trainer par les scripts actuellement examinés et aucune synchronisation entre appareils n'est fournie. Le stockage local n'est pas chiffré par l'application et peut être accessible à tout script exécuté sur la même origine. Il ne faut donc pas y enregistrer de donnée sensible. Les informations peuvent être supprimées en effaçant les données du site dans les paramètres du navigateur ; cette opération peut faire perdre la progression et les préférences locales.
 
 ### Hébergement et services tiers
 
 Le site est hébergé par GitHub Pages. GitHub indique enregistrer et conserver l'adresse IP des visiteurs pour des raisons de sécurité. Les traitements effectués par GitHub relèvent également de ses propres documents de confidentialité et de ses conditions de service.
 
-Les polices utilisent les polices système de l'appareil. La feuille de style examinée ne déclenche pas de requête vers un fournisseur de polices externe.
+Les scripts, la feuille de style, l'icône et le manifeste référencés par la page sont servis depuis le site lui-même. Les polices utilisent les polices système de l'appareil. La feuille de style examinée ne déclenche pas de requête vers un fournisseur de polices externe.
 
 Aucun outil publicitaire ou d'analyse d'audience n'a été identifié dans la version examinée. Cette affirmation devra être revue si de tels outils sont ajoutés.
 
@@ -92,9 +92,9 @@ Le service n'est pas un casino, un opérateur de jeux d'argent ou un service de 
 
 ### Limites pédagogiques
 
-Les tableaux de stratégie et les résultats dépendent du profil de règles sélectionné. Certaines configurations ne sont pas entièrement modélisées. En particulier, l'EV complète des décisions de partage n'est pas encore calculée ; pour les paires, l'application peut conserver une recommandation issue d'un tableau de référence plutôt qu'une comparaison exhaustive des EV.
+Les tableaux de stratégie et les résultats dépendent du profil de règles sélectionné. Le calcul exact des décisions de partage est disponible uniquement dans les périmètres explicitement pris en charge : ENHC S17, ainsi que les profils américains à carte fermée avec peek S17/H17. Ces solveurs prennent en compte le sabot fini, les mises de toutes les mains et un règlement commun du croupier ; les profils à carte fermée conservent la carte cachée comme variable latente et actualisent sa distribution après chaque tirage. Les profils américains distinguent les 13 rangs pour respecter la règle de séparation par rang exact. Les décisions de split 21 sont réglées comme des victoires ordinaires à 1:1, pas comme un blackjack naturel.\n\nLe calcul est plafonné à 250 000 états. Si ce plafond est atteint, ou si une règle n'est pas prise en charge, aucune EV partielle n'est affichée : l'application revient au conseil du tableau de référence. L'assurance est évaluée séparément ; l'EV de split des profils à carte fermée est conditionnelle à un peek réussi (absence de blackjack du croupier) et ne doit pas être additionnée naïvement à l'EV d'assurance pré-peek.
 
-Les calculs disponibles ne garantissent aucun résultat et ne prédisent pas les résultats d'une partie réelle. Ils ne constituent ni une promesse de gain, ni une recommandation de miser de l'argent réel, ni une certification de casino.
+Les calculs disponibles ne garantissent aucun résultat et ne prédisent pas les résultats d'une partie réelle. Ils ne constituent ni une promesse de gain, ni une recommandation de miser de l'argent réel, ni une certification de casino. Ils ne sont pas une stratégie universelle : leur validité dépend des règles et du périmètre explicitement pris en charge. Aucun audit indépendant ou certification de stratégie n'est revendiqué.
 
 L'utilisateur doit vérifier les règles réelles de toute table et la réglementation applicable dans son pays. Les règles peuvent varier selon l'établissement, le règlement intérieur et la juridiction.
 
