@@ -109,8 +109,7 @@
     if(!hand||!round?.dealer[0])return null;
     const baseAction=E.recommend(hand.cards,round.dealer[0].r,ruleProfile);
     if(!advancedStrategy)return {action:baseAction,source:'basic',baseAction};
-    if(E.getProfile(ruleProfile).holeCard)return {action:baseAction,source:'profile-chart-only',baseAction};
-    return E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile,hand.fromSplit) || {action:baseAction,source:'basic',baseAction};
+    return E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile,hand.fromSplit,E.getProfile(ruleProfile).holeCard?round.dealerHole:null) || {action:baseAction,source:'basic',baseAction};
   }
   function render(){
     const dc=$('dealer-cards'),pc=$('player-cards');dc.innerHTML='';pc.innerHTML='';
