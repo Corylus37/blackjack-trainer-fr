@@ -237,7 +237,28 @@ const deterministicResplit=E.recommendComposition(splitPair,'6',c('8','10','10',
 assert.equal(deterministicResplit.source,'split-composition');
 assert.equal(deterministicResplit.values.split,2.5,'The exact initial split EV includes the beneficial future re-split branch');
 E.setMaxSplitHands(2);
-assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'basic-pair','Split aces remain outside Phase A');
+assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'split-composition','Initial split aces now receive exact ENHC S17 EV');
+const aceOneCardEV=E.recommendComposition(c('A','A'),'6',c('10','J','Q','K'),'france');
+assert.equal(aceOneCardEV.source,'split-composition');
+assert.equal(aceOneCardEV.values.split,2,'One-card split aces make two ordinary 21s that each win one unit');
+E.setMaxSplitHands(3);E.setResplitAces(true);E.setSplitAcesOneCard(true);
+const aceResplitShoe=[{r:'A',s:'♦'},{r:'10',s:'♠'},{r:'J',s:'♠'},{r:'Q',s:'♠'},{r:'K',s:'♠'},{r:'10',s:'♥'}];
+const aceResplitEV=E.recommendComposition(c('A','A'),'6',aceResplitShoe,'france');
+assert.equal(aceResplitEV.source,'split-composition','Ace re-splits are included in initial split EV when enabled');
+assert.ok(Math.abs(aceResplitEV.values.split-7/3)<1e-10,'The initial EV weights the one-in-three chance that an ace appears in the first two split draws and triggers a forced re-split');
+const liveAceTable=[
+  {cards:[{r:'A',s:'♦'},{r:'10',s:'♣'}],bet:10,done:true,fromSplit:true,fromAces:true},
+  {cards:c('A','A'),bet:10,done:false,locked:true,fromSplit:true,fromAces:true}
+];
+const liveAceAdvice=E.recommendTableComposition(liveAceTable,1,'6',c('10','J','Q','K'),'france');
+assert.equal(liveAceAdvice.source,'table-split-composition','Live locked ace pairs use the complete table solver');
+assert.equal(liveAceAdvice.action,'split','A locked ace pair can only be re-split');
+const negativeAceAdvice=E.recommendTableComposition(liveAceTable,1,'A',c('10','J','Q'),'france');
+assert.equal(negativeAceAdvice.source,'table-split-composition');
+assert.equal(negativeAceAdvice.values.split,-3,'A forced ace re-split must preserve a negative EV when the dealer makes a natural');
+
+assert.equal(E.recommendTableComposition(liveAceTable,1,'6',c('10','J','Q','K'),'usH17').source,'table-split-unsupported','US H17 ace re-splits remain outside the ENHC solver');
+E.setResplitAces(false);E.setMaxSplitHands(2);
 E.setMaxSplitHands(3);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
 const liveAdviceHands=[
   {cards:c('8','10'),bet:10,done:true,fromSplit:true},

@@ -30,7 +30,7 @@ assert.ok(app.includes('hand.bet*(1+E.getProfile(ruleProfile).blackjackPayout)')
 assert.ok(app.includes('E.getProfile(ruleProfile).holeCard?round.dealerHole:null'),'US finite-shoe EV must include the hidden dealer card as unseen composition');
 assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function insuranceEV'),'Engine must calculate insurance EV from unseen cards');
-assert.ok(sw.includes('blackjack-trainer-global-v19'),'Service worker cache must be versioned for the update');
+assert.ok(sw.includes('blackjack-trainer-global-v20'),'Service worker cache must be versioned for the update');
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
@@ -143,11 +143,16 @@ assert.ok(css.includes('--font-sans:system-ui')&&css.includes('--font-mono:ui-mo
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function splitEVForPair()'),'The exact shared-shoe split solver must exist');
 assert.ok(app.includes("advice?.source==='split-composition'")&&app.includes('splitEV=Number.isFinite(advice.values.split)'),'Advanced advice must display the split EV');
 assert.ok(i18n.includes(' · Séparer ')&&i18n.includes(' · Split ')&&i18n.includes(' · Dividir '),'Split EV action labels must be translated in FR/EN/ES');
-assert.ok(sw.includes('blackjack-trainer-global-v19'),'The service-worker cache must be refreshed for the split solver update');
+assert.ok(sw.includes('blackjack-trainer-global-v20'),'The service-worker cache must be refreshed for the split solver update');
 
 assert.ok(app.includes("advice?.source==='split-cap'")&&app.includes('aucune EV partielle affichée'),'The interface must explain a state-cap fallback without exposing partial EV');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function recommendTableComposition'),'The engine must expose exact live table-state split EV');
 assert.ok(app.includes("advice?.source==='table-split-composition'")&&app.includes('état complet de la table'),'The table must identify live re-split advice based on the complete round state');
 assert.ok(app.includes("tableAdvice?.source==='table-split-cap'")&&app.includes('aucune EV partielle affichée'),'The live table solver must fall back explicitly at the state cap');
 assert.ok(i18n.includes('Re-split EV is calculated from the complete table state')&&i18n.includes('El EV de la nueva división se calcula con el estado completo'),'Live table re-split advice must be translated into English and Spanish');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('const acePair=cards.length===2&&cards.every(c=>c.r===\'A\')'),'The split solver must explicitly recognize ace pairs');
+assert.ok(app.includes('EV de la séparation calculée sur sabot fini : ENHC S17'),'The UI must describe ace split EV without the previous non-ace limitation');
+assert.ok(app.includes("Re-séparer '+fmt(advice.values.split)"),'The UI must display a dedicated EV for a forced live ace re-split');
+assert.ok(i18n.includes('Split EV calculated from the finite shoe: ENHC S17; split-ace draw and resplit rules are included')&&i18n.includes('EV de la séparation calculée sur sabot fini'),'Ace split EV scope must be translated into English and Spanish');
+
 

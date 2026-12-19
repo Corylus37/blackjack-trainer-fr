@@ -262,6 +262,72 @@ function physicalSplitContinuation(hands,index,shoe,dealerUp,doubleMode='any-two
   }
   return best;
 }
+function physicalAceSplitContinuation(hands,index,shoe,dealerUp,options={}) {
+  const {oneCard=true,resplit=false,maxHands=2,doubleMode='any-two',das=true}=options;
+  while(index<hands.length&&(hands[index].done||physicalHandTotal(hands[index].cards)>=21))index++;
+  if(index>=hands.length)return physicalDealerJoint(hands,[{r:dealerUp}],shoe);
+  const hand=hands[index],cards=hand.cards,acePair=cards.length===2&&cards.every(card=>card.r==='A');
+  const splitBranch=()=>{
+    if(!acePair||!resplit||hands.length>=maxHands||shoe.length<2)return null;
+    let ev=0;
+    for(let first=0;first<shoe.length;first++){
+      const afterFirst=removeAt(shoe,first);
+      for(let second=0;second<afterFirst.length;second++){
+        const afterSecond=removeAt(afterFirst,second);
+        const firstCards=[cards[0],shoe[first]],secondCards=[cards[1],afterFirst[second]];
+        const firstPair=firstCards.every(card=>card.r==='A'),secondPair=secondCards.every(card=>card.r==='A');
+        const canFirstResplit=firstPair&&resplit&&hands.length+1<maxHands,canSecondResplit=secondPair&&resplit&&hands.length+1<maxHands;
+        const firstHand={cards:firstCards,bet:hand.bet,locked:oneCard,done:oneCard?!canFirstResplit:physicalHandTotal(firstCards)>=21};
+        const secondHand={cards:secondCards,bet:hand.bet,locked:oneCard,done:oneCard?!canSecondResplit:physicalHandTotal(secondCards)>=21};
+        const next=hands.map(h=>({...h,cards:[...h.cards]}));next.splice(index,1,firstHand,secondHand);
+        ev+=physicalAceSplitContinuation(next,index,afterSecond,dealerUp,options)/(shoe.length*afterFirst.length);
+      }
+    }
+    return ev;
+  };
+  if(hand.locked){
+    const forced=splitBranch();
+    if(forced!==null)return forced;
+    const next=hands.map(h=>({...h,cards:[...h.cards]}));next[index].done=true;
+    return physicalAceSplitContinuation(next,index+1,shoe,dealerUp,options);
+  }
+  const stood=hands.map(h=>({...h,cards:[...h.cards]}));stood[index].done=true;
+  let best=physicalAceSplitContinuation(stood,index+1,shoe,dealerUp,options);
+  if(shoe.length){
+    let hit=0,doubled=0;
+    for(let i=0;i<shoe.length;i++){
+      const remaining=removeAt(shoe,i),drawn=[...cards,shoe[i]],done=physicalHandTotal(drawn)>=21;
+      const next=hands.map(h=>({...h,cards:[...h.cards]}));next[index]={...hand,cards:drawn,done,locked:false};
+      hit+=physicalAceSplitContinuation(next,done?index+1:index,remaining,dealerUp,options)/shoe.length;
+      if(das&&physicalHandCanDouble(hand,doubleMode)){
+        const doubledHands=hands.map(h=>({...h,cards:[...h.cards]}));doubledHands[index]={...hand,cards:drawn,bet:hand.bet*2,done:true,locked:false};
+        doubled+=physicalAceSplitContinuation(doubledHands,index+1,remaining,dealerUp,options)/shoe.length;
+      }
+    }
+    best=Math.max(best,hit);
+    if(das&&physicalHandCanDouble(hand,doubleMode))best=Math.max(best,doubled);
+  }
+  const resplitEV=splitBranch();
+  if(resplitEV!==null)best=Math.max(best,resplitEV);
+  return best;
+}
+function physicalAceSplitReference(pair,dealerUp,shoe,options={}) {
+  let ev=0;
+  for(let first=0;first<shoe.length;first++){
+    const afterFirst=removeAt(shoe,first);
+    for(let second=0;second<afterFirst.length;second++){
+      const afterSecond=removeAt(afterFirst,second);
+      const firstCards=[pair[0],shoe[first]],secondCards=[pair[1],afterFirst[second]];
+      const firstPair=firstCards.every(card=>card.r==='A'),secondPair=secondCards.every(card=>card.r==='A');
+      const {oneCard=true,resplit=false,maxHands=2}=options;
+      const firstCan=firstPair&&resplit&&maxHands>2,secondCan=secondPair&&resplit&&maxHands>2;
+      const firstHand={cards:firstCards,bet:1,locked:oneCard,done:oneCard?!firstCan:physicalHandTotal(firstCards)>=21};
+      const secondHand={cards:secondCards,bet:1,locked:oneCard,done:oneCard?!secondCan:physicalHandTotal(secondCards)>=21};
+      ev+=physicalAceSplitContinuation([firstHand,secondHand],0,afterSecond,dealerUp,options)/(shoe.length*afterFirst.length);
+    }
+  }
+  return ev;
+}
 function physicalSplitReference(pair,dealerUp,shoe,doubleMode='any-two',das=true,maxHands=2){
   let ev=0;
   for(let first=0;first<shoe.length;first++){
@@ -344,5 +410,39 @@ for(const action of ['stand','hit','double','split'])assert.ok(Math.abs(liveActu
 const liveBest=Object.entries(liveExpected).filter(([action,value])=>value!==null).sort((a,b)=>b[1]-a[1])[0][0];
 assert.equal(liveActual.action,liveBest,'Live table action recommendation must match the independent physical-card reference');
 E.setMaxSplitHands(4);
+
+const acePhysicalShoe=[{r:'A',s:'♦'},{r:'10',s:'♠'},{r:'J',s:'♠'},{r:'Q',s:'♠'},{r:'K',s:'♠'},{r:'10',s:'♥'}];
+const acePair=[{r:'A',s:'♠'},{r:'A',s:'♥'}];
+const aceSplitCases=[
+  {name:'one card after split aces, no resplit',shoe:['10','J','Q','K'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i]})),options:{oneCard:true,resplit:false,maxHands:4}},
+  {name:'one card after split aces with ace resplit',shoe:acePhysicalShoe,options:{oneCard:true,resplit:true,maxHands:3}},
+  {name:'ace resplit disabled by two-hand cap',shoe:acePhysicalShoe,options:{oneCard:true,resplit:true,maxHands:2}},
+  {name:'playable split aces without one-card restriction',shoe:['2','10','3','J','4','Q'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),options:{oneCard:false,resplit:false,maxHands:4}}
+];
+for(const scenario of aceSplitCases){
+  E.setSplitAcesOneCard(scenario.options.oneCard);E.setResplitAces(scenario.options.resplit);E.setMaxSplitHands(scenario.options.maxHands);
+  const expected=physicalAceSplitReference(acePair,'6',scenario.shoe,scenario.options);
+  const actual=E.recommendComposition(acePair,'6',scenario.shoe,'france');
+  assert.equal(actual.source,'split-composition',scenario.name+': ace split EV must be available');
+  assert.ok(Math.abs(actual.values.split-expected)<1e-10,scenario.name+': ace split EV mismatch '+actual.values.split+' vs physical '+expected);
+}
+E.setSplitAcesOneCard(true);E.setResplitAces(true);E.setMaxSplitHands(3);
+const liveAceHands=[
+  {cards:[{r:'A',s:'♣'},{r:'10',s:'♣'}],bet:1,done:true,fromSplit:true,fromAces:true},
+  {cards:[{r:'A',s:'♦'},{r:'A',s:'♥'}],bet:1,done:false,locked:true,fromSplit:true,fromAces:true}
+];
+const liveAceShoe=['10','J','Q','K'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i]}));
+const liveAceExpected=physicalAceSplitContinuation(liveAceHands,1,liveAceShoe,'6',{oneCard:true,resplit:true,maxHands:3});
+const liveAceActual=E.recommendTableComposition(liveAceHands,1,'6',liveAceShoe,'france');
+assert.equal(liveAceActual.source,'table-split-composition','Live locked ace pairs must be evaluated when ace resplitting is enabled');
+assert.equal(liveAceActual.action,'split','A locked ace pair must only recommend the forced re-split');
+assert.ok(Math.abs(liveAceActual.values.split-liveAceExpected)<1e-10,'Live ace re-split EV must match independent physical-card enumeration');
+const negativeLiveAceExpected=physicalAceSplitContinuation(liveAceHands,1,['10','J','Q'].map((r,i)=>({r,s:['♠','♥','♦'][i]})),'A',{oneCard:true,resplit:true,maxHands:3});
+const negativeLiveAceActual=E.recommendTableComposition(liveAceHands,1,'A',['10','J','Q'].map((r,i)=>({r,s:['♠','♥','♦'][i]})),'france');
+assert.equal(negativeLiveAceActual.source,'table-split-composition');
+assert.equal(negativeLiveAceExpected,-3,'Independent physical-card reference must resolve the dealer natural against all three hands');
+assert.ok(Math.abs(negativeLiveAceActual.values.split-negativeLiveAceExpected)<1e-10,'Negative forced ace re-split EV must match physical-card enumeration');
+
+E.setSplitAcesOneCard(true);E.setResplitAces(false);E.setMaxSplitHands(4);
 E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setMaxSplitHands(4);
 console.log('Split EV matches independent exhaustive physical-card enumeration in ENHC S17 scenarios.');
