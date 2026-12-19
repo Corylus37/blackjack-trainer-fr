@@ -20,6 +20,8 @@ Le stockage local n'est pas un coffre-fort chiffré : les scripts exécutés sur
 
 ## 2. Politique de confidentialité — proposition de texte
 
+Traductions de travail : [English](./PRIVACY_POLICY_DRAFT_EN.md) · [Español](./PRIVACY_POLICY_DRAFT_ES.md). Le français reste le texte maître ; les traductions ne sont pas validées par des juristes ou locuteurs natifs.
+
 ### Responsable du traitement
 
 Le service est édité par **[nom légal complet / raison sociale]**, établi à **[adresse professionnelle ou adresse de contact légalement appropriée]**.
@@ -79,6 +81,8 @@ L'application ne demande pas de mot de passe, de coordonnées bancaires ou de do
 Toute évolution vers des comptes, une sauvegarde distante, des statistiques centralisées, des publicités, des dons, des paiements ou des services d'analyse nécessitera une nouvelle analyse des traitements et une mise à jour de la politique avant activation.
 
 ## 3. Conditions d'utilisation — proposition de texte
+
+Traductions de travail : [English](./TERMS_OF_USE_DRAFT_EN.md) · [Español](./TERMS_OF_USE_DRAFT_ES.md). Le français reste le texte maître ; les traductions ne sont pas validées par des juristes ou locuteurs natifs.
 
 ### Objet du service
 
