@@ -84,6 +84,10 @@ assert.equal(insuranceHole.probability,0.25,'A hidden dealer hole card must be i
 assert.equal(insuranceHole.evPerInitialBet,-0.125);
 assert.equal(E.insuranceEV([]),null,'Insurance EV is unavailable when no unseen cards remain');
 assert.equal(E.insuranceEV([{r:'joker',s:'♠'}]),null,'Insurance EV rejects invalid card ranks');
+const impossibleAcePeek=E.recommendComposition(c('10','6'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'10',s:'♦'});
+assert.equal(impossibleAcePeek,null,'A successful ace peek cannot coexist with an actual ten-valued hidden card');
+const impossibleTenPeek=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'A',s:'♦'});
+assert.equal(impossibleTenPeek,null,'A successful ten peek cannot coexist with an actual hidden ace');
 assert.equal(E.rankValue('A'),11); assert.equal(E.rankValue('K'),10); assert.equal(E.rankValue('8'),8);
 assert.equal(E.recommend(c('10','6'),'10'),'hit');
 assert.equal(E.recommend(c('10','6'),'6'),'stand');
