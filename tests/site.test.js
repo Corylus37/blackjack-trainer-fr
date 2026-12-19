@@ -136,5 +136,5 @@ assert.ok(html.includes('id="strategy-advice" aria-live="polite" aria-atomic="tr
 
 
 // Fonts must use local system stacks rather than third-party font requests.
-assert.ok(!/fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/.test(css),'Styles must not request remote Google Fonts assets');
+assert.ok(!/fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/.test(html+css),'The page and styles must not request remote Google Fonts assets');
 assert.ok(css.includes('--font-sans:system-ui')&&css.includes('--font-mono:ui-monospace'),'System font stacks must be defined for sans-serif and monospaced text');
