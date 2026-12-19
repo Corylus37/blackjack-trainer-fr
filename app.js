@@ -140,7 +140,7 @@
         if(round.hands.length>=selectedMaxSplitHands)return {action:null,source:'split-limit'};
         if(advancedStrategy){
           const tableState=round.hands.map(item=>({cards:item.cards,bet:item.bet,done:item.done,locked:item.locked,fromSplit:item.fromSplit,fromAces:item.fromAces}));
-          const tableAdvice=E.recommendTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile);
+          const tableAdvice=E.getProfile(ruleProfile).holeCard?E.recommendHoleCardTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),round.dealerHole,ruleProfile):E.recommendTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile);
           if(tableAdvice?.source==='table-split-composition')return {...tableAdvice,baseAction:'split'};
           if(tableAdvice?.source==='table-split-cap')return {action:'split',source:'table-split-cap',baseAction:'split'};
         }
@@ -153,9 +153,9 @@
     if(baseAction==='split'&&round.hands.length>=selectedMaxSplitHands)return {action:null,source:'split-limit',baseAction};
     if(!advancedStrategy)return {action:baseAction,source:'basic',baseAction};
     const allowSurrender=selectedSurrender&&!round.insuranceOffer&&(!E.getProfile(ruleProfile).noHoleCard||round.dealer[0]?.r!=='A')&&round.hands.length===1&&!hand.fromSplit&&hand.cards.length===2&&!E.canSplit(hand.cards,ruleProfile);
-    if(hand.fromSplit&&hand.cards.length===2&&hand.cards.every(card=>card.r!=='A')&&E.canSplit(hand.cards,ruleProfile)){
+    if(hand.fromSplit&&(E.getProfile(ruleProfile).holeCard||(hand.cards.length===2&&hand.cards.every(card=>card.r!=='A')&&E.canSplit(hand.cards,ruleProfile)))){
       const tableState=round.hands.map(item=>({cards:item.cards,bet:item.bet,done:item.done,locked:item.locked,fromSplit:item.fromSplit,fromAces:item.fromAces}));
-      const tableAdvice=E.recommendTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile);
+      const tableAdvice=E.getProfile(ruleProfile).holeCard?E.recommendHoleCardTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),round.dealerHole,ruleProfile):E.recommendTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile);
       if(tableAdvice?.source==='table-split-composition')return {...tableAdvice,baseAction};
       if(tableAdvice?.source==='table-split-cap')return {action:baseAction,source:'table-split-cap',baseAction};
     }
