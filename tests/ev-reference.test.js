@@ -545,6 +545,17 @@ const oneCardLeftHoleTable=E.recommendHoleCardTableComposition(
 );
 assert.equal(oneCardLeftHoleTable.source,'table-split-composition','A one-card remainder still permits an exact live-table EV');
 assert.equal(oneCardLeftHoleTable.values.split,null,'A re-split requiring two cards is unavailable when only one remains');
+E.setMaxSplitHands(3);E.setResplitAces(true);E.setSplitAcesOneCard(true);
+const oneCardLeftLockedHoleAce=E.recommendHoleCardTableComposition(
+  [{cards:[{r:'A',s:'♠'},{r:'A',s:'♥'}],bet:1,done:false,locked:true,fromSplit:true}],
+  0,'6',[{r:'10',s:'♦'}],{r:'5',s:'♣'},'usS17'
+);
+assert.equal(oneCardLeftLockedHoleAce.source,'table-split-unsupported','A locked hole-card ace hand cannot request an impossible re-split with one card left');
+const oneCardLeftLockedEnhcAce=E.recommendTableComposition(
+  [{cards:[{r:'A',s:'♠'},{r:'A',s:'♥'}],bet:1,done:false,locked:true,fromSplit:true}],
+  0,'6',[{r:'10',s:'♦'}],'france'
+);
+assert.equal(oneCardLeftLockedEnhcAce.source,'table-split-unsupported','A locked ENHC ace hand cannot request an impossible re-split with one card left');
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
 
 const splitReferenceScenarios=[
