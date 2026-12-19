@@ -41,6 +41,11 @@ assert.ok(i18n.includes('Insurance — dealer blackjack probability: ')&&i18n.in
 const dynamicTranslations=[
   'Paire à séparer : le tableau de référence suggère cette action. L’EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre ; vérifie les valeurs EV affichées ci-dessous.',
   'Paire : la recommandation vient du tableau de référence six jeux. Le calcul exact des actions sur cette paire peut être indisponible pour cette configuration ou dépasser la limite de calcul ; aucune EV partielle n’est alors affichée.',
+  'EV exacte du partage indisponible pour cette situation ; le conseil suit le tableau de référence. Aucune EV partielle n’est affichée.',
+  'Paire : le conseil suit le tableau de référence six jeux ; les EV exactes des actions ne sont pas disponibles pour cette situation.',
+  'Le tableau classique reste une référence six jeux ; sur la table, le mode EV par composition tient compte des cartes restantes et calcule aussi le partage dans les profils et situations pris en charge. Au-delà du périmètre modélisé ou du plafond de 250 000 états, aucune EV partielle n’est affichée.',
+  'La carte fermée n’est pas disponible dans cet état ; seul le conseil du tableau de référence est affiché.',
+  ' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare lorsque cette main initiale y est admissible.',
   'Le croupier n’a pas blackjack. L’assurance est perdue ; la manche continue.',
   'Blackjack du croupier confirmé au contrôle. ',
   'Le croupier montre un As : assurance possible.',
@@ -58,6 +63,19 @@ for(const language of ['en','es']){
   assert.equal(window.BJFR_I18N.t('Total : 16'),'Total: 16','Dynamic player and dealer totals must be translated in '+language);
   const configuration=window.BJFR_I18N.t('Configuration : 6 jeu(x) · règles de la variante sélectionnée.');
   assert.ok(!configuration.startsWith('Configuration :'),'Dynamic configuration labels must be translated in '+language);
+  const unavailableSplit='EV exacte du partage indisponible pour cette situation ; le conseil suit le tableau de référence. Aucune EV partielle n’est affichée.';
+  const translatedSplit=window.BJFR_I18N.t(unavailableSplit);
+  assert.ok(!translatedSplit.includes('EV exacte du partage'),'Split EV fallback must be translated in '+language);
+  assert.ok(translatedSplit.includes(language==='en'?'Exact split EV is unavailable':'El EV exacto de dividir no está disponible'),'Split EV fallback must use the correct language in '+language);
+  const unavailablePair='Paire : le conseil suit le tableau de référence six jeux ; les EV exactes des actions ne sont pas disponibles pour cette situation.';
+  assert.ok(window.BJFR_I18N.t(unavailablePair).includes(language==='en'?'exact action EVs are unavailable':'los EV exactos de las acciones no están disponibles'),'Pair action fallback must be translated in '+language);
+  const academyScope='Le tableau classique reste une référence six jeux ; sur la table, le mode EV par composition tient compte des cartes restantes et calcule aussi le partage dans les profils et situations pris en charge. Au-delà du périmètre modélisé ou du plafond de 250 000 états, aucune EV partielle n’est affichée.';
+  const translatedAcademy=window.BJFR_I18N.t(academyScope);
+  assert.ok(!translatedAcademy.includes('Le tableau classique')&&translatedAcademy.includes(language==='en'?'250,000-state limit':'límite de 250.000 estados'),'Academy profile description must describe pair EV scope in '+language);
+  const hiddenCardMessage='La carte fermée n’est pas disponible dans cet état ; seul le conseil du tableau de référence est affiché.';
+  assert.ok(!window.BJFR_I18N.t(hiddenCardMessage).includes('La carte fermée'),'Hole-card fallback must be translated in '+language);
+  const surrenderMessage=' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare lorsque cette main initiale y est admissible.';
+  assert.ok(!window.BJFR_I18N.t(surrenderMessage).includes('abandon tardif'),'Late-surrender eligibility note must be translated in '+language);
 }
 const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
@@ -114,9 +132,11 @@ assert.ok(html.includes('id="profile-rule-details" class="rule-list" aria-live="
 
 assert.ok(app.includes("advice.values.hit===null"),'Natural blackjack EV must not format unavailable hit/double values');
 
-assert.ok(app.includes("advice.action==='split'?'EV du partage non calculée"),'Split EV limitation must only be described as a split when the recommended action is split');
+assert.ok(app.includes("advice.action==='split'?'EV exacte du partage indisponible pour cette situation")&&!app.includes('les branches complètes des splits restent à modéliser'),'A basic-pair fallback must disclose unavailable exact EV without claiming split branches remain unimplemented');
 assert.ok(app.includes('Le calcul exact des actions sur cette paire peut être indisponible'),'Other pair actions must clearly disclose unavailable exact pair EV without claiming the solver never supports pairs');
 assert.ok(app.includes('EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre'),'Pair split advice must describe profile-scoped exact EV and visible EV values');
+assert.ok(!app.includes('EV du partage non calculée : les branches complètes des splits restent à modéliser')&&!app.includes('les mains non appariées.'),'Live pair and Academy messaging must not retain pre-split-solver limitations');
+assert.ok(!i18n.includes('EV du partage non calculée : les branches complètes des splits restent à modéliser')&&!i18n.includes('EV de cette main appariée non calculée'),'Obsolete pair EV translations must be removed');
 
 assert.ok(html.includes('id="table-hint"'),'Table shoe hint must have a dynamic target');
 assert.ok(app.includes("selectedDecks===1?'jeu':'jeux'"),'Table hint must use the selected deck count with correct French singular/plural');
