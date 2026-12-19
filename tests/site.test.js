@@ -17,6 +17,8 @@ assert.ok(html.includes('id="double-mode"')&&app.includes('bjfr-double-mode'),'T
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function canDouble')&&app.includes('E.canDouble(h.cards,ruleProfile,h.fromSplit)'),'The engine and live action handler must enforce double restrictions');
 assert.ok(html.includes('id="max-split-hands"')&&app.includes('bjfr-max-split-hands'),'The independent maximum split-hand selector must be present and persistent');
 assert.ok(html.includes('id="resplit-aces"')&&app.includes('bjfr-resplit-aces'),'The independent resplit-aces selector must be present and persistent');
+assert.ok(html.includes('id="split-aces-one-card"')&&app.includes('bjfr-split-aces-one-card'),'The split-ace one-card rule must be configurable and persistent');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function setSplitAcesOneCard'),'The engine must expose the split-ace draw rule');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setResplitAces')&&app.includes('selectedResplitAces'),'The engine and live split handler must enforce resplitting aces');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setMaxSplitHands')&&app.includes('round.hands.length>=selectedMaxSplitHands'),'The engine and live action handler must enforce the split-hand limit');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setDoubleAfterSplit')&&app.includes('E.canDouble(h.cards,ruleProfile,h.fromSplit)'),'The engine and live action handler must enforce DAS');

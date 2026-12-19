@@ -49,6 +49,11 @@ assert.equal(E.canDouble(c('5','5'),'france',true),false,'The double rule still 
 E.setDoubleAfterSplit(true);
 E.setDoubleMode('any-two');
 assert.throws(()=>E.setDoubleMode('any'),RangeError,'Unsupported double modes must be rejected');
+assert.equal(E.getProfile('france').splitAcesOneCard,true,'Split aces receive one card by default');
+assert.equal(E.setSplitAcesOneCard(false),false,'The split-ace draw restriction is independently configurable');
+assert.equal(E.getProfile('usS17').splitAcesOneCard,false,'The split-ace rule is independent from the selected profile');
+E.setSplitAcesOneCard(true);
+assert.throws(()=>E.setSplitAcesOneCard('true'),TypeError,'The split-ace one-card rule must be boolean');
 E.setDoubleAfterSplit(false);
 const holeCardSplitAdvice=E.recommendComposition(c('6','5'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usH17',true,null);
 assert.equal(holeCardSplitAdvice.action,'hit','The hole-card chart fallback must respect DAS when no hidden card is supplied');
