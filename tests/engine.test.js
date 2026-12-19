@@ -92,18 +92,7 @@ assert.equal(enhcInsuranceHit.action,'hit','The main-hand EV policy draws on 8 i
 assert.equal(enhcInsuranceHit.insuranceProbability,0,'The recommended hit consumes the ten-valued card or leaves only a non-ten card for the dealer');
 const enhcInsuranceNatural=E.recommendComposition(c('A','K'),'A',c('2','10'),'france');
 assert.equal(enhcInsuranceNatural.insuranceProbability,0.5,'A player natural does not change the dealer natural probability before ENHC dealer draw');
-const candidateShoes=[
-  c('2','3','4','5','6','7','8','9','10'),
-  c('2','2','3','3','4','4','5','5','10'),
-  c('2','2','3','3','4','4','5','5','6','6','7','7','8','8','9','9','10'),
-  c('2','2','3','3','4','4','5','5','6','6','7','7','8','8','9','9','10','10')
-];
-for(const pair of [['8','8'],['A','A'],['2','2'],['3','3'],['6','6'],['9','9'],['10','10']]){
-  for(const shoe of candidateShoes){
-    const result=E.recommendComposition(c(...pair),'A',shoe,'france');
-    console.log('ENHC pair-vs-A split insurance candidate:',pair.join(','),shoe.length,result?.source,result?.action,result?.values?.split,result?.insuranceProbability);
-  }
-}const impossibleAcePeek=E.recommendComposition(c('10','6'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'10',s:'♦'});
+const impossibleAcePeek=E.recommendComposition(c('10','6'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'10',s:'♦'});
 assert.equal(impossibleAcePeek,null,'A successful ace peek cannot coexist with an actual ten-valued hidden card');
 const impossibleTenPeek=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'A',s:'♦'});
 assert.equal(impossibleTenPeek,null,'A successful ten peek cannot coexist with an actual hidden ace');
