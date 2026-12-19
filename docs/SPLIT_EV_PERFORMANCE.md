@@ -41,3 +41,37 @@ Aucune de ces pistes ne doit être fusionnée avant comparaison à l'énumérati
 ## Décision
 
 Ne pas augmenter le plafond arbitrairement et ne pas remplacer le résultat exact par une approximation. Le comportement actuel — tableau de stratégie de référence et absence d'EV complète au-delà du plafond — reste la solution de repli correcte tant qu'une optimisation exacte n'a pas passé les tests.
+
+
+## Expériences complémentaires — 20 décembre 2026
+
+Deux variantes exactes de mise en cache des issues du croupier ont été évaluées sur le solveur hole-card/peek de séparation initiale. Elles ne sont pas intégrées à `main`.
+
+### Cache de distribution indépendant des mains joueur
+
+La première variante remplace la mémorisation d'une EV scalaire par une distribution complète des issues du croupier (naturel, bust et totaux), puis règle les mains joueur contre cette distribution. Les tests de syntaxe, règles, matrices, EV de référence, intégration et accessibilité passent.
+
+Mesures sur le scénario hole-card six jeux :
+
+- référence `main` : environ 559 ms, fallback explicite `split-cap` ;
+- cache de distribution : environ 790 ms, même fallback ;
+- cache de distribution avec suppression de la classe du nombre de cartes après peek réussi : environ 699 ms, même fallback.
+
+La suppression de cette classe est mathématiquement sûre dans ce solveur : le peek réussi a déjà exclu toute carte fermée qui compléterait un blackjack naturel. Elle n'a toutefois pas suffi à rendre la variante plus rapide que la référence.
+
+### Profil des réutilisations
+
+Sur la variante avec cache de distribution et compteurs temporaires, le scénario hole-card six jeux a produit :
+
+| Mesure | Valeur |
+|---|---:|
+| Appels à la distribution du croupier | 432 535 |
+| Hits du cache | 182 674 |
+| Misses du cache | 249 861 |
+| Distributions stockées avant plafond | 249 857 |
+
+Environ 42,2 % des appels réutilisent une distribution déjà calculée. Cependant, le nombre d'états uniques atteint toujours le plafond de 250 000 et le coût de stockage/parcours des vecteurs de probabilités annule le bénéfice. La variante instrumentée a pris environ 799 ms.
+
+### Décision
+
+Aucune des variantes n'est fusionnée. Le plafond, les EV et le fallback de `main` restent inchangés. La prochaine piste doit réduire le nombre d'états uniques ou le coût de leur représentation sans augmenter arbitrairement le plafond. Toute nouvelle formulation devra être confrontée à une référence indépendante sur cartes physiques avant intégration.
