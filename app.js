@@ -136,11 +136,11 @@
   function updateProgress(){
     $('xp-value').textContent=progress.xp;
     const level=1+Math.floor(progress.xp/100);
-    $('level-label').textContent='Niveau '+level+' · '+(level<3?'Apprenti':level<6?'Joueur attentif':level<10?'Stratège':'Maître du sabot');
+    $('level-label').textContent=window.BJFR_I18N.t('Niveau')+' '+level+' · '+window.BJFR_I18N.t(level<3?'Apprenti':level<6?'Joueur attentif':level<10?'Stratège':'Maître du sabot');
     $('streak-value').textContent=progress.streak;
     $('hands-value').textContent=progress.hands;
     const dailyCompleted=Math.min(progress.dailyHands,5);
-    $('daily-progress').textContent=dailyCompleted+' / 5 mains';
+    $('daily-progress').textContent=dailyCompleted+' / 5 '+window.BJFR_I18N.t('mains');
     $('daily-bar').style.width=(dailyCompleted/5*100)+'%';
     $('daily-bar').setAttribute('aria-valuenow',String(dailyCompleted));
     $('count-correct').textContent=progress.countOK;
