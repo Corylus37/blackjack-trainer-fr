@@ -505,7 +505,6 @@ for(const scenario of holeSplitScenarios){
   E.setMaxSplitHands(scenario.options.maxHands);E.setDoubleAfterSplit(scenario.options.das);E.setDoubleMode(scenario.options.doubleMode);
   E.setSplitAcesOneCard(scenario.options.oneCard);E.setResplitAces(scenario.options.resplit);
   const expected=physicalHoleSplitReference(scenario.hand,scenario.dealer,scenario.shoe,scenario.hidden,scenario.options);
-  if(scenario.options.maxHands===3)console.log('DEBUG_TEST',{profile:E.getProfile(scenario.profile),canSplit:E.canSplit(scenario.hand,scenario.profile)});
   const actual=E.recommendComposition(scenario.hand,scenario.dealer,scenario.shoe,scenario.profile,false,scenario.hidden);
   assert.equal(actual.source,'split-composition',scenario.name+': hole-card split EV must be available');
   assert.ok(Math.abs(actual.values.split-expected)<1e-10,scenario.name+': hole-card split EV mismatch '+actual.values.split+' vs physical '+expected);
