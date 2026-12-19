@@ -441,10 +441,10 @@
     '/ 5 mains':'/ 5 manos'
   });
   Object.assign(dictionaries.en,{
-    ' Le tableau de base suppose une limite de quatre mains ; l’EV des splits n’est pas calculée pour cette limite personnalisée.':'The basic chart assumes a four-hand limit; split EV is not calculated for this custom limit.'
+    ' Le tableau de base suppose une limite de quatre mains ; l’EV des splits n’est pas calculée pour cette limite personnalisée.':' The basic chart assumes a four-hand limit; split EV is not calculated for this custom limit.'
   });
   Object.assign(dictionaries.es,{
-    ' Le tableau de base ne couvre pas toutes les limites de partage ; certaines configurations conservent le conseil de référence sans EV exacte.':'La tabla básica no cubre todos los límites de división; algunas configuraciones conservan la recomendación de referencia sin EV exacta.'
+    ' Le tableau de base ne couvre pas toutes les limites de partage ; certaines configurations conservent le conseil de référence sans EV exacte.':' La tabla básica no cubre todos los límites de división; algunas configuraciones conservan la recomendación de referencia sin EV exacta.'
   });
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply,subscribe};
   document.addEventListener('DOMContentLoaded',()=>{
