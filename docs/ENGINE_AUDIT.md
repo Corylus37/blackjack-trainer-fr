@@ -74,6 +74,7 @@ La CI vérifie :
 - EV de split conjointe sur ENHC S17, As compris ; re-splits non As et As, limite de deux à quatre mains et traitement carte unique configuré ;
 - comparaison de l'EV de split à une référence exhaustive indépendante sur cartes physiques, avec risque de blackjack naturel ENHC, DAS activé/désactivé et restrictions de double ;
 - re-séparation des cartes de valeur 10 entre elles dans le profil France (10/J/Q/K), comparée à une énumération physique indépendante ; les profils hole-card conservent la séparation par rang exact ;
+- invariance de l'EV de règlement du croupier à la permutation des mains déjà terminées, en ENHC et hole-card ; les signatures de ces états terminaux sont canonisées avant mémoïsation ;
 - affichage explicite du périmètre Phase A et fallback sans EV en cas de configuration non prise en charge ou de dépassement du plafond d'états ;
 - abandon ENHC autorisé uniquement si la carte visible du croupier n'est pas un As, avec restitution exacte de 50 % de la mise.
 - arrêt automatique des mains séparées atteignant 21 et règlement à 1:1 ;
