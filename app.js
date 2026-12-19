@@ -106,7 +106,9 @@
     if(knownCards.length>decks*52-5)return false;
     return true;
   }
-  const money=n=>Number(n.toFixed(2)).toLocaleString('fr-FR',{maximumFractionDigits:2});
+  const numberLocale=()=>({fr:'fr-FR',en:'en-US',es:'es-ES'}[window.BJFR_I18N?.language]||'fr-FR');
+  const formatNumber=(value,options={})=>Number(value).toLocaleString(numberLocale(),options);
+  const money=n=>formatNumber(Number(n.toFixed(2)),{maximumFractionDigits:2});
   const current=()=>round?.hands[active];
   const cardsLeft=()=>{
     if(cutReached)return shoe.filter(c=>!c.cut).length+(round?.dealerHole?1:0);
@@ -153,14 +155,14 @@
     $('wins-value').textContent=progress.wins;
     $('losses-value').textContent=progress.losses;
   }
-  window.BJFR_I18N?.subscribe?.(updateProgress);
+  window.BJFR_I18N?.subscribe?.(updateStats);
   function updateStats(){
     $('running-count').textContent=runningCount>0?'+'+runningCount:runningCount;
     const decks=Math.max(.25,cardsLeft()/52);
     $('shoe-left').textContent=(cutReached?'Réserve : ':'Avant coupe : ')+cardsLeft()+' cartes';
-    $('decks-left').textContent=(cardsLeft()/52).toFixed(1).replace('.',',');
+    $('decks-left').textContent=formatNumber(cardsLeft()/52,{minimumFractionDigits:1,maximumFractionDigits:1});
     const tc=runningCount/decks;
-    $('true-count').textContent=(tc>0?'+':'')+tc.toFixed(1).replace('.',',');
+    $('true-count').textContent=(tc>0?'+':'')+formatNumber(tc,{minimumFractionDigits:1,maximumFractionDigits:1});
     $('bankroll').textContent=money(bankroll);
     persist(); updateProgress();
   }
@@ -247,11 +249,11 @@
       }else{
         const unseen=shoe.filter(card=>!card.cut);
         const insurance=E.insuranceEV(unseen,round.dealerHole);
-        if(insurance){const pct=(insurance.probability*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+ev.toFixed(3);evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
+        if(insurance){const pct=formatNumber(insurance.probability*100,{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+ev.toFixed(3);evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
         else {evBox.hidden=true;evBox.textContent='';}
       }
     }
-    else if(advancedStrategy&&(advice?.source==='composition'||advice?.source==='split-composition'||advice?.source==='table-split-composition')&&advice.values){const fmt=n=>(n>0?'+':'')+n.toFixed(3),surrenderEV=Number.isFinite(advice.values.surrender)?' · Abandonner '+fmt(advice.values.surrender):'',splitEV=Number.isFinite(advice.values.split)?' · Séparer '+fmt(advice.values.split):'';evBox.hidden=false;evBox.textContent=advice.values.hit===null&&Number.isFinite(advice.values.split)?'EV nette par mise initiale — Re-séparer '+fmt(advice.values.split)+'.':advice.values.hit===null?'Blackjack naturel — EV nette : '+fmt(advice.values.stand)+' unité(s) de mise initiale.':'EV nette par mise initiale — Rester '+fmt(advice.values.stand)+' · Tirer '+fmt(advice.values.hit)+' · Doubler '+(advice.values.double===null?'non autorisé':fmt(advice.values.double))+splitEV+surrenderEV+'.';}
+    else if(advancedStrategy&&(advice?.source==='composition'||advice?.source==='split-composition'||advice?.source==='table-split-composition')&&advice.values){const fmt=n=>(n>0?'+':'')+formatNumber(n,{minimumFractionDigits:3,maximumFractionDigits:3}),surrenderEV=Number.isFinite(advice.values.surrender)?' · Abandonner '+fmt(advice.values.surrender):'',splitEV=Number.isFinite(advice.values.split)?' · Séparer '+fmt(advice.values.split):'';evBox.hidden=false;evBox.textContent=advice.values.hit===null&&Number.isFinite(advice.values.split)?'EV nette par mise initiale — Re-séparer '+fmt(advice.values.split)+'.':advice.values.hit===null?'Blackjack naturel — EV nette : '+fmt(advice.values.stand)+' unité(s) de mise initiale.':'EV nette par mise initiale — Rester '+fmt(advice.values.stand)+' · Tirer '+fmt(advice.values.hit)+' · Doubler '+(advice.values.double===null?'non autorisé':fmt(advice.values.double))+splitEV+surrenderEV+'.';}
     else if(advancedStrategy&&(advice?.source==='split-cap'||advice?.source==='table-split-cap')){evBox.hidden=false;evBox.textContent='Calcul exact des splits arrêté à la limite de calcul : aucune EV partielle affichée. Le tableau de référence est conservé.';}
     else if(advancedStrategy&&advice?.source==='resplit-aces-rule'){evBox.hidden=false;evBox.textContent='Re-séparation des As autorisée : l’EV de cette décision n’est pas calculée.';}
      else if(advancedStrategy&&advice?.source==='basic-pair'){evBox.hidden=false;evBox.textContent=advice.action==='split'?'EV exacte du partage indisponible pour cette situation ; le conseil suit le tableau de référence. Aucune EV partielle n’est affichée.':'Paire : le conseil suit le tableau de référence six jeux ; les EV exactes des actions ne sont pas disponibles pour cette situation.';}
