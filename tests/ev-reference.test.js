@@ -412,7 +412,7 @@ assert.equal(liveActual.action,liveBest,'Live table action recommendation must m
 E.setMaxSplitHands(4);
 
 const aceRanks=['A','10','J','Q','K','10'];
-const acePhysicalShoe=aceRanks.map((r,i)=>({r,s:i===0?'♦':['♠','♥','♦','♣'][i%4]}));
+const acePhysicalShoe=[{r:'A',s:'♦'},{r:'10',s:'♠'},{r:'J',s:'♠'},{r:'Q',s:'♠'},{r:'K',s:'♠'},{r:'10',s:'♥'}];
 const acePair=[{r:'A',s:'♠'},{r:'A',s:'♥'}];
 const aceSplitCases=[
   {name:'one card after split aces, no resplit',shoe:['10','J','Q','K'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i]})),options:{oneCard:true,resplit:false,maxHands:4}},
