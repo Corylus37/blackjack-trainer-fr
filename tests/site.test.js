@@ -13,6 +13,8 @@ assert.ok(html.includes('strategy-mode-toggle'),'Advanced strategy toggle must e
 assert.ok(app.includes('bjfr-advanced-strategy'),'Advanced strategy preference must persist locally');
 assert.ok(html.includes('id="blackjack-payout"')&&app.includes('bjfr-blackjack-payout'),'The independent 3:2/6:5 payout selector must be present and persistent');
 assert.ok(html.includes('id="double-after-split"')&&app.includes('bjfr-double-after-split'),'The independent DAS selector must be present and persistent');
+assert.ok(html.includes('id="double-mode"')&&app.includes('bjfr-double-mode'),'The independent double-total restriction selector must be present and persistent');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function canDouble')&&app.includes('E.canDouble(h.cards,ruleProfile,h.fromSplit)'),'The engine and live action handler must enforce double restrictions');
 assert.ok(html.includes('id="max-split-hands"')&&app.includes('bjfr-max-split-hands'),'The independent maximum split-hand selector must be present and persistent');
 assert.ok(html.includes('id="resplit-aces"')&&app.includes('bjfr-resplit-aces'),'The independent resplit-aces selector must be present and persistent');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setResplitAces')&&app.includes('selectedResplitAces'),'The engine and live split handler must enforce resplitting aces');

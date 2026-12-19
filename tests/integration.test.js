@@ -253,3 +253,19 @@ assert.ok(elements.get('hand-index').textContent.includes('/4'),'Resplitting bot
 elements.get('resplit-aces').value='false';elements.get('resplit-aces').change();
 assert.equal(store.get('bjfr-resplit-aces'),'false','The resplit-aces rule can be disabled again');
 console.log('Resplitting aces, one-card restriction and maximum split-hand limit passed.');
+
+
+// Double restrictions are enforced by the button, action handler and persisted setting.
+elements.get('double-mode').value='hard-10-11';elements.get('double-mode').change();
+assert.equal(store.get('bjfr-double-mode'),'hard-10-11','The double-total restriction persists locally');
+assert.equal(E.getProfile('france').doubleMode,'hard-10-11','The engine exposes the selected double-total restriction');
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'4',s:'♣'},{r:'6',s:'♠'},{r:'5',s:'♥'}];
+elements.get('new-shoe').click();elements.get('deal').click();
+assert.equal(elements.get('double').disabled,true,'A hard 9 cannot double under the hard 10-11 rule');
+const restrictedDoubleBankroll=elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ','');
+elements.get('double').click();
+assert.equal(elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ',''),restrictedDoubleBankroll,'A blocked double cannot debit the bankroll');
+elements.get('stand').click();
+elements.get('double-mode').value='any-two';elements.get('double-mode').change();
+assert.equal(store.get('bjfr-double-mode'),'any-two','The any-two double rule can be restored');
+console.log('Configurable double totals and live restriction passed.');
