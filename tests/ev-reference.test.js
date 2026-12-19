@@ -878,7 +878,7 @@ const terminalFutureBase=[
   {cards:[{r:'10',s:'♥'},{r:'10',s:'♣'}],bet:2,done:true,fromSplit:true}
 ];
 const terminalFutureVariant=[
-  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'8',s:'♥'},{r:'8',s:'♣'}],bet:1,done:false,fromSplit:true},
   {cards:[{r:'A',s:'♥'},{r:'9',s:'♣'}],bet:2,done:true,fromSplit:true}
 ];
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
