@@ -823,8 +823,8 @@ assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t('Séparer'),'Dividir
 assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t('mains'),'manos','The hand-count noun must be translated into Spanish');
 assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t(' / 5 mains'),' / 5 manos','The dynamic hand-count suffix must be translated into Spanish');
 const splitWarning=' Le tableau de base ne couvre pas toutes les limites de partage ; certaines configurations conservent le conseil de référence sans EV exacte.';
-assert.equal(enhNaturalInsuranceContext.window.BJFR_I18N.t(splitWarning),' La tabla básica no cubre todos los límites de división; algunas configuraciones conservan la recomendación de referencia sin EV exacta.','The split-limit warning must be translated into Spanish');
+assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t(splitWarning),' La tabla básica no cubre todos los límites de división; algunas configuraciones conservan la recomendación de referencia sin EV exacta.','The split-limit warning must be translated into Spanish');
 const splitLimitWarning=' Le tableau de base suppose une limite de quatre mains ; l’EV des splits n’est pas calculée pour cette limite personnalisée.';
 enhcNaturalInsuranceContext.window.BJFR_I18N.setLanguage('en');
-assert.equal(enhNaturalInsuranceContext.window.BJFR_I18N.t(splitLimitWarning),' The basic chart assumes a four-hand limit; split EV is not calculated for this custom limit.','The custom split-limit warning must be translated into English');
+assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t(splitLimitWarning),' The basic chart assumes a four-hand limit; split EV is not calculated for this custom limit.','The custom split-limit warning must be translated into English');
 console.log('Split labels, dynamic hand-count suffixes and split-limit warnings passed.');
