@@ -36,7 +36,7 @@ Pour le profil France ENHC S17, le mode avancé énumère les cartes restantes s
 - tirer ;
 - doubler.
 
-Les valeurs sont exprimées en unités de mise initiale. Un test déterministe couvre un sabot réduit où :
+Les valeurs sont exprimées en unités de mise initiale. Pour les profils US S17/H17, la carte fermée est traitée comme une variable latente : le solveur conserve sa distribution parmi les cartes invisibles, actualise cette distribution après chaque tirage du joueur et conditionne les profils avec peek à l'absence de blackjack du croupier. Le calcul du croupier respecte le 17 souple S17/H17. Un test de référence indépendant par rangs physiques contrôle ces EV sur des sabots réduits. Un test déterministe couvre un sabot réduit où :
 - rester donne +1, car le croupier tire deux cartes de valeur 10 sur 6 et dépasse 21 ;
 - tirer donne −1, car le joueur dépasse 21 ;
 - doubler donne −2, car la mise est doublée avant le bust.
@@ -48,7 +48,7 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 ## 5. Limites mathématiques identifiées
 
 1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
-2. **EV US hole-card non disponible** : le mode avancé n'affiche pas de chiffres pour les profils US, car le calcul conditionnel au peek et à la carte fermée n'est pas implémenté.
+2. **EV avec carte fermée** : le mode avancé calcule désormais les EV de rester, tirer et doubler pour les profils US lorsque la carte fermée est fournie comme carte invisible. Le calcul intègre la carte cachée comme variable latente, met à jour sa distribution conditionnelle après chaque carte tirée par le joueur et exclut les cartes donnant un blackjack au croupier après un peek réussi. Il respecte S17/H17. Les paires restent renvoyées vers le tableau stratégique ; l'EV des splits n'est pas calculée.
 3. **Assurance** : le mode avancé calcule désormais sa probabilité exacte et son EV pour la composition finie des cartes invisibles. Le calcul inclut explicitement la carte fermée encore cachée dans les profils US et utilise la carte suivante du sabot en ENHC. L'EV est affichée en unités de mise initiale (l'assurance représentant la moitié de cette mise). Cela évalue uniquement le pari d'assurance ; cela ne calcule pas l'EV complète de la main ni une stratégie optimale globale avec assurance.
 4. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
 5. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
@@ -66,7 +66,8 @@ La CI vérifie :
 - comportement H17 sur un 17 souple ;
 - sélection et persistance du profil ;
 - EV déterministe du sabot réduit ;
-- comparaison des EV à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
+- comparaison des EV ENHC à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
+- comparaison des EV US avec carte fermée et peek réussi à une référence indépendante sur 13 rangs physiques, en S17 et H17 ;
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
 - 21 en deux cartes après partage : gain normal à 1:1, sans prime de blackjack naturel ;
 - affichage spécifique du blackjack naturel sans valeurs artificielles de tirage ou de double ;

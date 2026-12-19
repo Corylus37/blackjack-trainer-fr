@@ -92,4 +92,88 @@ for(const scenario of insuranceCases){
   assert.equal(actual.tenValueCards,expected.natural,scenario.name+': all ten-valued ranks must be counted');
 }
 console.log('Insurance EV matches independent physical-card enumeration, including hidden hole cards.');
+
+// Independent 13-rank physical-card enumeration for US hole-card games.
+// The dealer hole card stays latent; after each player draw, posterior weights
+// are updated using the physical cards still available outside that hole card.
+const physicalRanks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const physicalRaw=i=>i===0?1:i>=9?10:i+1;
+const physicalAce=i=>i===0?1:0;
+const physicalTotal=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
+function referenceHoleCardValues(hand,dealerRank,shoe,hidden,soft17='stand',fromSplit=false){
+  const unseen=[...shoe,hidden],counts=Array(13).fill(0);
+  for(const card of unseen)counts[physicalRanks.indexOf(card.r)]++;
+  const forbidden=dealerRank==='A'?9:['10','J','Q','K'].includes(dealerRank)?0:-1;
+  const allowed=counts.reduce((sum,n,i)=>sum+(i===forbidden?0:n),0);
+  const remove=(cs,i)=>{const next=cs.slice();next[i]--;return next;};
+  const upRaw=dealerRank==='A'?1:10===Number(dealerRank)?10:['J','Q','K'].includes(dealerRank)?10:Number(dealerRank);
+  const upAces=dealerRank==='A'?1:0;
+  const scenarios=[];
+  for(let i=0;i<13;i++)if(i!==forbidden&&counts[i])scenarios.push({counts:remove(counts,i),hole:i,weight:counts[i]/allowed});
+  const dealerMemo=new Map(),playerMemo=new Map();
+  function dealerEV(cs,raw,aces,n,playerTotal){
+    const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+playerTotal;
+    if(dealerMemo.has(key))return dealerMemo.get(key);
+    const value=physicalTotal(raw,aces),soft=aces>0&&raw+10<=21;
+    if(value>21){dealerMemo.set(key,1);return 1;}
+    const hit=value<17||(value===17&&soft&&soft17==='hit');
+    if(!hit){const natural=n===2&&value===21;const result=natural?-1:value>playerTotal?-1:value<playerTotal?1:0;dealerMemo.set(key,result);return result;}
+    const left=cs.reduce((sum,n)=>sum+n,0);
+    if(!left){const result=value>playerTotal?-1:value<playerTotal?1:0;dealerMemo.set(key,result);return result;}
+    let ev=0;
+    for(let i=0;i<13;i++)if(cs[i])ev+=(cs[i]/left)*dealerEV(remove(cs,i),raw+physicalRaw(i),aces+physicalAce(i),n+1,playerTotal);
+    dealerMemo.set(key,ev);return ev;
+  }
+  function standEV(states,raw,aces){
+    const playerTotal=physicalTotal(raw,aces);
+    return states.reduce((sum,s)=>sum+s.weight*dealerEV(s.counts,upRaw+physicalRaw(s.hole),upAces+physicalAce(s.hole),2,playerTotal),0);
+  }
+  function branches(states){
+    const p=Array(13).fill(0);
+    for(const s of states){const left=s.counts.reduce((sum,n)=>sum+n,0);if(left)for(let i=0;i<13;i++)if(s.counts[i])p[i]+=s.weight*s.counts[i]/left;}
+    return p.map((probability,i)=>{
+      if(!probability)return null;
+      const next=[];
+      for(const s of states){const left=s.counts.reduce((sum,n)=>sum+n,0);if(!left||!s.counts[i])continue;const joint=s.weight*s.counts[i]/left;next.push({...s,counts:remove(s.counts,i),weight:joint/probability});}
+      return {i,probability,states:next};
+    }).filter(Boolean);
+  }
+  function bestAfterDraw(states,raw,aces){
+    if(physicalTotal(raw,aces)>21)return -1;
+    const key=raw+'|'+aces+'|'+states.map(s=>s.counts.join(',')+':'+s.weight.toPrecision(14)).join(';');
+    if(playerMemo.has(key))return playerMemo.get(key);
+    let best=standEV(states,raw,aces),hit=0;
+    for(const b of branches(states)){const r=raw+physicalRaw(b.i),a=aces+physicalAce(b.i);hit+=b.probability*(physicalTotal(r,a)>21?-1:bestAfterDraw(b.states,r,a));}
+    best=Math.max(best,hit);playerMemo.set(key,best);return best;
+  }
+  let raw=0,aces=0;
+  for(const card of hand){const i=physicalRanks.indexOf(card.r);raw+=physicalRaw(i);aces+=physicalAce(i);}
+  const natural=!fromSplit&&hand.length===2&&physicalTotal(raw,aces)===21;
+  const stand=standEV(scenarios,raw,aces);
+  if(natural)return {stand,hit:null,double:null,action:'stand'};
+  let hit=0,double=0;
+  for(const b of branches(scenarios)){
+    const r=raw+physicalRaw(b.i),a=aces+physicalAce(b.i),total=physicalTotal(r,a);
+    hit+=b.probability*(total>21?-1:bestAfterDraw(b.states,r,a));
+    double+=b.probability*(total>21?-2:2*standEV(b.states,r,a));
+  }
+  let action='stand',best=stand;
+  if(hit>best+1e-10){action='hit';best=hit;}
+  if(hand.length===2&&double>best+1e-10)action='double';
+  return {stand,hit,double,action};
+}
+const holeCardScenarios=[
+  {name:'US S17 hard 16 vs ten after peek',hand:[{r:'10',s:'♠'},{r:'6',s:'♦'}],dealer:'10',shoe:['2','3','4','5','7','8'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),hidden:{r:'6',s:'♣'},soft17:'stand'},
+  {name:'US H17 soft 18 vs two',hand:[{r:'A',s:'♠'},{r:'7',s:'♦'}],dealer:'2',shoe:['A','3','4','5','6','7'].map((r,i)=>({r,s:['♣','♥','♦','♣','♠','♥'][i]})),hidden:{r:'8',s:'♣'},soft17:'hit'},
+  {name:'US S17 hard 11 vs ace after peek',hand:[{r:'5',s:'♠'},{r:'6',s:'♦'}],dealer:'A',shoe:['2','3','4','5','6','7','8','9','10'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),hidden:{r:'4',s:'♣'},soft17:'stand'}
+];
+for(const scenario of holeCardScenarios){
+  const profile=scenario.soft17==='hit'?'usH17':'usS17';
+  const expected=referenceHoleCardValues(scenario.hand,scenario.dealer,scenario.shoe,scenario.hidden,scenario.soft17);
+  const actual=E.recommendComposition(scenario.hand,scenario.dealer,scenario.shoe,profile,false,scenario.hidden);
+  assert.ok(actual&&actual.source==='composition',scenario.name+': US hole-card composition EV must be available');
+  for(const key of ['stand','hit','double'])assert.ok(Math.abs(actual.values[key]-expected[key])<1e-10,scenario.name+': '+key+' EV mismatch '+actual.values[key]+' vs '+expected[key]);
+  assert.equal(actual.action,expected.action,scenario.name+': optimal action must match independent physical-card reference');
+}
+console.log('US S17/H17 hole-card EV matches independent 13-rank physical-card enumeration.');
 console.log('Finite-shoe EV matches independent exhaustive physical-card enumeration in all scenarios.');

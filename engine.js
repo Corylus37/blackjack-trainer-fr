@@ -109,12 +109,89 @@ const engine = (() => {
     return 'push';
   }
 
+  // Exact finite-shoe EV with a hidden dealer card. The player does not know
+  // the hole card: its rank remains a latent variable while player draws update
+  // its posterior distribution. A successful peek excludes dealer-natural cards.
+  function recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit) {
+    if(!hiddenCard||!RANKS.includes(hiddenCard.r))return {action:recommend(cards,dealerRank,profile.id),source:'profile-chart-only'};
+    const unseen=[...remainingCards,hiddenCard];
+    if(unseen.some(card=>!card||!RANKS.includes(card.r)))return null;
+    const counts=Array(10).fill(0);
+    for(const card of unseen){const group=card.r==='A'?0:Math.min(9,rankValue(card.r)-1);counts[group]++;}
+    if(counts.reduce((sum,n)=>sum+n,0)<2)return null;
+    const upRaw=dealerRank==='A'?1:rankValue(dealerRank),upAces=dealerRank==='A'?1:0;
+    const forbidden=dealerRank==='A'?9:rankValue(dealerRank)===10?0:-1;
+    const allowedTotal=counts.reduce((sum,n,i)=>sum+(i===forbidden?0:n),0);
+    if(!allowedTotal)return null;
+    const dec=(source,index)=>{const next=source.slice();next[index]--;return next;};
+    const cardRaw=i=>i===0?1:i===9?10:i+1;
+    const cardAce=i=>i===0?1:0;
+    const handTotal=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
+    const initial=[];
+    for(let i=0;i<counts.length;i++)if(i!==forbidden&&counts[i])initial.push({counts:dec(counts,i),holeRaw:cardRaw(i),holeAces:cardAce(i),weight:counts[i]/allowedTotal});
+    const dealerMemo=new Map(),playerMemo=new Map();
+    function dealerEV(cs,raw,aces,n,playerTotal){
+      const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+playerTotal;
+      if(dealerMemo.has(key))return dealerMemo.get(key);
+      const value=handTotal(raw,aces),soft=aces>0&&raw+10<=21;
+      if(value>21){dealerMemo.set(key,1);return 1;}
+      const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
+      if(!mustHit){
+        const natural=n===2&&value===21;
+        const result=natural?-1:value>playerTotal?-1:value<playerTotal?1:0;
+        dealerMemo.set(key,result);return result;
+      }
+      const left=cs.reduce((sum,n)=>sum+n,0);
+      if(!left){const result=value>playerTotal?-1:value<playerTotal?1:0;dealerMemo.set(key,result);return result;}
+      let ev=0;
+      for(let i=0;i<cs.length;i++)if(cs[i])ev+=(cs[i]/left)*dealerEV(dec(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal);
+      dealerMemo.set(key,ev);return ev;
+    }
+    function standEV(scenarios,raw,aces){
+      const playerTotal=handTotal(raw,aces);
+      return scenarios.reduce((sum,s)=>sum+s.weight*dealerEV(s.counts,upRaw+s.holeRaw,upAces+s.holeAces,2,playerTotal),0);
+    }
+    function drawBranches(scenarios){
+      const probabilities=Array(10).fill(0);
+      for(const s of scenarios){const left=s.counts.reduce((sum,n)=>sum+n,0);if(!left)continue;for(let i=0;i<10;i++)if(s.counts[i])probabilities[i]+=s.weight*s.counts[i]/left;}
+      const branches=[];
+      for(let i=0;i<10;i++)if(probabilities[i]>0){
+        const next=[];
+        for(const s of scenarios){const left=s.counts.reduce((sum,n)=>sum+n,0);if(!left||!s.counts[i])continue;const joint=s.weight*s.counts[i]/left;next.push({...s,counts:dec(s.counts,i),weight:joint/probabilities[i]});}
+        branches.push({index:i,probability:probabilities[i],scenarios:next});
+      }
+      return branches;
+    }
+    function bestAfterDraw(scenarios,raw,aces){
+      const value=handTotal(raw,aces);if(value>21)return -1;
+      const key=raw+'|'+aces+'|'+scenarios.map(s=>s.counts.join(',')+':'+s.weight.toPrecision(14)).join(';');
+      if(playerMemo.has(key))return playerMemo.get(key);
+      let best=standEV(scenarios,raw,aces),hit=0;
+      for(const branch of drawBranches(scenarios)){const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i);hit+=branch.probability*(handTotal(nextRaw,nextAces)>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));}
+      best=Math.max(best,hit);playerMemo.set(key,best);return best;
+    }
+    let raw=0,aces=0;
+    for(const card of cards){raw+=card.r==='A'?1:rankValue(card.r);if(card.r==='A')aces++;}
+    const playerNatural=!fromSplit&&cards.length===2&&handTotal(raw,aces)===21;
+    const stand=standEV(initial,raw,aces);
+    if(playerNatural)return {action:'stand',source:'composition',values:{stand,hit:null,double:null}};
+    let hit=0,double=0;
+    for(const branch of drawBranches(initial)){
+      const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i),value=handTotal(nextRaw,nextAces);
+      hit+=branch.probability*(value>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));
+      double+=branch.probability*(value>21?-2:2*standEV(branch.scenarios,nextRaw,nextAces));
+    }
+    const values={stand,hit,double};let action='stand';
+    if(hit>values[action]+1e-10)action='hit';
+    if(cards.length===2&&double>values[action]+1e-10)action='double';
+    return {action,source:'composition',values};
+  }
   // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
   // Pair splitting intentionally retains the published basic-strategy recommendation.
-  function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false) {
+  function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false, hiddenCard=null) {
     const profile=getProfile(profileId);
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
-    if(profile.holeCard) return {action:recommend(cards,dealerRank,profileId),source:'profile-chart-only'};
+    if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit);
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
     for(const c of remainingCards){
