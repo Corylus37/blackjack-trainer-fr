@@ -785,3 +785,29 @@ const validActiveHand=restoreSessionForActiveHandCheck({...activeHandSessionBase
 assert.equal(validActiveHand.elements.get('player-total').textContent,'Total : 16','A legitimate round with an earlier completed hand must restore its current unfinished hand');
 assert.equal(validActiveHand.elements.get('deal').disabled,true,'A valid multi-hand round must remain in progress after restoration');
 console.log('Active-hand session pointer integrity passed.');
+
+
+// A natural player hand is already complete when the ENHC insurance offer is
+// rendered, so no active-hand advice exists. The UI must still request the
+// exact policy probability directly from the composition solver.
+const enhcNaturalInsuranceStore=new Map([['bjfr-advanced-strategy','true']]);
+const enhcNaturalInsuranceStorage={getItem:key=>enhcNaturalInsuranceStore.has(key)?enhcNaturalInsuranceStore.get(key):null,setItem:(key,value)=>enhcNaturalInsuranceStore.set(key,String(value))};
+const enhcNaturalInsuranceElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const enhcNaturalInsuranceDocument={...document,getElementById:id=>enhcNaturalInsuranceElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const enhcNaturalInsuranceWindow={addEventListener(){}};
+const enhcNaturalInsuranceContext={...context,document:enhcNaturalInsuranceDocument,window:enhcNaturalInsuranceWindow,localStorage:enhcNaturalInsuranceStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),enhcNaturalInsuranceContext);
+enhcNaturalInsuranceDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),enhcNaturalInsuranceContext);
+enhcNaturalInsuranceContext.window.BJEngine.createShoe=()=>[
+  {r:'2',s:'♣'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'10',s:'♠'},
+  {r:'K',s:'♣'},{r:'A',s:'♥'},{r:'A',s:'♠'}
+];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),enhcNaturalInsuranceContext);
+enhcNaturalInsuranceElements.get('deal').click();
+assert.equal(enhcNaturalInsuranceElements.get('insure').disabled,false,'ENHC insurance remains available with a natural player hand');
+const enhcNaturalInsuranceText=enhcNaturalInsuranceElements.get('strategy-ev-values').textContent;
+assert.ok(enhcNaturalInsuranceText.includes('25,00 %'),'A natural player hand must still show the exact 25% dealer-natural probability');
+assert.ok(enhcNaturalInsuranceText.includes('-0,125'),'A 25% dealer-natural probability must yield -0.125 initial bets of net insurance EV');
+assert.ok(enhcNaturalInsuranceText.includes('politique optimale de la main principale'),'The natural-hand probability must retain its policy qualification');
+console.log('ENHC natural-player insurance policy integration passed.');
