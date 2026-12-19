@@ -45,9 +45,23 @@ assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : d�
 window.BJFR_I18N.setLanguage('en');
 assert.ok(elements.get('level-label').textContent.startsWith('Level '),'Dynamic level labels refresh when switching to English');
 assert.ok(elements.get('daily-progress').textContent.endsWith('hands'),'Daily challenge labels refresh when switching to English');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer le paiement du blackjack.'),'Finish the hand before changing the blackjack payout.','Blackjack payout change notice must translate to English');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la limite de partage.'),'Finish the hand before changing the split-hand limit.','Split limit change notice must translate to English');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer les conditions du double.'),'Finish the hand before changing the doubling conditions.','Double rule change notice must translate to English');
+assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Next card (3/10)','Dynamic sequence next-card label must translate to English');
+assert.equal(window.BJFR_I18N.t('manches jouées'),'hands played','Played-hands label must translate to English');
+assert.equal(window.BJFR_I18N.t('BONNES DÉCISIONS'),'GOOD DECISIONS','Academy correct-decisions label must translate to English');
+assert.equal(window.BJFR_I18N.t('PROFIL DE RÈGLES'),'RULES PROFILE','Rules profile heading must translate to English');
 window.BJFR_I18N.setLanguage('es');
 assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic level labels refresh when switching to Spanish');
 assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer le paiement du blackjack.'),'Termina la mano antes de cambiar el pago del blackjack.','Blackjack payout change notice must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la limite de partage.'),'Termina la mano antes de cambiar el límite de manos divididas.','Split limit change notice must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer les conditions du double.'),'Termina la mano antes de cambiar las condiciones para doblar.','Double rule change notice must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Carta siguiente (3/10)','Dynamic sequence next-card label must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('manches jouées'),'partidas jugadas','Played-hands label must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('BONNES DÉCISIONS'),'BUENAS DECISIONES','Academy correct-decisions label must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('PROFIL DE RÈGLES'),'PERFIL DE REGLAS','Rules profile heading must translate to Spanish');
 window.BJFR_I18N.setLanguage('fr');
 assert.ok(elements.get('level-label').textContent.startsWith('Niveau '),'Dynamic level labels return to French');
 
@@ -65,12 +79,16 @@ vm.runInNewContext(fs.readFileSync('engine.js','utf8'),localeContext);
 localeContext.window.BJEngine.createShoe=()=>[{cut:true},...Array.from({length:10},()=>({r:'2',s:'♠'}))];
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),localeContext);
 localeContext.window.BJFR_I18N.setLanguage('en');
+localeElements.get('deck-count').value='4';localeElements.get('deck-count').change();
+assert.ok(localeElements.get('profile-description').textContent.includes('French-framework example'),'Rule profile description is rendered in the active English language after a rules change');
 assert.ok(localeElements.get('bankroll').textContent.includes('1,234.5'),'Bankroll uses English thousands and decimal separators');
 assert.equal(localeElements.get('decks-left').textContent,'0.2','Deck estimate uses the English decimal separator');
 localeContext.window.BJFR_I18N.setLanguage('es');
+assert.ok(localeElements.get('profile-description').textContent.includes('Ejemplo inspirado en el marco francés'),'Rule profile description refreshes from English to Spanish after a language change');
 assert.ok(localeElements.get('bankroll').textContent.endsWith(',5'),'Bankroll uses the Spanish decimal separator');
 assert.equal(localeElements.get('decks-left').textContent,'0,2','Deck estimate uses the Spanish decimal separator');
 localeContext.window.BJFR_I18N.setLanguage('fr');
+assert.ok(localeElements.get('profile-description').textContent.includes('Configuration inspirée du cadre français'),'Rule profile description refreshes from Spanish to French');
 assert.ok(localeElements.get('bankroll').textContent.includes('234,5'),'Bankroll returns to French number formatting');
  
 // A saved hand must not resume under a different split-ace rule.

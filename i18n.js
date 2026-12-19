@@ -404,6 +404,24 @@
   const enhcInsuranceEVNotice='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
   dictionaries.en[enhcInsuranceEVNotice]="Insurance — exact EV unavailable with ENHC: the dealer's second card is drawn after the player's decisions; player draws can change the probability.";
   dictionaries.es[enhcInsuranceEVNotice]='Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.';
+  Object.assign(dictionaries.en,{
+    'Termine la manche avant de changer le paiement du blackjack.':'Finish the hand before changing the blackjack payout.',
+    'Termine la manche avant de changer la limite de partage.':'Finish the hand before changing the split-hand limit.',
+    'Termine la manche avant de changer les conditions du double.':'Finish the hand before changing the doubling conditions.',
+    'Carte suivante (':'Next card (',
+    'manches jouées':'hands played',
+    'BONNES DÉCISIONS':'GOOD DECISIONS',
+    'PROFIL DE RÈGLES':'RULES PROFILE'
+  });
+  Object.assign(dictionaries.es,{
+    'Termine la manche avant de changer le paiement du blackjack.':'Termina la mano antes de cambiar el pago del blackjack.',
+    'Termine la manche avant de changer la limite de partage.':'Termina la mano antes de cambiar el límite de manos divididas.',
+    'Termine la manche avant de changer les conditions du double.':'Termina la mano antes de cambiar las condiciones para doblar.',
+    'Carte suivante (':'Carta siguiente (',
+    'manches jouées':'partidas jugadas',
+    'BONNES DÉCISIONS':'BUENAS DECISIONES',
+    'PROFIL DE RÈGLES':'PERFIL DE REGLAS'
+  });
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply,subscribe};
   document.addEventListener('DOMContentLoaded',()=>{
     const selector=document.getElementById('language-select');
