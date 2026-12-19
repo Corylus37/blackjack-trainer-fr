@@ -190,7 +190,9 @@ const engine = (() => {
     function bestAfterDraw(scenarios,raw,aces){
       const value=handTotal(raw,aces);if(value>21)return -1;
       // The hidden card remains latent, but its value affects dealer outcomes and must be part of the memoized state.
-      const key=raw+'|'+aces+'|'+scenarios.map(s=>s.holeRaw+':'+s.holeAces+':'+s.counts.join(',')+':'+String(s.weight)).join(';');
+      // With fixed initial unseen counts, posterior weights are determined by
+      // the hidden-card value and remaining counts; omit floating weights from the key.
+      const key=raw+'|'+aces+'|'+scenarios.map(s=>s.holeRaw+':'+s.holeAces+':'+s.counts.join(',')).join(';');
       if(playerMemo.has(key))return playerMemo.get(key);
       let best=standEV(scenarios,raw,aces),hit=0;
       for(const branch of drawBranches(scenarios)){const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i);hit+=branch.probability*(handTotal(nextRaw,nextAces)>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));}
@@ -254,7 +256,10 @@ const engine = (() => {
     const MAX_STATES=250000;
     let states=0,overflow=false;
     const playerMemo=new Map(),dealerMemo=new Map();
-    const scenarioKey=scenarios=>scenarios.map(s=>s.holeIndex+':'+s.counts.join(',')+':'+String(s.weight)).join(';');
+    // Posterior weights are determined by each hole-card category and remaining
+    // counts. Excluding their floating representation reuses equivalent states
+    // reached through different draw orders without rounding or approximating EV.
+    const scenarioKey=scenarios=>scenarios.map(s=>s.holeIndex+':'+s.counts.join(',')).join(';');
     function drawBranches(scenarios){
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
