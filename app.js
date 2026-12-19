@@ -226,7 +226,7 @@
     const profileValues={
       decks:selectedDecks,
       soft17:profile.dealerSoft17==='stand'?'S17':'H17',
-      holeCard:profileLabel(profile.holeCard?'profile.holeCard.peek':'profile.holeCard.enhc'),
+      holeCard:profileLabel(profile.noHoleCard?'profile.holeCard.enhc':'profile.holeCard.peek'),
       splitMode:profileLabel(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank'),
       payout:payoutLabel,
       das:yesNo(selectedDoubleAfterSplit),
