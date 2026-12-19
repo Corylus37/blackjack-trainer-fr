@@ -326,19 +326,21 @@ const engine = (() => {
     function dealerScenarioEV(cs,holeIndex,hands,cardsLeft){
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
       function recurse(shoe,playerHands,dRaw,dAces,n,cardsLeft){
-        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21))return -playerHands.reduce((sum,h)=>sum+h.bet,0);
-        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
-        if(value>21)return payout(playerHands,value,true,false);
-        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
-        if(!mustHit)return payout(playerHands,value,false,n===2&&value===21);
-        if(!cardsLeft)return payout(playerHands,value,false,false);
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=Array(10).fill(0);
         for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
+        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
         const key=dealerCounts.join(',')+'|'+value+'|'+(soft?1:0)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
+        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
+          const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
+        }
+        if(value>21){const result=payout(playerHands,value,true,false);dealerMemo.set(key,result);return result;}
+        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
+        if(!mustHit){const result=payout(playerHands,value,false,n===2&&value===21);dealerMemo.set(key,result);return result;}
         const left=cardsLeft;
+        if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
+        if(++states>MAX_STATES){overflow=true;return null;}
         let ev=0;
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
         // dealer draws. Aggregate their probability into one branch instead
@@ -525,18 +527,20 @@ const engine = (() => {
     function dealerScenarioEV(cs,holeIndex,hands,cardsLeft){
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
       function recurse(shoe,playerHands,dRaw,dAces,n,cardsLeft){
-        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21))return -playerHands.reduce((sum,h)=>sum+h.bet,0);
-        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
-        if(value>21)return payout(playerHands,value,true,false);
-        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
-        if(!mustHit)return payout(playerHands,value,false,n===2&&value===21);
-        if(!cardsLeft)return payout(playerHands,value,false,false);
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
+        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
         const key=dealerCounts.join(',')+'|'+value+'|'+(soft?1:0)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
+        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
+          const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
+        }
+        if(value>21){const result=payout(playerHands,value,true,false);dealerMemo.set(key,result);return result;}
+        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
+        if(!mustHit){const result=payout(playerHands,value,false,n===2&&value===21);dealerMemo.set(key,result);return result;}
         const left=cardsLeft;
+        if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
+        if(++states>MAX_STATES){overflow=true;return null;}
         let ev=0;
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
         // dealer draws. Aggregate their probability into one branch instead
