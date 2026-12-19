@@ -497,7 +497,9 @@ function physicalHoleSplitReference(pair,dealerUp,shoe,hidden,options){
 const holeSplitScenarios=[
   {name:'US S17 split aces, one card, dealer soft 17',profile:'usS17',hand:[{r:'A',s:'♠'},{r:'A',s:'♥'}],dealer:'A',hidden:{r:'6',s:'♣'},shoe:[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}},
   {name:'US H17 split aces, one card, dealer soft 17',profile:'usH17',hand:[{r:'A',s:'♠'},{r:'A',s:'♥'}],dealer:'A',hidden:{r:'6',s:'♣'},shoe:[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'hit'}},
-  {name:'US S17 split eights, peek excludes ace hole card',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'10',hidden:{r:'5',s:'♠'},shoe:[{r:'A',s:'♣'},{r:'2',s:'♠'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'10',s:'♣'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}}
+  {name:'US S17 split eights, peek excludes ace hole card',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'10',hidden:{r:'5',s:'♠'},shoe:[{r:'A',s:'♣'},{r:'2',s:'♠'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'10',s:'♣'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}},
+  {name:'US S17 split eights, exact-rank re-split',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',hidden:{r:'5',s:'♣'},shoe:[{r:'8',s:'♦'},{r:'10',s:'♠'},{r:'10',s:'♥'},{r:'10',s:'♦'}],options:{oneCard:true,resplit:false,maxHands:3,das:true,doubleMode:'any-two',soft17:'stand'}},
+  {name:'US S17 split eights, non-pair ten ranks are value-equivalent',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',hidden:{r:'K',s:'♣'},shoe:[{r:'10',s:'♠'},{r:'J',s:'♥'},{r:'Q',s:'♦'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}}
 ];
 for(const scenario of holeSplitScenarios){
   E.setMaxSplitHands(scenario.options.maxHands);E.setDoubleAfterSplit(scenario.options.das);E.setDoubleMode(scenario.options.doubleMode);
@@ -537,6 +539,23 @@ const liveHoleTenExpected=physicalHoleTableReference(forcedTenReferenceHands,1,'
 const liveHoleTenActual=E.recommendHoleCardTableComposition(liveHoleTenHands,1,'6',liveHoleTenShoe,liveHoleTenHidden,'usS17');
 assert.equal(liveHoleTenActual.source,'table-split-composition','Live same-rank ten pairs receive hole-card table EV');
 assert.ok(Math.abs(liveHoleTenActual.values.split-liveHoleTenExpected)<1e-10,'US same-rank splitting must not mistake J/Q/K for a pair of tens');
+const oneCardLeftHoleTable=E.recommendHoleCardTableComposition(
+  [{cards:[{r:'8',s:'♠'},{r:'8',s:'♥'}],bet:1,done:false,fromSplit:true}],
+  0,'6',[{r:'10',s:'♦'}],{r:'5',s:'♣'},'usS17'
+);
+assert.equal(oneCardLeftHoleTable.source,'table-split-composition','A one-card remainder still permits an exact live-table EV');
+assert.equal(oneCardLeftHoleTable.values.split,null,'A re-split requiring two cards is unavailable when only one remains');
+E.setMaxSplitHands(3);E.setResplitAces(true);E.setSplitAcesOneCard(true);
+const oneCardLeftLockedHoleAce=E.recommendHoleCardTableComposition(
+  [{cards:[{r:'A',s:'♠'},{r:'A',s:'♥'}],bet:1,done:false,locked:true,fromSplit:true}],
+  0,'6',[{r:'10',s:'♦'}],{r:'5',s:'♣'},'usS17'
+);
+assert.equal(oneCardLeftLockedHoleAce.source,'table-split-unsupported','A locked hole-card ace hand cannot request an impossible re-split with one card left');
+const oneCardLeftLockedEnhcAce=E.recommendTableComposition(
+  [{cards:[{r:'A',s:'♠'},{r:'A',s:'♥'}],bet:1,done:false,locked:true,fromSplit:true}],
+  0,'6',[{r:'10',s:'♦'}],'france'
+);
+assert.equal(oneCardLeftLockedEnhcAce.source,'table-split-unsupported','A locked ENHC ace hand cannot request an impossible re-split with one card left');
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
 
 const splitReferenceScenarios=[
