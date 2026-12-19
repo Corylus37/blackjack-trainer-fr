@@ -136,6 +136,31 @@ enhcZeroInsuranceContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),enhcZeroInsuranceContext);
 assert.equal(enhcZeroInsuranceElements.get('player-total').textContent,'','An ENHC session cannot restore an insurance action with no recorded stake');
 assert.equal(enhcZeroInsuranceElements.get('deal').disabled,false,'An invalid ENHC insurance state must be discarded and a fresh shoe initialized');
+ 
+// A surrendered hand is only valid as a completed, single, unsplit two-card round.
+const unfinishedSurrenderStore=new Map([
+  ['bjfr-rule-profile','france'],
+  ['bjfr-late-surrender','true'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,active:0,
+    profileId:'france',decks:6,blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',
+    maxSplitHands:4,resplitAces:false,splitAcesOneCard:true,surrender:true,
+    round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'},{r:'6',s:'♣'}],bet:10,done:false,locked:false,fromSplit:false,fromAces:false,surrendered:true}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false}
+  })]
+]);
+const unfinishedSurrenderStorage={getItem:key=>unfinishedSurrenderStore.has(key)?unfinishedSurrenderStore.get(key):null,setItem:(key,value)=>unfinishedSurrenderStore.set(key,String(value)),removeItem:key=>unfinishedSurrenderStore.delete(key)};
+const unfinishedSurrenderElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const unfinishedSurrenderDocument={...document,getElementById:id=>unfinishedSurrenderElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const unfinishedSurrenderWindow={addEventListener(){}};
+const unfinishedSurrenderContext={...context,document:unfinishedSurrenderDocument,window:unfinishedSurrenderWindow,localStorage:unfinishedSurrenderStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),unfinishedSurrenderContext);
+unfinishedSurrenderDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),unfinishedSurrenderContext);
+unfinishedSurrenderContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'},{r:'5',s:'♥'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),unfinishedSurrenderContext);
+assert.equal(unfinishedSurrenderElements.get('player-total').textContent,'','An unfinished surrendered hand must not be restored as a playable hand');
+assert.equal(unfinishedSurrenderElements.get('deal').disabled,false,'A malformed surrender state must be discarded and a fresh shoe initialized');
+
 
 
 
