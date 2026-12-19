@@ -135,3 +135,8 @@ Référence réglementaire du traitement du 21 après partage : [arrêté du 14 
 ### Essai temporaire à un million d'états (20 décembre 2026)
 
 Un essai CI a augmenté temporairement les plafonds des quatre solveurs de séparation à 1 000 000 états. Le scénario hole-card six jeux a encore retourné `split-cap` en 2 737 ms ; le scénario ENHC six jeux a encore retourné `split-cap` en 3 317 ms et dépassé le garde-fou de trois secondes. Aucun résultat exact supplémentaire n'a été obtenu. La variante a été rejetée et le plafond de 250 000 états est conservé. Aucune EV partielle n'est affichée.
+
+
+### Expérience de sortie anticipée des états terminaux (20 décembre 2026)
+
+Les quatre solveurs de séparation ont été testés avec un budget ne comptant que les états qui développent encore la récursion. Les règlements terminaux sont calculés directement et mutualisés sans inclure la composition du sabot dans leur clé de règlement. La CI complète et les références physiques indépendantes passent. Les scénarios complets six jeux atteignent néanmoins toujours le plafond de 250 000 états (environ 705 ms ENHC et 1 062 ms hole-card/peek sur le runner mesuré). Cette variante n'est pas intégrée : elle ne supprime pas le fallback et aucun gain de performance n'est établi. Le moteur livré conserve le plafond et le comportement de repli existants.
