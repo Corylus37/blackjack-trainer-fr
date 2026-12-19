@@ -262,7 +262,7 @@ const engine = (() => {
     }
     function payout(hands,dealerTotal,dealerBust,dealerNatural){
       let result=0;
-      const ordered=hands.slice().sort((a,b)=>handTotal(a.raw,a.aces)-handTotal(b.raw,b.aces)||a.bet-b.bet);
+      const ordered=hands.slice().sort((a,b)=>Math.min(handTotal(a.raw,a.aces),22)-Math.min(handTotal(b.raw,b.aces),22)||a.bet-b.bet);
       for(const hand of ordered){
         const player=handTotal(hand.raw,hand.aces);
         if(player>21||dealerNatural||(!dealerBust&&player<dealerTotal))result-=hand.bet;
@@ -273,7 +273,7 @@ const engine = (() => {
     function dealerScenarioEV(cs,holeIndex,hands){
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
       function recurse(shoe,playerHands,dRaw,dAces,n){
-        const finals=playerHands.map(h=>handTotal(h.raw,h.aces)+':'+h.bet).sort().join(';');
+        const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
         const key=dealerCounts.join(',')+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
@@ -440,7 +440,7 @@ const engine = (() => {
     }
     function payout(hands,dealerTotal,dealerBust,dealerNatural){
       let result=0;
-      const ordered=hands.slice().sort((a,b)=>handTotal(a.raw,a.aces)-handTotal(b.raw,b.aces)||a.bet-b.bet);
+      const ordered=hands.slice().sort((a,b)=>Math.min(handTotal(a.raw,a.aces),22)-Math.min(handTotal(b.raw,b.aces),22)||a.bet-b.bet);
       for(const hand of ordered){
         const player=handTotal(hand.raw,hand.aces);
         if(player>21||dealerNatural||(!dealerBust&&player<dealerTotal))result-=hand.bet;
@@ -451,7 +451,7 @@ const engine = (() => {
     function dealerScenarioEV(cs,holeIndex,hands){
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
       function recurse(shoe,playerHands,dRaw,dAces,n){
-        const finals=playerHands.map(h=>handTotal(h.raw,h.aces)+':'+h.bet).sort().join(';');
+        const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
         const key=dealerCounts.join(',')+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
@@ -660,7 +660,7 @@ const engine = (() => {
     }
     function payout(finalHands,dealerTotal,dealerBust,dealerNatural){
       let result=0;
-      const ordered=finalHands.slice().sort((a,b)=>total(a.raw,a.aces)-total(b.raw,b.aces)||a.bet-b.bet);
+      const ordered=finalHands.slice().sort((a,b)=>Math.min(total(a.raw,a.aces),22)-Math.min(total(b.raw,b.aces),22)||a.bet-b.bet);
       for(const hand of ordered){
         const playerTotal=total(hand.raw,hand.aces);
         if(playerTotal>21||dealerNatural||(!dealerBust&&playerTotal<dealerTotal))result-=hand.bet;
@@ -669,7 +669,7 @@ const engine = (() => {
       return result;
     }
     function dealerEV(cs,raw,aces,n,finalHands){
-      const finals=finalHands.map(h=>total(h.raw,h.aces)+':'+h.bet).sort().join(';');
+      const finals=finalHands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
       const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+finals;
       if(dealerMemo.has(key))return dealerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
@@ -887,7 +887,7 @@ const engine = (() => {
       }
       function jointPayout(hands,dealerTotal,dealerBust,dealerNatural){
         let result=0;
-        const ordered=hands.slice().sort((a,b)=>total(a.raw,a.aces)-total(b.raw,b.aces)||a.bet-b.bet);
+        const ordered=hands.slice().sort((a,b)=>Math.min(total(a.raw,a.aces),22)-Math.min(total(b.raw,b.aces),22)||a.bet-b.bet);
         for(const hand of ordered){
           const playerTotal=total(hand.raw,hand.aces);
           if(playerTotal>21||dealerNatural||(!dealerBust&&playerTotal<dealerTotal))result-=hand.bet;
@@ -896,7 +896,7 @@ const engine = (() => {
         return result;
       }
       function dealerJointEV(cs,raw,aces,n,hands){
-        const terminalHands=hands.map(h=>total(h.raw,h.aces)+':'+h.bet).sort().join(';');
+        const terminalHands=hands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+terminalHands;
         if(dealerStates.has(key))return dealerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
