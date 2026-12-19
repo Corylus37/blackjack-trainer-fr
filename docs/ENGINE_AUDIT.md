@@ -47,7 +47,7 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 
 ## 5. Limites mathématiques identifiées
 
-1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
+1. **EV des splits partielle** : Phase A calcule l'EV conjointe de deux mains non As en ENHC S17, sans re-séparation. Les profils hole-card/H17, les As, les re-splits, les configurations à plus de deux mains et les calculs dépassant le plafond d'états conservent le tableau de référence sans EV affichée.
 2. **Assurance distincte de l'EV de la main** : le mode avancé calcule exactement la probabilité et l'EV du pari d'assurance selon les cartes invisibles, carte fermée incluse pour les profils US. Il ne calcule pas l'EV conjointe de la main et de l'assurance ni une stratégie globale optimisant les deux décisions ensemble.
 3. **Abandon facultatif** : disponible sur la main initiale de deux cartes avant toute action. En ENHC, il n'est proposé que si la carte visible du croupier n'est pas un As ; avec carte fermée, il intervient après un peek sans blackjack. Il restitue 50 % de la mise ; son EV de règlement est exactement −0,5 mise initiale. Le mode avancé la compare aux EV rester/tirer/doubler sur les mains non appariées. Pour les paires non As, l'EV conjointe du split est désormais calculée en Phase A uniquement sur ENHC S17, deux mains maximum et sans re-séparation. Les autres profils, les As, les re-splits et les configurations dépassant deux mains restent sur le tableau de référence sans EV de split.
 4. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
