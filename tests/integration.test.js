@@ -462,6 +462,19 @@ assert.equal(elements.get('running-count').textContent,-1,'The hidden dealer car
 assert.equal(elements.get('true-count').textContent,'-2,7','True count must use the unseen dealer hole card in its denominator');
 console.log('True-count denominator includes the hidden dealer card after the cut.');
 
+// Exact true count below a quarter deck: do not clamp the denominator to 0.25.
+E.createShoe=()=>[
+  {cut:true},{r:'6',s:'♣'},{r:'7',s:'♠'},{r:'8',s:'♥'},
+  {r:'9',s:'♦'},{r:'10',s:'♣'},{r:'J',s:'♠'},
+  {r:'5',s:'♥'},{r:'2',s:'♦'},{r:'3',s:'♣'},{r:'4',s:'♠'}
+];
+elements.get('new-shoe').click();
+elements.get('deal').click();
+assert.equal(elements.get('running-count').textContent,'+3','Only the three visible initial cards enter the running count');
+assert.equal(elements.get('decks-left').textContent,'0,1','The unseen-card denominator includes six shoe cards and the hidden dealer card');
+assert.equal(elements.get('true-count').textContent,'+22,3','True count must use the exact seven-card unseen denominator, not a 0.25-deck floor');
+console.log('Exact true count below a quarter deck passed.');
+
 // A 6:5 natural payout is independent of the selected rule profile and settles correctly.
 elements.get('stand').click();
 assert.equal(elements.get('running-count').textContent,'+1','Revealing the hidden 5 and then drawing the dealer 6 must update Hi-Lo exactly once per exposed card');
