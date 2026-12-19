@@ -88,9 +88,11 @@ assert.equal(store.get('bjfr-deck-count'),'3','Unsupported legacy deck preferenc
 assert.ok(elements.get('profile-description').textContent.includes('ENHC'));
 
 E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣'}];
+window.BJFR_I18N.setLanguage('en');
 elements.get('rules-profile').value='usS17';
 elements.get('rules-profile').change();
 assert.ok(elements.get('profile-badge').textContent.includes('US-style example — S17 · hole card')&&elements.get('profile-badge').textContent.includes('decks'),'The profile label must describe a US-style configuration and its deck count: '+JSON.stringify({badge:elements.get('profile-badge').textContent,description:elements.get('profile-description').textContent,language:window.BJFR_I18N?.language}));
+window.BJFR_I18N.setLanguage('fr');
 elements.get('deal').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21','US peek must reveal and settle dealer blackjack immediately');
 assert.equal(elements.get('deal').disabled,false,'round ends immediately after dealer blackjack peek');
