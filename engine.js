@@ -691,7 +691,7 @@ const engine = (() => {
     if(tableHands.length>profile.maxSplitHands)return {source:'table-split-unsupported'};
     const MAX_STATES=250000;
     let states=0,overflow=false;
-    const playerMemo=new Map(),dealerMemo=new Map();
+    const playerMemo=new Map(),dealerOutcomeMemo=new Map();
     const cardRaw=i=>i===0?1:i===9?10:i+1;
     const cardAce=i=>i===0?1:0;
     const rankRaw=r=>r==='A'?1:rankValue(r);
@@ -739,24 +739,38 @@ const engine = (() => {
       }
       return result;
     }
-    function dealerEV(cs,raw,aces,n,finalHands){
-      const finals=finalHands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+finals;
-      if(dealerMemo.has(key))return dealerMemo.get(key);
+    function dealerOutcomeDistribution(cs,raw,aces,n){
+      const value=total(raw,aces),soft=aces>0&&raw+10<=21;
+      const key=cs.join(',')+'|'+value+'|'+(soft?1:0)+'|'+n;
+      if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
-      const value=total(raw,aces);
-      if(finalHands.every(h=>total(h.raw,h.aces)>21)){const loss=-finalHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,loss);return loss;}
-      if(value>21){const result=payout(finalHands,value,true,false);dealerMemo.set(key,result);return result;}
-      if(value>=17){const natural=n===2&&value===21;const result=payout(finalHands,value,false,natural);dealerMemo.set(key,result);return result;}
-      const cardsLeft=cs.reduce((sum,n)=>sum+n,0);
-      if(!cardsLeft){const result=payout(finalHands,value,false,false);dealerMemo.set(key,result);return result;}
-      let ev=0;
-      for(let i=0;i<cs.length;i++)if(cs[i]){
-        const next=dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,finalHands);
-        if(next===null)return null;
-        ev+=(cs[i]/cardsLeft)*next;
+      const distribution=new Float64Array(24);
+      if(value>21)distribution[1]=1;
+      else if(n===2&&value===21)distribution[0]=1;
+      else if(value>=17)distribution[value+2]=1;
+      else{
+        const cardsLeft=cs.reduce((sum,n)=>sum+n,0);
+        if(!cardsLeft)distribution[value+2]=1;
+        else for(let i=0;i<cs.length;i++)if(cs[i]){
+          const nextCounts=add(cs,i);
+          const next=dealerOutcomeDistribution(nextCounts,raw+cardRaw(i),aces+cardAce(i),n+1);
+          if(next===null)return null;
+          const probability=cs[i]/cardsLeft;
+          for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
+        }
       }
-      dealerMemo.set(key,ev);return ev;
+      dealerOutcomeMemo.set(key,distribution);return distribution;
+    }
+    function dealerEV(cs,raw,aces,n,finalHands){
+      if(finalHands.every(h=>total(h.raw,h.aces)>21))return -finalHands.reduce((sum,h)=>sum+h.bet,0);
+      const distribution=dealerOutcomeDistribution(cs,raw,aces,n);
+      if(distribution===null)return null;
+      let ev=0;
+      for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+        const natural=outcome===0,bust=outcome===1,dealerTotal=natural?21:bust?22:outcome-2;
+        ev+=distribution[outcome]*payout(finalHands,dealerTotal,bust,natural);
+      }
+      return ev;
     }
     function solve(allHands,index,cs){
       let cursor=index;
