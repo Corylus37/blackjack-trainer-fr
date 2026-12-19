@@ -15,6 +15,9 @@ assert.ok(sw.includes('blackjack-trainer-global-v11'),'Service worker cache must
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
+console.log('Site integrity: all checks passed.');
+
+const i18n=fs.readFileSync('i18n.js','utf8');
 const dynamicTranslations=[
   'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.',
   'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.',
@@ -26,9 +29,6 @@ const dynamicTranslations=[
   'Nouvelle séquence'
 ];
 for(const phrase of dynamicTranslations)assert.ok(i18n.includes(phrase),'Missing dynamic translation source: '+phrase);
-console.log('Site integrity: all checks passed.');
-
-const i18n=fs.readFileSync('i18n.js','utf8');
 const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
 assert.ok(html.includes('id="language-select"'),'Language selector must be available');
