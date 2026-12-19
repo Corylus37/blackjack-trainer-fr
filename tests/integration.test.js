@@ -215,3 +215,21 @@ elements.get('double-after-split').value='true';elements.get('double-after-split
 assert.equal(store.get('bjfr-double-after-split'),'true','DAS can be restored independently');
 assert.equal(E.getProfile('france').doubleAfterSplit,true,'The engine restores DAS after the setting changes');
 console.log('DAS setting and post-split double restriction passed.');
+
+// The maximum number of split hands is independent and enforced on re-splits.
+elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
+assert.equal(store.get('bjfr-max-split-hands'),'2','The maximum split-hand setting persists locally');
+assert.equal(E.getProfile('france').maxSplitHands,2,'The engine exposes the independent split-hand limit');
+assert.ok(elements.get('profile-description').textContent.includes('2 mains'),'The rules description reports the split-hand limit');
+assert.equal(elements.get('french-rule-list').hidden,true,'A non-reference split limit must not be presented as the French reference profile');
+E.createShoe=()=>[{r:'9',s:'♦'},{r:'2',s:'♣'},{r:'3',s:'♥'},{r:'8',s:'♦'},{r:'6',s:'♠'},{r:'8',s:'♣'}];
+elements.get('reset-bankroll').click();elements.get('new-shoe').click();elements.get('deal').click();elements.get('split').click();
+assert.equal(elements.get('split').disabled,true,'A two-hand limit prevents any further re-splitting');
+const maxTwoBankroll=elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ','');
+elements.get('split').click();
+assert.equal(elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ',''),maxTwoBankroll,'A blocked re-split cannot debit the bankroll');
+elements.get('stand').click();elements.get('stand').click();
+elements.get('max-split-hands').value='4';elements.get('max-split-hands').change();
+assert.equal(store.get('bjfr-max-split-hands'),'4','The split-hand limit can be restored to four');
+assert.equal(E.getProfile('france').maxSplitHands,4,'The engine restores the default four-hand limit');
+console.log('Maximum split-hand limit and re-split restriction passed.');
