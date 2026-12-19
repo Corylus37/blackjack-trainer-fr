@@ -947,7 +947,7 @@ const engine = (() => {
     function splitEVForPair(){
       const MAX_STATES=250000;
       let states=0,overflow=false;
-      const playerStates=new Map(),dealerStates=new Map();
+      const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
       const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank);
@@ -971,33 +971,38 @@ const engine = (() => {
         }
         return result;
       }
-      function dealerJointEV(cs,raw,aces,n,hands){
-        const terminalHands=hands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+n+'|'+terminalHands;
-        if(dealerStates.has(key))return dealerStates.get(key);
+      function dealerOutcomeDistribution(cs,raw,aces,n){
+        const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
+        const key=cs.join(',')+'|'+dealerTotal+'|'+(soft?1:0)+'|'+n;
+        if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
-        if(hands.every(h=>total(h.raw,h.aces)>21)){
-          const result=-hands.reduce((sum,h)=>sum+h.bet,0);dealerStates.set(key,result);return result;
+        const distribution=new Float64Array(24);
+        if(dealerTotal>21)distribution[1]=1;
+        else if(n===2&&dealerTotal===21)distribution[0]=1;
+        else if(dealerTotal>=17&&!(dealerTotal===17&&soft&&profile.dealerSoft17==='hit'))distribution[dealerTotal+2]=1;
+        else{
+          const left=cs.reduce((a,b)=>a+b,0);
+          if(!left)distribution[dealerTotal+2]=1;
+          else for(let i=0;i<cs.length;i++)if(cs[i]){
+            const next=dealerOutcomeDistribution(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1);
+            if(next===null)return null;
+            const probability=cs[i]/left;
+            for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
+          }
         }
-        const dealerTotal=total(raw,aces);
-        if(dealerTotal>21){
-          const result=jointPayout(hands,dealerTotal,true,false);dealerStates.set(key,result);return result;
-        }
-        if(dealerTotal>=17){
-          const natural=n===2&&dealerTotal===21;
-          const result=jointPayout(hands,dealerTotal,false,natural);dealerStates.set(key,result);return result;
-        }
-        const left=cs.reduce((a,b)=>a+b,0);
-        if(!left){
-          const result=jointPayout(hands,dealerTotal,false,false);dealerStates.set(key,result);return result;
-        }
+        dealerOutcomeMemo.set(key,distribution);return distribution;
+      }
+      function dealerJointEV(cs,raw,aces,n,hands){
+        if(hands.every(h=>total(h.raw,h.aces)>21))return -hands.reduce((sum,h)=>sum+h.bet,0);
+        const distribution=dealerOutcomeDistribution(cs,raw,aces,n);
+        if(distribution===null)return null;
         let ev=0;
-        for(let i=0;i<cs.length;i++)if(cs[i]){
-          const next=dealerJointEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,hands);
-          if(next===null)return null;
-          ev+=(cs[i]/left)*next;
+        for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+          const dealerNatural=outcome===0,dealerBust=outcome===1;
+          const dealerTotal=dealerNatural?21:dealerBust?22:outcome-2;
+          ev+=distribution[outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
         }
-        dealerStates.set(key,ev);return ev;
+        return ev;
       }
       function solveHands(hands,activeIndex,cs){
         let index=activeIndex;
