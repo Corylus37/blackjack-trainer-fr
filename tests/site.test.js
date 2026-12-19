@@ -11,6 +11,9 @@ assert.deepEqual([...new Set(missing)],[],'Every app.js element reference must e
 assert.ok(html.indexOf('engine.js')<html.indexOf('app.js'),'Engine must load before app');
 assert.ok(html.includes('strategy-mode-toggle'),'Advanced strategy toggle must exist');
 assert.ok(app.includes('bjfr-advanced-strategy'),'Advanced strategy preference must persist locally');
+assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function insuranceEV'),'Engine must calculate insurance EV from unseen cards');
+assert.ok(i18n.includes('Insurance — dealer blackjack probability: ')&&i18n.includes('Seguro — probabilidad de blackjack del crupier: '),'Insurance EV explanation must be translated into English and Spanish');
 assert.ok(sw.includes('blackjack-trainer-global-v11'),'Service worker cache must be versioned for the update');
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');

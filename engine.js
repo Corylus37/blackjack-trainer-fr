@@ -82,6 +82,18 @@ const engine = (() => {
     const t=total(cards);
     return t<17 || (t===17 && isSoft(cards) && getProfile(profileId).dealerSoft17==='hit');
   }
+  // Exact insurance EV from the unseen finite shoe. The hidden dealer card is
+  // supplied separately for hole-card games because it has left the shoe array.
+  // EVs are net profit per insurance stake and per original player wager.
+  function insuranceEV(remainingCards, hiddenCard=null) {
+    if(!Array.isArray(remainingCards))return null;
+    const unseen=hiddenCard?[...remainingCards,hiddenCard]:remainingCards;
+    if(!unseen.length||unseen.some(card=>!card||!RANKS.includes(card.r)))return null;
+    const tenValueCards=unseen.filter(card=>['10','J','Q','K'].includes(card.r)).length;
+    const probability=tenValueCards/unseen.length;
+    const evPerInsuranceUnit=3*probability-1;
+    return {probability,tenValueCards,unseenCards:unseen.length,evPerInsuranceUnit,evPerInitialBet:evPerInsuranceUnit/2};
+  }
   function nextActiveIndex(hands, active) {
     for(let step=1;step<=hands.length;step++){const index=(active+step)%hands.length;if(!hands[index].done)return index;}
     return -1;
@@ -168,7 +180,7 @@ const engine = (() => {
     if(cards.length===2&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;

@@ -45,7 +45,10 @@
     'Le blackjack naturel est à égalité. ':'The natural blackjack pushes. ',
     'Le croupier montre un As : assurance possible.':'The dealer shows an ace: insurance is available.',
     'Termine la manche avant de changer le nombre de jeux.':'Finish the current hand before changing the number of decks.',
-    'Nouvelle séquence':'New sequence'
+    'Nouvelle séquence':'New sequence',
+    'Assurance — probabilité de blackjack du croupier : ':'Insurance — dealer blackjack probability: ',
+    ' %. EV nette par mise initiale : ':'%. Net EV per original wager: ',
+    ' unité(s) de mise.':' betting unit(s).'
   });
   Object.assign(dictionaries.es,{
     'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Pareja que se va a dividir: la decisión sigue la tabla de referencia de seis mazos; no se calculan las ramas completas de la división.',
@@ -59,7 +62,10 @@
     'Le blackjack naturel est à égalité. ':'El blackjack natural queda en empate. ',
     'Le croupier montre un As : assurance possible.':'El crupier muestra un as: se puede contratar el seguro.',
     'Termine la manche avant de changer le nombre de jeux.':'Termina la mano actual antes de cambiar el número de mazos.',
-    'Nouvelle séquence':'Nueva secuencia'
+    'Nouvelle séquence':'Nueva secuencia',
+    'Assurance — probabilité de blackjack du croupier : ':'Seguro — probabilidad de blackjack del crupier: ',
+    ' %. EV nette par mise initiale : ':'%. EV neto por apuesta inicial: ',
+    ' unité(s) de mise.':' unidad(es) de apuesta.'
   });
   Object.assign(dictionaries.en,{'Total : ':'Total: ','Configuration : ':'Configuration: '});
   Object.assign(dictionaries.es,{'Total : ':'Total: ','Configuration : ':'Configuración: '});
