@@ -898,3 +898,38 @@ const terminalFutureHoleEquivalent=E.recommendHoleCardTableComposition(terminalF
 assert.equal(terminalFutureHoleActual.source,'table-split-composition','Terminal future-hand hole-card state must be solved');
 assertSameComposition(terminalFutureHoleEquivalent,terminalFutureHoleActual,'Hole-card terminal future-hand representation');
 assert.ok(Math.abs(terminalFutureHoleActual.values.stand-terminalFutureHoleExpectedStand)<1e-10,'Hole-card terminal future-hand stand EV must match physical reference');
+
+
+// A pair marker has no decision value once the split-hand limit is reached:
+// the hand may still hit, stand or double, but it can no longer re-split.
+const noResplitShoe=['2','3','4','7'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i]}));
+const noResplitENHCBase=[
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'8',s:'♥'},{r:'8',s:'♣'}],bet:1,done:false,fromSplit:true}
+];
+const noResplitENHCVariant=[
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'10',s:'♥'},{r:'6',s:'♣'}],bet:1,done:false,fromSplit:true}
+];
+E.setMaxSplitHands(2);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const noResplitENHCExpected=physicalLiveTableActionReference(noResplitENHCBase,0,noResplitShoe,'6','any-two',true,2);
+const noResplitENHCActual=E.recommendTableComposition(noResplitENHCBase,0,'6',noResplitShoe,'france');
+const noResplitENHCEquivalent=E.recommendTableComposition(noResplitENHCVariant,0,'6',noResplitShoe,'france');
+assert.equal(noResplitENHCActual.source,'table-split-composition','ENHC table at its split-hand cap must remain solvable');
+assertSameComposition(noResplitENHCEquivalent,noResplitENHCActual,'ENHC pair marker when re-split is impossible');
+for(const action of ['stand','hit','double','split'])if(noResplitENHCExpected[action]!==null)assert.ok(Math.abs(noResplitENHCActual.values[action]-noResplitENHCExpected[action])<1e-10,'ENHC no-resplit '+action+' EV must match physical reference');
+
+const noResplitHoleBase=[
+  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'8',s:'♥'},{r:'8',s:'♣'}],bet:1,done:false,fromSplit:true}
+];
+const noResplitHoleVariant=[
+  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'10',s:'♥'},{r:'6',s:'♣'}],bet:1,done:false,fromSplit:true}
+];
+const noResplitHoleHidden={r:'5',s:'♠'};
+const noResplitHoleOptions={oneCard:false,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'};
+const noResplitHoleActual=E.recommendHoleCardTableComposition(noResplitHoleBase,0,'6',noResplitShoe,noResplitHoleHidden,'usS17');
+const noResplitHoleEquivalent=E.recommendHoleCardTableComposition(noResplitHoleVariant,0,'6',noResplitShoe,noResplitHoleHidden,'usS17');
+assert.equal(noResplitHoleActual.source,'table-split-composition','Hole-card table at its split-hand cap must remain solvable');
+assertSameComposition(noResplitHoleEquivalent,noResplitHoleActual,'Hole-card pair marker when re-split is impossible');
