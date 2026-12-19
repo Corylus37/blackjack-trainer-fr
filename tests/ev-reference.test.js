@@ -264,28 +264,35 @@ function physicalSplitContinuation(hands,index,shoe,dealerUp,doubleMode='any-two
   }
   return best;
 }
-function physicalSplitInsuranceProbability(hands,index,shoe,dealerUp,doubleMode='any-two',das=true,maxHands=2){
+function physicalSplitContinuationStats(hands,index,shoe,dealerUp,doubleMode='any-two',das=true,maxHands=2,memo=new Map()){
   while(index<hands.length&&(hands[index].done||physicalHandTotal(hands[index].cards)>=21))index++;
-  if(index>=hands.length)return dealerUp==='A'&&shoe.length?shoe.filter(card=>rawValue(card.r)===10).length/shoe.length:0;
+  const handsKey=hands.map(h=>h.cards.map(c=>c.r).join('.')+':'+h.bet+':'+(h.done?1:0)+':'+(h.locked?1:0)).join('|');
+  const shoeKey=shoe.map(c=>c.r).sort().join(',');
+  const key=index+'|'+handsKey+'|'+shoeKey;
+  if(memo.has(key))return memo.get(key);
+  if(index>=hands.length){
+    const tenCount=shoe.filter(card=>rawValue(card.r)===10).length;
+    const result={ev:physicalDealerJoint(hands,[{r:dealerUp}],shoe),insuranceProbability:dealerUp==='A'&&shoe.length?tenCount/shoe.length:0};
+    memo.set(key,result);return result;
+  }
   const current=hands[index].cards;
   const stood=hands.map(h=>({...h,cards:[...h.cards]}));stood[index].done=true;
-  let bestEV=physicalSplitContinuation(stood,index+1,shoe,dealerUp,doubleMode,das,maxHands);
-  let bestProbability=physicalSplitInsuranceProbability(stood,index+1,shoe,dealerUp,doubleMode,das,maxHands);
+  let best=physicalSplitContinuationStats(stood,index+1,shoe,dealerUp,doubleMode,das,maxHands,memo);
   if(!hands[index].locked&&shoe.length){
     let hitEV=0,hitProbability=0,doubleEV=0,doubleProbability=0;
     for(let i=0;i<shoe.length;i++){
       const remaining=removeAt(shoe,i),cards=[...current,shoe[i]],done=physicalHandTotal(cards)>=21;
       const next=hands.map(h=>({...h,cards:[...h.cards]}));next[index]={...hands[index],cards,done};
-      hitEV+=physicalSplitContinuation(next,done?index+1:index,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
-      hitProbability+=physicalSplitInsuranceProbability(next,done?index+1:index,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
+      const hit=physicalSplitContinuationStats(next,done?index+1:index,remaining,dealerUp,doubleMode,das,maxHands,memo);
+      hitEV+=hit.ev/shoe.length;hitProbability+=hit.insuranceProbability/shoe.length;
       if(das&&physicalHandCanDouble(hands[index],doubleMode)){
         const doubled=hands.map(h=>({...h,cards:[...h.cards]}));doubled[index]={...hands[index],cards,bet:hands[index].bet*2,done:true};
-        doubleEV+=physicalSplitContinuation(doubled,index+1,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
-        doubleProbability+=physicalSplitInsuranceProbability(doubled,index+1,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
+        const dbl=physicalSplitContinuationStats(doubled,index+1,remaining,dealerUp,doubleMode,das,maxHands,memo);
+        doubleEV+=dbl.ev/shoe.length;doubleProbability+=dbl.insuranceProbability/shoe.length;
       }
     }
-    if(hitEV>bestEV){bestEV=hitEV;bestProbability=hitProbability;}
-    if(das&&physicalHandCanDouble(hands[index],doubleMode)&&doubleEV>bestEV){bestEV=doubleEV;bestProbability=doubleProbability;}
+    if(hitEV>best.ev)best={ev:hitEV,insuranceProbability:hitProbability};
+    if(das&&physicalHandCanDouble(hands[index],doubleMode)&&doubleEV>best.ev)best={ev:doubleEV,insuranceProbability:doubleProbability};
   }
   const canResplit=current.length===2&&current[0].r!=='A'&&rawValue(current[0].r)===rawValue(current[1].r)&&hands.length<maxHands;
   if(canResplit&&shoe.length>=2){
@@ -298,17 +305,18 @@ function physicalSplitInsuranceProbability(hands,index,shoe,dealerUp,doubleMode=
         const firstHand={cards:firstCards,bet:hands[index].bet,done:physicalHandTotal(firstCards)>=21};
         const secondHand={cards:secondCards,bet:hands[index].bet,done:physicalHandTotal(secondCards)>=21};
         const next=hands.map(h=>({...h,cards:[...h.cards]}));next.splice(index,1,firstHand,secondHand);
+        const result=physicalSplitContinuationStats(next,index,afterSecond,dealerUp,doubleMode,das,maxHands,memo);
         const probability=1/(shoe.length*afterFirst.length);
-        resplitEV+=probability*physicalSplitContinuation(next,index,afterSecond,dealerUp,doubleMode,das,maxHands);
-        resplitProbability+=probability*physicalSplitInsuranceProbability(next,index,afterSecond,dealerUp,doubleMode,das,maxHands);
+        resplitEV+=probability*result.ev;resplitProbability+=probability*result.insuranceProbability;
       }
     }
-    if(resplitEV>bestEV)bestProbability=resplitProbability;
+    if(resplitEV>best.ev)best={ev:resplitEV,insuranceProbability:resplitProbability};
   }
-  return bestProbability;
+  memo.set(key,best);return best;
 }
 function physicalSplitReferenceStats(pair,dealerUp,shoe,doubleMode='any-two',das=true,maxHands=2){
   let ev=0,insuranceProbability=0;
+  const memo=new Map();
   for(let first=0;first<shoe.length;first++){
     const afterFirst=removeAt(shoe,first),pFirst=1/shoe.length;
     for(let second=0;second<afterFirst.length;second++){
@@ -318,8 +326,9 @@ function physicalSplitReferenceStats(pair,dealerUp,shoe,doubleMode='any-two',das
         {cards:firstCards,bet:1,done:physicalHandTotal(firstCards)>=21},
         {cards:secondCards,bet:1,done:physicalHandTotal(secondCards)>=21}
       ];
-      ev+=pFirst*pSecond*physicalSplitContinuation(hands,0,afterSecond,dealerUp,doubleMode,das,maxHands);
-      insuranceProbability+=pFirst*pSecond*physicalSplitInsuranceProbability(hands,0,afterSecond,dealerUp,doubleMode,das,maxHands);
+      const result=physicalSplitContinuationStats(hands,0,afterSecond,dealerUp,doubleMode,das,maxHands,memo);
+      ev+=pFirst*pSecond*result.ev;
+      insuranceProbability+=pFirst*pSecond*result.insuranceProbability;
     }
   }
   return {ev,insuranceProbability};
