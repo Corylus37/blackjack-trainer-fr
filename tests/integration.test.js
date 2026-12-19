@@ -113,6 +113,30 @@ peekInsuranceContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'�
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),peekInsuranceContext);
 assert.equal(peekInsuranceElements.get('player-total').textContent,'Total : 16','A round must resume after a failed insurance peek even though the insurance stake is now zero');
 assert.equal(peekInsuranceElements.get('deal').disabled,true,'The resumed player hand must remain active after the failed peek');
+ 
+// ENHC has no peek: a taken insurance wager cannot legitimately have a zero stake.
+const enhcZeroInsuranceStore=new Map([
+  ['bjfr-rule-profile','france'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,active:0,
+    profileId:'france',decks:6,blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',
+    maxSplitHands:4,resplitAces:false,splitAcesOneCard:true,surrender:false,
+    round:{dealer:[{r:'A',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'},{r:'6',s:'♣'}],bet:10,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:true,insurance:0,done:false}
+  })]
+]);
+const enhcZeroInsuranceStorage={getItem:key=>enhcZeroInsuranceStore.has(key)?enhcZeroInsuranceStore.get(key):null,setItem:(key,value)=>enhcZeroInsuranceStore.set(key,String(value)),removeItem:key=>enhcZeroInsuranceStore.delete(key)};
+const enhcZeroInsuranceElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const enhcZeroInsuranceDocument={...document,getElementById:id=>enhcZeroInsuranceElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const enhcZeroInsuranceWindow={addEventListener(){}};
+const enhcZeroInsuranceContext={...context,document:enhcZeroInsuranceDocument,window:enhcZeroInsuranceWindow,localStorage:enhcZeroInsuranceStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),enhcZeroInsuranceContext);
+enhcZeroInsuranceDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),enhcZeroInsuranceContext);
+enhcZeroInsuranceContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'},{r:'5',s:'♥'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),enhcZeroInsuranceContext);
+assert.equal(enhcZeroInsuranceElements.get('player-total').textContent,'','An ENHC session cannot restore an insurance action with no recorded stake');
+assert.equal(enhcZeroInsuranceElements.get('deal').disabled,false,'An invalid ENHC insurance state must be discarded and a fresh shoe initialized');
+
 
 
 

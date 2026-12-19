@@ -81,7 +81,9 @@
       for(const key of ['insuranceOffer','insuranceTaken'])if(round[key]!==undefined&&typeof round[key]!=='boolean')return false;
       if(round.insurance!==undefined&&(!Number.isFinite(round.insurance)||round.insurance<0||round.insurance>round.hands[0].bet/2))return false;
       if(round.insurance>0&&!round.insuranceTaken)return false;
-      if(round.insuranceOffer&&(round.dealer[0]?.r!=='A'||round.insuranceTaken||round.insurance>0))return false;
+      if(round.insuranceTaken&&profile.noHoleCard&&!(round.insurance>0))return false;
+      if(round.insuranceTaken&&profile.holeCard&&!round.done&&(round.insurance!==0||!round.dealerHole||E.total([...round.dealer,round.dealerHole])===21))return false;
+      if(round.insuranceOffer&&(round.done===true||round.dealer[0]?.r!=='A'||round.insuranceTaken||round.insurance>0))return false;
     }
     const knownCards=[
       ...session.shoe.filter(card=>!card.cut),
