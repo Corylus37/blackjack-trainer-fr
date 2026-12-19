@@ -194,12 +194,17 @@ const engine = (() => {
       return scenarios.reduce((sum,s)=>sum+s.weight*dealerEV(s.counts,upRaw+s.holeRaw,upAces+s.holeAces,playerTotal),0);
     }
     function drawBranches(scenarios){
+      const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      if(!left)return [];
       const probabilities=Array(10).fill(0);
-      for(const s of scenarios){const left=s.counts.reduce((sum,n)=>sum+n,0);if(!left)continue;for(let i=0;i<10;i++)if(s.counts[i])probabilities[i]+=s.weight*s.counts[i]/left;}
+      for(const s of scenarios)for(let i=0;i<10;i++)if(s.counts[i])probabilities[i]+=s.weight*s.counts[i]/left;
       const branches=[];
       for(let i=0;i<10;i++)if(probabilities[i]>0){
         const next=[];
-        for(const s of scenarios){const left=s.counts.reduce((sum,n)=>sum+n,0);if(!left||!s.counts[i])continue;const joint=s.weight*s.counts[i]/left;next.push({...s,counts:dec(s.counts,i),weight:joint/probabilities[i]});}
+        for(const s of scenarios)if(s.counts[i]){
+          const joint=s.weight*s.counts[i]/left;
+          next.push({...s,counts:dec(s.counts,i),weight:joint/probabilities[i]});
+        }
         branches.push({index:i,probability:probabilities[i],scenarios:next});
       }
       return branches;
@@ -498,18 +503,16 @@ const engine = (() => {
       return counts.map((n,i)=>n-(i===first.holeIndex?1:0)-first.counts[i]).join(',');
     };
     function drawBranches(scenarios){
+      const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      if(!left)return [];
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
-        const left=scenario.counts.reduce((sum,n)=>sum+n,0);
-        if(!left)continue;
         for(let i=0;i<counts.length;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/left;
       }
       const branches=[];
       for(let i=0;i<counts.length;i++)if(probabilities[i]>0){
         const next=[];
-        for(const scenario of scenarios){
-          const left=scenario.counts.reduce((sum,n)=>sum+n,0);
-          if(!left||!scenario.counts[i])continue;
+        for(const scenario of scenarios)if(scenario.counts[i]){
           const joint=scenario.weight*scenario.counts[i]/left;
           next.push({...scenario,counts:dec(scenario.counts,i),weight:joint/probabilities[i]});
         }
