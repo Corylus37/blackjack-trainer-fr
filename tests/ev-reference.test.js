@@ -80,7 +80,7 @@ function referenceInsuranceEV(unseen){
   return {natural,probability,netPerInsuranceUnit:net,netPerInitialBet:net/2};
 }
 const insuranceCases=[
-  {name:'ENHC next card',shoe:[{r:'10',s:'♠'},{r:'J',s:'♥'},{r:'2',s:'♦'},{r:'3',s:'♣'}],hidden:null},
+  {name:'ENHC immediate-next-card snapshot only',shoe:[{r:'10',s:'♠'},{r:'J',s:'♥'},{r:'2',s:'♦'},{r:'3',s:'♣'}],hidden:null},
   {name:'US hidden ten-valued card',shoe:[{r:'J',s:'♥'},{r:'2',s:'♦'},{r:'3',s:'♣'}],hidden:{r:'Q',s:'♠'}},
   {name:'US hidden low card',shoe:[{r:'10',s:'♠'},{r:'2',s:'♦'},{r:'3',s:'♣'}],hidden:{r:'5',s:'♥'}}
 ];
@@ -91,7 +91,7 @@ for(const scenario of insuranceCases){
   assert.equal(actual.evPerInitialBet,expected.netPerInitialBet,scenario.name+': net EV per original wager must match physical-card enumeration');
   assert.equal(actual.tenValueCards,expected.natural,scenario.name+': all ten-valued ranks must be counted');
 }
-console.log('Insurance EV matches independent physical-card enumeration, including hidden hole cards.');
+console.log('Immediate-next-card insurance EV matches independent physical-card enumeration, including hidden hole cards; ENHC player-action timing is handled separately by the UI.');
 
 // Independent 13-rank physical-card enumeration for US hole-card games.
 // The dealer hole card stays latent; after each player draw, posterior weights
