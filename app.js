@@ -47,28 +47,50 @@
   let countCard=null, countWaiting=false, sequence=[], sequenceIndex=0, sequenceAnswer=0, sequenceActive=false;
   try { const saved=localStorage.getItem('bjfr-bankroll'); if(saved!==null&&Number.isFinite(Number(saved))&&Number(saved)>=0)bankroll=Number(saved); } catch {}
   function validSession(session){
-    const validCard=(card,allowCut=false)=>!!card&&typeof card==='object'&&(allowCut&&card.cut===true||RANKS.includes(card.r)&&SUITS.includes(card.s));
+    const validCard=(card,allowCut=false)=>{
+      if(!card||typeof card!=='object'||Array.isArray(card))return false;
+      if(card.cut===true)return allowCut&&Object.keys(card).length===1;
+      return RANKS.includes(card.r)&&SUITS.includes(card.s)&&card.cut!==true;
+    };
     if(!session||typeof session!=='object'||!Array.isArray(session.shoe)||!session.shoe.length||!session.shoe.every(card=>validCard(card,true)))return false;
-    if(typeof session.cutReached!=='boolean'||!Number.isFinite(Number(session.runningCount))||!Number.isFinite(Number(session.bet))||Number(session.bet)<0)return false;
+    if(typeof session.cutReached!=='boolean'||!Number.isSafeInteger(session.runningCount)||!Number.isFinite(session.bet)||session.bet<1||session.bet>500)return false;
     const cutCards=session.shoe.filter(card=>card.cut===true).length;
     if(cutCards!==(session.cutReached?0:1))return false;
-    if(!Number.isInteger(Number(session.active))||Number(session.active)<0)return false;
+    if(!Number.isInteger(session.active)||session.active<0)return false;
     if(session.profileId!==undefined&&!E.PROFILES[session.profileId])return false;
     if(session.decks!==undefined&&![1,2,4,6,8].includes(session.decks))return false;
     if(session.blackjackPayout!==undefined&&![1.5,1.2].includes(Number(session.blackjackPayout)))return false;
     if(session.doubleAfterSplit!==undefined&&typeof session.doubleAfterSplit!=='boolean')return false;
     if(session.doubleMode!==undefined&&!['any-two','hard-9-11','hard-10-11'].includes(session.doubleMode))return false;
-    if(session.maxSplitHands!==undefined&&![2,3,4].includes(Number(session.maxSplitHands)))return false;
+    if(session.maxSplitHands!==undefined&&![2,3,4].includes(session.maxSplitHands))return false;
     if(session.resplitAces!==undefined&&typeof session.resplitAces!=='boolean')return false;
     if(session.splitAcesOneCard!==undefined&&typeof session.splitAcesOneCard!=='boolean')return false;
     if(session.surrender!==undefined&&typeof session.surrender!=='boolean')return false;
-    if(session.round===undefined||session.round===null)return Number(session.active)===0;
     const round=session.round;
-    if(!round||typeof round!=='object'||!Array.isArray(round.dealer)||!round.dealer.length||!round.dealer.every(card=>validCard(card))||!Array.isArray(round.hands)||!round.hands.length)return false;
-    if(Number(session.active)>=round.hands.length||!round.hands.every(hand=>hand&&Array.isArray(hand.cards)&&hand.cards.length>0&&hand.cards.every(card=>validCard(card))&&Number.isFinite(Number(hand.bet))&&Number(hand.bet)>0&&typeof hand.done==='boolean'&&(hand.surrendered===undefined||typeof hand.surrendered==='boolean')))return false;
-    if(round.dealerHole!==null&&round.dealerHole!==undefined&&!validCard(round.dealerHole))return false;
-    if(round.done!==undefined&&typeof round.done!=='boolean')return false;
-    if(round.insurance!==undefined&&(!Number.isFinite(Number(round.insurance))||Number(round.insurance)<0))return false;
+    if(round===undefined||round===null){
+      if(session.active!==0)return false;
+    }else{
+      if(!round||typeof round!=='object'||!Array.isArray(round.dealer)||!round.dealer.length||!round.dealer.every(card=>validCard(card))||!Array.isArray(round.hands)||!round.hands.length)return false;
+      if(session.active>=round.hands.length||round.hands.length>(session.maxSplitHands??4))return false;
+      if(!round.hands.every(hand=>hand&&Array.isArray(hand.cards)&&hand.cards.length>0&&hand.cards.every(card=>validCard(card))&&Number.isFinite(hand.bet)&&hand.bet>0&&typeof hand.done==='boolean'&&(hand.surrendered===undefined||typeof hand.surrendered==='boolean')&&(hand.locked===undefined||typeof hand.locked==='boolean')&&(hand.fromSplit===undefined||typeof hand.fromSplit==='boolean')&&(hand.fromAces===undefined||typeof hand.fromAces==='boolean')))return false;
+      if(round.dealerHole!==null&&round.dealerHole!==undefined&&!validCard(round.dealerHole))return false;
+      const profile=E.PROFILES[session.profileId||ruleProfile]||E.PROFILES.france;
+      if(round.dealerHole&&(profile.noHoleCard||round.dealer.length!==1||round.done===true))return false;
+      if(round.done!==undefined&&typeof round.done!=='boolean')return false;
+      for(const key of ['insuranceOffer','insuranceTaken'])if(round[key]!==undefined&&typeof round[key]!=='boolean')return false;
+      if(round.insurance!==undefined&&(!Number.isFinite(round.insurance)||round.insurance<0||round.insurance>round.hands[0].bet/2))return false;
+      if(round.insuranceTaken&&!round.insurance)return false;
+    }
+    const knownCards=[
+      ...session.shoe.filter(card=>!card.cut),
+      ...(round?.dealer||[]),
+      ...(round?.dealerHole?[round.dealerHole]:[]),
+      ...(round?.hands||[]).flatMap(hand=>hand.cards)
+    ];
+    const physicalCards=new Set(knownCards.map(card=>card.r+'|'+card.s));
+    if(physicalCards.size!==knownCards.length)return false;
+    const decks=session.decks??6;
+    if(knownCards.length>decks*52-5)return false;
     return true;
   }
   const money=n=>Number(n.toFixed(2)).toLocaleString('fr-FR',{maximumFractionDigits:2});
