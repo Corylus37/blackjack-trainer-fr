@@ -28,7 +28,7 @@ assert.ok(html.includes('Aucune certification de casino n’est revendiquée.'),
 assert.ok(i18n.includes('Educational tool with play credits only.'),'Responsible-use notice must be translated into English');
 assert.ok(i18n.includes('Herramienta educativa con créditos ficticios.'),'Responsible-use notice must be translated into Spanish');
 assert.ok(i18n.includes('attributeSources'),'Language switching must preserve original attribute text');
-assert.ok(app.includes('la règle ENHC et les règles locales peuvent modifier certains choix'),'Strategy profile limitations must be disclosed');
+assert.ok(app.includes("ruleProfile='france'")&&app.includes('profileTexts'),'Selectable strategy profiles and their rule descriptions must be implemented');
 
 assert.ok(html.includes('id="rules-profile"'),'Rules profile selector must exist');
 assert.ok(html.includes('id="profile-description"'),'Profile explanation must exist');
