@@ -36,7 +36,6 @@
   Object.assign(dictionaries.en,{
     'Paire à séparer : le tableau de référence suggère cette action. L’EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre ; vérifie les valeurs EV affichées ci-dessous.':'Pair to split: the reference chart suggests this action. Exact split EV is available only when the selected profile solver completes within its supported scope; check the EV values displayed below.',
     'Paire : la recommandation vient du tableau de référence six jeux. Le calcul exact des actions sur cette paire peut être indisponible pour cette configuration ou dépasser la limite de calcul ; aucune EV partielle n’est alors affichée.':'Pair: this recommendation comes from the six-deck reference chart. Exact action EV may be unavailable for this configuration or may exceed the calculation limit; no partial EV is shown.',
-    ,
     'Conseil pédagogique pour ':'Educational advice for ',
     'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'Note: the classic chart is a six-deck reference, not a strategy recalculated for this deck count.',
     ' jeu(x) · règles de la variante sélectionnée.':' deck(s) · rules of the selected variant.',
@@ -66,9 +65,6 @@
     ' unité(s) de mise.':' betting unit(s).'
   });
   Object.assign(dictionaries.es,{
-    ,
-    ,
-    ,
     'Conseil pédagogique pour ':'Consejo educativo para ',
     'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'Nota: la tabla clásica es una referencia de seis mazos, no una estrategia recalculada para este número de mazos.',
     ' jeu(x) · règles de la variante sélectionnée.':' mazo(s) · reglas de la variante seleccionada.',
