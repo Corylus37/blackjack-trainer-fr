@@ -80,7 +80,7 @@ for(const [total,actions] of Object.entries(usSoft)){
   checkRow('usH17',softHand(Number(total)),row(h17),'US H17 soft '+total);
 }
 const usPairs={
-  '2':'PPPPPPHHHH','3':'PPPPPPHHHH','4':'HHHHPPHHHH',
+  '2':'PPPPPPHHHH','3':'PPPPPPHHHH','4':'HHHPPHHHHH',
   '5':'DDDDDDDDHH','6':'PPPPPHHHHH','7':'PPPPPPHHHH',
   '8':'PPPPPPPPPP','9':'PPPPP SPPSS'.replace(/ /g,''),
   '10':S,'A':'PPPPPPPPPP'
