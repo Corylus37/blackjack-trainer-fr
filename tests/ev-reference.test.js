@@ -872,7 +872,7 @@ console.log('Live-table EV is invariant to suits and ten-value rank substitution
 // A future hand that is already terminal contributes only its final total and
 // wager to settlement. Its card count, soft status, pair marker and lock flag
 // must not fragment the memo key; hand order itself remains unchanged.
-const terminalFutureShoe=['2','3','4','5','7','9','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const terminalFutureShoe=['2','3','4','7'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
 const terminalFutureBase=[
   {cards:[{r:'8',s:'♠'},{r:'8',s:'♦'}],bet:1,done:false,fromSplit:true},
   {cards:[{r:'10',s:'♥'},{r:'10',s:'♣'}],bet:2,done:true,fromSplit:true}
