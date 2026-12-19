@@ -263,7 +263,7 @@ const engine = (() => {
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
     const MAX_STATES=250000;
     let states=0,overflow=false;
-    const playerMemo=new Map(),dealerMemo=new Map();
+    const playerMemo=new Map(),dealerOutcomeMemo=new Map();
     // Posterior weights are determined by each hole-card category and remaining
     // counts. Excluding their floating representation reuses equivalent states
     // reached through different draw orders without rounding or approximating EV.
@@ -304,45 +304,41 @@ const engine = (() => {
       }
       return result;
     }
-    function dealerScenarioEV(cs,holeIndex,hands){
-      const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
-      function recurse(shoe,playerHands,dRaw,dAces,n){
-        const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const dealerCounts=Array(10).fill(0);
-        for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
-        const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
-        if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
-        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
-          const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
-        }
-        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
-        if(value>21){const result=payout(playerHands,value,true,false);dealerMemo.set(key,result);return result;}
-        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
-        if(!mustHit){
-          const natural=n===2&&value===21;
-          const result=payout(playerHands,value,false,natural);dealerMemo.set(key,result);return result;
-        }
-        const left=shoe.reduce((sum,n)=>sum+n,0);
-        if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
-        let ev=0;
-        // Once player decisions are terminal, 10/J/Q/K are interchangeable
-        // dealer draws. Aggregate their probability into one branch instead
-        // of evaluating four identical successor states.
-        for(let raw=1;raw<=10;raw++){
-          let amount=0,representative=-1;
-          for(let i=0;i<shoe.length;i++)if(categories[i].raw===raw&&shoe[i]){
-            amount+=shoe[i];
-            if(representative<0)representative=i;
-          }
-          if(!amount)continue;
-          const next=recurse(dec(shoe,representative),playerHands,dRaw+raw,dAces+(raw===1?1:0),n+1);
+    function dealerOutcomeDistribution(dealerCounts,dRaw,dAces){
+      const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
+      // Peek removes dealer-natural scenarios, so dealer card count is irrelevant.
+      const key=dealerCounts.join(',')+'|'+value+'|'+(soft?1:0);
+      if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
+      if(++states>MAX_STATES){overflow=true;return null;}
+      const distribution=new Float64Array(24);
+      if(value>21)distribution[1]=1;
+      else if(value>=17&&!(value===17&&soft&&profile.dealerSoft17==='hit'))distribution[value+2]=1;
+      else{
+        const left=dealerCounts.reduce((sum,n)=>sum+n,0);
+        if(!left)distribution[value+2]=1;
+        else for(let i=0;i<dealerCounts.length;i++)if(dealerCounts[i]){
+          const nextCounts=dealerCounts.slice();nextCounts[i]--;
+          const next=dealerOutcomeDistribution(nextCounts,dRaw+i+1,dAces+(i===0?1:0));
           if(next===null)return null;
-          ev+=(amount/left)*next;
+          const probability=dealerCounts[i]/left;
+          for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
         }
-        dealerMemo.set(key,ev);return ev;
       }
-      return recurse(cs,hands,raw,aces,2);
+      dealerOutcomeMemo.set(key,distribution);return distribution;
+    }
+    function dealerScenarioEV(cs,holeIndex,hands){
+      if(hands.every(h=>handTotal(h.raw,h.aces)>21))return -hands.reduce((sum,h)=>sum+h.bet,0);
+      const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
+      const dealerCounts=Array(10).fill(0);
+      for(let i=0;i<cs.length;i++)dealerCounts[categories[i].raw-1]+=cs[i];
+      const distribution=dealerOutcomeDistribution(dealerCounts,raw,aces);
+      if(distribution===null)return null;
+      let ev=0;
+      for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+        const natural=outcome===0,bust=outcome===1,dealerTotal=natural?21:bust?22:outcome-2;
+        ev+=distribution[outcome]*payout(hands,dealerTotal,bust,natural);
+      }
+      return ev;
     }
     function dealerJointEV(scenarios,hands){
       let ev=0;
@@ -465,7 +461,7 @@ const engine = (() => {
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
     const MAX_STATES=250000;
     let states=0,overflow=false;
-    const playerMemo=new Map(),dealerMemo=new Map();
+    const playerMemo=new Map(),dealerOutcomeMemo=new Map();
     // The hole-card posterior is fixed by the hidden-card category and
     // remaining counts; omit floating weights from this memoization key.
     // The scenario set and posterior are determined by the common player draw vector.
@@ -504,42 +500,40 @@ const engine = (() => {
       }
       return result;
     }
-    function dealerScenarioEV(cs,holeIndex,hands){
-      const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
-      function recurse(shoe,playerHands,dRaw,dAces,n){
-        const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
-        const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
-        if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
-        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
-          const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
-        }
-        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
-        if(value>21){const result=payout(playerHands,value,true,false);dealerMemo.set(key,result);return result;}
-        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
-        if(!mustHit){const result=payout(playerHands,value,false,n===2&&value===21);dealerMemo.set(key,result);return result;}
-        const left=shoe.reduce((sum,n)=>sum+n,0);
-        if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
-        let ev=0;
-        // Once player decisions are terminal, 10/J/Q/K are interchangeable
-        // dealer draws. Aggregate their probability into one branch instead
-        // of evaluating four identical successor states.
-        for(let i=0;i<9;i++)if(shoe[i]){
-          const next=recurse(dec(shoe,i),playerHands,dRaw+cardRaw(i),dAces+cardAce(i),n+1);
+    function dealerOutcomeDistribution(dealerCounts,dRaw,dAces){
+      const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
+      // Peek removes dealer-natural scenarios, so dealer card count is irrelevant.
+      const key=dealerCounts.join(',')+'|'+value+'|'+(soft?1:0);
+      if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
+      if(++states>MAX_STATES){overflow=true;return null;}
+      const distribution=new Float64Array(24);
+      if(value>21)distribution[1]=1;
+      else if(value>=17&&!(value===17&&soft&&profile.dealerSoft17==='hit'))distribution[value+2]=1;
+      else{
+        const left=dealerCounts.reduce((sum,n)=>sum+n,0);
+        if(!left)distribution[value+2]=1;
+        else for(let i=0;i<dealerCounts.length;i++)if(dealerCounts[i]){
+          const nextCounts=dealerCounts.slice();nextCounts[i]--;
+          const next=dealerOutcomeDistribution(nextCounts,dRaw+i+1,dAces+(i===0?1:0));
           if(next===null)return null;
-          ev+=(shoe[i]/left)*next;
+          const probability=dealerCounts[i]/left;
+          for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
         }
-        const tenCount=shoe[9]+shoe[10]+shoe[11]+shoe[12];
-        if(tenCount){
-          let tenIndex=9;while(!shoe[tenIndex])tenIndex++;
-          const next=recurse(dec(shoe,tenIndex),playerHands,dRaw+10,dAces,n+1);
-          if(next===null)return null;
-          ev+=(tenCount/left)*next;
-        }
-        dealerMemo.set(key,ev);return ev;
       }
-      return recurse(cs,hands,raw,aces,2);
+      dealerOutcomeMemo.set(key,distribution);return distribution;
+    }
+    function dealerScenarioEV(cs,holeIndex,hands){
+      if(hands.every(h=>handTotal(h.raw,h.aces)>21))return -hands.reduce((sum,h)=>sum+h.bet,0);
+      const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
+      const dealerCounts=cs.slice(0,9).concat(cs[9]+cs[10]+cs[11]+cs[12]);
+      const distribution=dealerOutcomeDistribution(dealerCounts,raw,aces);
+      if(distribution===null)return null;
+      let ev=0;
+      for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+        const natural=outcome===0,bust=outcome===1,dealerTotal=natural?21:bust?22:outcome-2;
+        ev+=distribution[outcome]*payout(hands,dealerTotal,bust,natural);
+      }
+      return ev;
     }
     function dealerJointEV(scenarios,hands){
       let ev=0;
