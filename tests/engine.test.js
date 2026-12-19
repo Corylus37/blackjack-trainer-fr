@@ -17,6 +17,14 @@ const sixFiveUSNatural=E.recommendComposition(c('A','K'),'6',c('2','3','4','5','
 assert.ok(Math.abs(sixFiveUSNatural.values.stand-1.2)<1e-10,'US hole-card natural EV must use the selected 6:5 payout');
 E.setBlackjackPayout(1.5);
 assert.throws(()=>E.setBlackjackPayout(1.25),RangeError,'Unsupported blackjack payouts must be rejected');
+assert.equal(E.getProfile('france').doubleAfterSplit,true,'DAS is enabled by default');
+E.setDoubleAfterSplit(false);
+assert.equal(E.getProfile('usH17').doubleAfterSplit,false,'DAS is independent from the selected profile');
+const noDAS=E.recommendComposition(c('5','6'),'6',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'france',true);
+assert.equal(noDAS.values.double,null,'A split hand cannot double when DAS is disabled');
+assert.notEqual(noDAS.action,'double','The recommendation cannot choose a forbidden post-split double');
+E.setDoubleAfterSplit(true);
+assert.throws(()=>E.setDoubleAfterSplit('false'),TypeError,'DAS setting must be boolean');
 const insuranceBasic=E.insuranceEV(c('10','J','2','3'));
 assert.equal(insuranceBasic.probability,0.5,'Insurance probability counts all ten-valued ranks');
 assert.equal(insuranceBasic.evPerInsuranceUnit,0.5,'Insurance EV uses the 2:1 net payout (win +2, lose -1)');
