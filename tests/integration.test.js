@@ -161,3 +161,18 @@ assert.ok(JSON.parse(store2.get('bjfr-session-v1')).shoe.some(card=>card.cut===t
 elements2.get('deal').click();
 assert.equal(elements2.get('player-total').textContent,'Total : 12','A fresh shoe must replace a corrupted markerless shoe before dealing');
 console.log('Malformed shoe restoration and cut-card integrity passed.');
+
+// The unseen-card estimate must include a hidden dealer card after the cut card is reached.
+const cutShoe=Array.from({length:23},(_,i)=>({r:['2','3','4','5','6','7','8','9','10','J','Q','K','A'][i%13],s:['♠','♥','♦','♣'][i%4]}));
+cutShoe[19]={cut:true};
+cutShoe[22]={r:'10',s:'♠'};
+cutShoe[21]={r:'6',s:'♦'};
+cutShoe[20]={r:'10',s:'♥'};
+cutShoe[18]={r:'5',s:'♣'};
+E.createShoe=()=>cutShoe.map(card=>({...card}));
+elements.get('rules-profile').value='usS17';elements.get('rules-profile').change();
+elements.get('deal').click();
+assert.equal(elements.get('decks-left').textContent,'0,4','The hidden dealer card must remain in the unseen-card denominator after the cut card is reached');
+assert.equal(elements.get('running-count').textContent,-1,'The hidden dealer card must not enter the running count before reveal');
+assert.equal(elements.get('true-count').textContent,'-2,7','True count must use the unseen dealer hole card in its denominator');
+console.log('True-count denominator includes the hidden dealer card after the cut.');
