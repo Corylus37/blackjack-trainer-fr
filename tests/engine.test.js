@@ -187,7 +187,11 @@ for(const phrase of [
   ' jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), ',
   'Les exercices suivent la configuration sélectionnée : ',
   'Blackjack naturel — EV nette : ',
-  ' unité(s) de mise initiale.'
+  ' unité(s) de mise initiale.',
+  ' jeu · ',
+  ' jeux · ',
+  ' jeu · règles de la variante sélectionnée.',
+  ' jeux · règles de la variante sélectionnée.'
 ]) assert.ok(i18nSource.includes(phrase),`Missing international translation source phrase: ${phrase}`);
 assert.ok(i18nSource.includes('Natural blackjack — net EV: '),'English natural-blackjack EV translation must exist');
 assert.ok(i18nSource.includes('Blackjack natural — EV neto: '),'Spanish natural-blackjack EV translation must exist');
