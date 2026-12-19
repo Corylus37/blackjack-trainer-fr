@@ -18,8 +18,17 @@ for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('i
 console.log('Site integrity: all checks passed.');
 
 const i18n=fs.readFileSync('i18n.js','utf8');
+const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
 assert.ok(html.includes('id="language-select"'),'Language selector must be available');
+assert.ok(html.includes('class="skip-link" href="#main-content"'),'A keyboard skip link must be available');
+assert.ok(i18n.includes("'Aller au contenu principal':'Skip to main content'")&&i18n.includes("'Aller au contenu principal':'Ir al contenido principal'"),'The keyboard skip link must be translated in all supported languages');
+assert.ok(css.includes('.skip-link:focus'),'The keyboard skip link must become visible on focus');
+assert.ok(html.includes('<main id="main-content">'),'Main content must have a skip-link target');
+assert.ok(html.includes('<nav class="tabs" aria-label="Navigation principale">'),'Primary navigation must have an accessible label');
+assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'),'Animations must respect reduced-motion preferences');
+assert.ok(css.includes('--focus:#f4d28e'),'A visible accessible focus token must be defined');
+assert.ok(css.includes('.felt:before'),'The blackjack table must have a refined inner table border');
 assert.ok(html.includes('./i18n.js'),'Language layer must load before the app');
 assert.ok(i18n.includes('en:')&&i18n.includes('es:'),'English and Spanish dictionaries must exist');
 assert.ok(i18n.includes('localStorage.setItem(key,language)'),'Language choice must persist locally');

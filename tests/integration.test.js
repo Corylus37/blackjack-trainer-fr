@@ -21,7 +21,7 @@ const document={
   getElementById:id=>elements.get(id)||new FakeElement(id),
   querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[]
 };
-const store=new Map();
+const store=new Map([['bjfr-deck-count','3']]);
 const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
 const window={addEventListener(){}};
 const context={document,window,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date};
@@ -64,6 +64,7 @@ console.log('Game integration: split, double, turn order, insurance and natural 
 
 assert.equal(elements.get('rules-profile').value,'france','French ENHC is the default profile');
 assert.equal(elements.get('deck-count').value,'6','Six decks remain the default shoe configuration');
+assert.equal(store.get('bjfr-deck-count'),'3','Unsupported legacy deck preference is ignored safely');
 assert.ok(elements.get('profile-description').textContent.includes('ENHC'));
 
 E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣'}];
@@ -93,3 +94,5 @@ console.log('H17 dealer soft-17 gameplay passed.');
 elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.equal(store.get('bjfr-deck-count'),'2','Deck count selection persists locally');
 assert.ok(elements.get('profile-badge').textContent.endsWith('2 jeu(x)'),'Profile badge reflects independently selected deck count');
+elements.get('deck-count').value='3';elements.get('deck-count').change();
+assert.equal(elements.get('deck-count').value,'2','Unsupported deck counts cannot be selected through the interface');

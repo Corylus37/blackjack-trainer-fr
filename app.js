@@ -14,7 +14,8 @@
   let ruleProfile='france';
   try { const saved=localStorage.getItem('bjfr-rule-profile'); if(E.PROFILES[saved])ruleProfile=saved; } catch {}
   let selectedDecks=6;
-  try { const saved=Number(localStorage.getItem('bjfr-deck-count')); if(Number.isInteger(saved)&&saved>=1&&saved<=8)selectedDecks=saved; } catch {}
+  const DECK_OPTIONS=[1,2,4,6,8];
+  try { const saved=Number(localStorage.getItem('bjfr-deck-count')); if(DECK_OPTIONS.includes(saved))selectedDecks=saved; } catch {}
   let advancedStrategy=false;
   try { advancedStrategy=localStorage.getItem('bjfr-advanced-strategy')==='true'; } catch {}
   let savedSession=null;
@@ -263,7 +264,7 @@
   $('deck-count').addEventListener('change',()=>{
     const next=Number($('deck-count').value);
     if(round&&!round.done){$('deck-count').value=String(selectedDecks);showResult('Termine la manche avant de changer le nombre de jeux.');return;}
-    if(!Number.isInteger(next)||next<1||next>8){$('deck-count').value=String(selectedDecks);return;}
+    if(!DECK_OPTIONS.includes(next)){$('deck-count').value=String(selectedDecks);return;}
     selectedDecks=next;
     try{localStorage.setItem('bjfr-deck-count',String(selectedDecks));localStorage.removeItem('bjfr-session-v1');}catch{}
     shoe=[];round=null;active=0;runningCount=0;cutReached=false;newShoe();
