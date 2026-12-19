@@ -164,3 +164,45 @@ assert.ok(fs.readFileSync('docs/SPLIT_EV_DESIGN.md','utf8').includes('Phase D2 â
 
 
 
+
+ 
+// Static accessibility guardrails: names, labels, focus, motion and palette contrast.
+const staticButtons=[...html.matchAll(/<button\\b([^>]*)>([\\s\\S]*?)<\\/button>/gi)];
+for(const match of staticButtons){
+  const attributes=match[1],label=match[2].replace(/<[^>]*>/g,' ').replace(/&[a-z]+;/gi,' ').trim();
+  assert.ok(label||/\\baria-label=/.test(attributes),'Every static button must expose a readable name');
+}
+const selectIds=[...html.matchAll(/<select\\b[^>]*\\bid="([^"]+)"/gi)].map(m=>m[1]);
+for(const id of selectIds)assert.ok(new RegExp('<label[^>]*for="'+id+'"').test(html)||new RegExp('<select[^>]*id="'+id+'"[^>]*aria-label=').test(html),'Every select must have an associated label: '+id);
+const inputIds=[...html.matchAll(/<input\\b[^>]*\\bid="([^"]+)"/gi)].map(m=>m[1]);
+for(const id of inputIds)assert.ok(new RegExp('<label[^>]*for="'+id+'"').test(html)||new RegExp('<input[^>]*id="'+id+'"[^>]*aria-label=').test(html),'Every input must have an associated label: '+id);
+assert.ok(css.includes('button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible'),'Keyboard focus must remain visible for interactive controls');
+assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'),'Motion must respect reduced-motion preferences');
+function cssToken(name){
+  const matches=[...css.matchAll(new RegExp('--'+name+':(#[0-9a-fA-F]{6})','g'))];
+  assert.ok(matches.length,'Missing design token --'+name);
+  return matches[matches.length-1][1];
+}
+function relativeLuminance(hex){
+  const channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+  return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];
+}
+function contrastRatio(foreground,background){
+  const values=[relativeLuminance(foreground),relativeLuminance(background)].sort((a,b)=>b-a);
+  return (values[0]+.05)/(values[1]+.05);
+}
+const palette={
+  bg:cssToken('bg'),panel:cssToken('panel'),muted:cssToken('muted'),
+  text:cssToken('text'),gold:cssToken('gold'),focus:cssToken('focus')
+};
+for(const [name,foreground,background] of [
+  ['muted text on panels',palette.muted,palette.panel],
+  ['main text on panels',palette.text,palette.panel],
+  ['gold accents on the page',palette.gold,palette.bg],
+  ['keyboard focus on the page',palette.focus,palette.bg]
+]){
+  assert.ok(contrastRatio(foreground,background)>=4.5,'WCAG AA normal-text contrast target failed for '+name);
+}
+assert.ok(contrastRatio('#d5e4d8','#14543e')>=4.5,'Table felt labels must remain readable');
+assert.ok(contrastRatio('#a73532','#fffef8')>=4.5,'Red card suits must remain readable');
+console.log('Static accessibility guardrails: labels, keyboard focus, reduced motion and selected palette contrast passed.');
