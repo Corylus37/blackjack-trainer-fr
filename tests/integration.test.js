@@ -42,6 +42,32 @@ E.createShoe=(random,decks)=>{shoeDeckCalls.push(decks);return [
 ];};
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : désactivé');
+ 
+// A saved hand must not resume under a different split-ace rule.
+const splitAceMismatchStore=new Map([
+  ['bjfr-split-aces-one-card','false'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'}],
+    cutReached:false,runningCount:0,bet:10,active:0,profileId:'france',decks:6,
+    blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',maxSplitHands:4,
+    resplitAces:false,splitAcesOneCard:true,surrender:false,
+    round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'A',s:'♠'},{r:'A',s:'♥'}],bet:10,done:false,locked:true,fromSplit:true,fromAces:true}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false}
+  })]
+]);
+const splitAceMismatchStorage={getItem:key=>splitAceMismatchStore.has(key)?splitAceMismatchStore.get(key):null,setItem:(key,value)=>splitAceMismatchStore.set(key,String(value)),removeItem:key=>splitAceMismatchStore.delete(key)};
+const splitAceMismatchElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const splitAceMismatchDocument={...document,getElementById:id=>splitAceMismatchElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const splitAceMismatchWindow={addEventListener(){}};
+const splitAceMismatchContext={...context,document:splitAceMismatchDocument,window:splitAceMismatchWindow,localStorage:splitAceMismatchStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),splitAceMismatchContext);
+splitAceMismatchDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),splitAceMismatchContext);
+splitAceMismatchContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'},{r:'5',s:'♥'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),splitAceMismatchContext);
+assert.equal(splitAceMismatchElements.get('player-total').textContent,'','A session saved with playable split aces must not restore when the selected rule requires one card only');
+assert.equal(splitAceMismatchElements.get('deal').disabled,false,'A mismatched split-ace session must be discarded and a fresh shoe initialized');
+assert.ok(JSON.parse(splitAceMismatchStore.get('bjfr-session-v1')).shoe.length>0,'The replacement session must be persisted with the selected rule configuration');
+
 assert.equal(elements.get('deal').disabled,false,'Malformed saved sessions must be discarded instead of crashing the application');
 assert.equal(elements.get('xp-value').textContent,0,'Corrupted XP values must be reset safely');
 assert.equal(elements.get('hands-value').textContent,0,'Negative or non-numeric progress counters must be reset safely');
