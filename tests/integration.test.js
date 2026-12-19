@@ -38,6 +38,7 @@ assert.equal(elements.get('deal').disabled,false,'Malformed saved sessions must 
 assert.equal(elements.get('xp-value').textContent,0,'Corrupted XP values must be reset safely');
 assert.equal(elements.get('hands-value').textContent,0,'Negative or non-numeric progress counters must be reset safely');
 assert.equal(elements.get('wins-value').textContent,0,'Corrupted win counters must be reset safely');
+assert.equal(elements.get('daily-bar')['aria-valuenow'],'0','Daily challenge progress must expose its initial accessible value');
 elements.get('academy-next').click();
 const academyCards=[...elements.get('academy-player').innerHTML.matchAll(/<span>([^<]+)<\/span><span class="suit">([^<]+)<\/span>/g)].map(m=>m[1]+m[2]);
 const dealerCard=[...elements.get('academy-dealer').innerHTML.matchAll(/<span>([^<]+)<\/span><span class="suit">([^<]+)<\/span>/g)].map(m=>m[1]+m[2]);
