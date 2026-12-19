@@ -91,7 +91,7 @@ Les profils actuels sont des configurations pédagogiques précises, pas un cata
 La présente liste est une préparation interne et ne constitue pas un avis juridique.
 
 
-Documents de préparation interne : [références stratégiques](docs/STRATEGY_REFERENCES.md), [brouillon de confidentialité](docs/PRIVACY_POLICY_DRAFT.md), [brouillon des conditions d'utilisation](docs/TERMS_DRAFT.md) et [préparation commerciale](docs/COMMERCIAL_READINESS.md). Ces documents ne sont pas publiables sans validation juridique.
+Documents de préparation interne : [audit du moteur](docs/ENGINE_AUDIT.md), [références stratégiques](docs/STRATEGY_REFERENCES.md), [brouillon de confidentialité](docs/PRIVACY_POLICY_DRAFT.md), [brouillon des conditions d'utilisation](docs/TERMS_DRAFT.md) et [préparation commerciale](docs/COMMERCIAL_READINESS.md). Ces documents ne sont pas publiables sans validation juridique.
 
 
 Le mode EV avancé affiche désormais les EV nettes par mise initiale pour rester, tirer et doubler lorsque le calcul fini-sabot est disponible (profil France ENHC S17). Pour les paires, il signale explicitement que l'EV du split n'est pas calculée. Pour les profils américains à carte fermée, il reste sur le tableau stratégique adapté et n'affiche pas de valeur d'EV non modélisée.

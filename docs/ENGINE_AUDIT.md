@@ -1,0 +1,79 @@
+# Audit technique du moteur — première revue
+
+**État : première revue technique documentée, pas un audit indépendant ni une certification.** Les tests automatisés valident les cas couverts, mais un spécialiste externe doit encore vérifier les stratégies et les calculs.
+
+## 1. Modèles de règles actuellement proposés
+
+| Profil | Cartes du croupier | 17 souple | Double | DAS | Abandon | Séparation |
+|---|---|---|---|---|---|---|
+| France ENHC S17 | Pas de carte fermée ; seconde carte après les décisions | Reste | Deux cartes | Oui | Non | Même valeur ; pas de re-séparation des As |
+| États-Unis S17 | Carte fermée et peek | Reste | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
+| États-Unis H17 | Carte fermée et peek | Tire | Deux cartes | Oui | Non | Même rang ; pas de re-séparation des As |
+
+Tous les profils utilisent six jeux et un blackjack payé 3:2. Les As séparés ne reçoivent qu'une carte. Ce sont des configurations pédagogiques précises, pas des descriptions universelles de tous les casinos d'un pays.
+
+Le profil France est inspiré du cadre français, mais les règlements intérieurs peuvent varier. Les profils US sont des configurations génériques : les règles réelles de chaque établissement doivent être vérifiées.
+
+## 2. Distribution, peek et comptage
+
+- Le profil France suit le modèle ENHC : le croupier n'a qu'une carte visible pendant les décisions du joueur ; sa seconde carte est tirée ensuite. Un blackjack du croupier peut donc faire perdre les mises supplémentaires.
+- Les profils US distribuent une carte fermée au croupier. Avec un As ou une carte de valeur 10 visible, le moteur vérifie le blackjack avant les décisions ; l'assurance est résolue lors du choix d'assurance ou du refus.
+- La carte fermée n'entre pas dans le compte Hi-Lo avant d'être révélée. Elle est comptée une seule fois à sa révélation.
+- Les profils sont conservés localement. Un changement de profil est bloqué pendant une manche et démarre un nouveau sabot après la manche.
+
+## 3. Stratégie de base
+
+- Les recommandations tiennent compte du profil choisi : ENHC, S17/H17, peek, et conditions de séparation.
+- Les différences H17 actuellement intégrées comprennent le double de 11 dur contre As, de A,7 contre 2 et de A,8 contre 6, ainsi que le tirage du croupier sur 17 souple.
+- Le profil ENHC applique les décisions distinctives du tableau de référence, notamment tirer avec 8,8 contre 10/As, avec A,A contre As et avec 11 dur contre 10.
+- Les stratégies restent des références pédagogiques. Le profil France utilise un tableau ENHC dont l'hypothèse de re-séparation des As diffère de la simulation. Cette différence est explicitement documentée et nécessite une validation mathématique indépendante.
+
+## 4. Calcul d'espérance
+
+Pour le profil France ENHC S17, le mode avancé énumère les cartes restantes sans remplacement et calcule les EV nettes de :
+- rester ;
+- tirer ;
+- doubler.
+
+Les valeurs sont exprimées en unités de mise initiale. Un test déterministe couvre un sabot réduit où :
+- rester donne +1, car le croupier tire deux cartes de valeur 10 sur 6 et dépasse 21 ;
+- tirer donne −1, car le joueur dépasse 21 ;
+- doubler donne −2, car la mise est doublée avant le bust.
+
+Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible.
+
+## 5. Limites mathématiques identifiées
+
+1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
+2. **EV US hole-card non disponible** : le mode avancé n'affiche pas de chiffres pour les profils US, car le calcul conditionnel au peek et à la carte fermée n'est pas implémenté.
+3. **Assurance non optimisée** : le moteur permet l'assurance mais ne calcule pas sa valeur optimale selon la composition restante.
+4. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
+5. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
+6. **Variantes non couvertes** : nombre de jeux autre que six, H17 sans carte fermée, règles européennes à double limité à 9–11, re-séparation des As, limites de doubles et paiements atypiques ne sont pas encore proposés.
+7. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
+
+## 6. Tests automatisés
+
+La CI vérifie :
+- syntaxe JavaScript des scripts ;
+- tests du moteur et décisions de stratégie ;
+- intégrité de l'interface ;
+- simulation d'une manche avec séparation et double ;
+- peek US, assurance et règlement d'un blackjack du croupier ;
+- comportement H17 sur un 17 souple ;
+- sélection et persistance du profil ;
+- EV déterministe du sabot réduit ;
+- affichage des limites de l'EV des splits.
+
+Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont optimaux pour chaque règle. Il faut une validation indépendante avant toute revendication de précision certifiée.
+
+## 7. Travaux techniques recommandés ensuite
+
+1. Construire un solveur indépendant pour les EV des splits.
+2. Ajouter un calcul exact des EV avec hole-card et peek, conditionné à l'absence de blackjack du croupier.
+3. Recalculer les tableaux France avec la règle exacte de non-re-séparation des As.
+4. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète.
+5. Comparer les résultats à un second moteur ou à des tables de référence indépendantes.
+6. Compléter les tests probabilistes, tests de propriété et scénarios limites.
+
+Références détaillées : voir [STRATEGY_REFERENCES.md](STRATEGY_REFERENCES.md).
