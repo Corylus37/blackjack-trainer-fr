@@ -169,11 +169,11 @@
   window.BJFR_I18N?.subscribe?.(language=>{if(language!==renderedLanguage){renderedLanguage=language;render();}});
   function updateStats(){
     $('running-count').textContent=runningCount>0?'+'+runningCount:runningCount;
-    const decks=Math.max(.25,cardsLeft()/52);
-    $('shoe-left').textContent=(cutReached?'Réserve : ':'Avant coupe : ')+cardsLeft()+' cartes';
-    $('decks-left').textContent=formatNumber(cardsLeft()/52,{minimumFractionDigits:1,maximumFractionDigits:1});
-    const tc=runningCount/decks;
-    $('true-count').textContent=(tc>0?'+':'')+formatNumber(tc,{minimumFractionDigits:1,maximumFractionDigits:1});
+    const unseenCards=cardsLeft();
+    $('shoe-left').textContent=(cutReached?'Réserve : ':'Avant coupe : ')+unseenCards+' cartes';
+    $('decks-left').textContent=formatNumber(unseenCards/52,{minimumFractionDigits:1,maximumFractionDigits:1});
+    const tc=unseenCards>0?runningCount/(unseenCards/52):null;
+    $('true-count').textContent=tc===null?'—':(tc>0?'+':'')+formatNumber(tc,{minimumFractionDigits:1,maximumFractionDigits:1});
     $('bankroll').textContent=money(bankroll);
     persist(); updateProgress();
   }
