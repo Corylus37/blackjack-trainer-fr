@@ -30,7 +30,7 @@ assert.ok(app.includes('hand.bet*(1+E.getProfile(ruleProfile).blackjackPayout)')
 assert.ok(app.includes('E.getProfile(ruleProfile).holeCard?round.dealerHole:null'),'US finite-shoe EV must include the hidden dealer card as unseen composition');
 assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function insuranceEV'),'Engine must calculate insurance EV from unseen cards');
-assert.ok(sw.includes('blackjack-trainer-global-v18'),'Service worker cache must be versioned for the update');
+assert.ok(sw.includes('blackjack-trainer-global-v19'),'Service worker cache must be versioned for the update');
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
@@ -137,3 +137,12 @@ assert.ok(html.includes('id="strategy-advice" aria-live="polite" aria-atomic="tr
 // Fonts must use local system stacks rather than third-party font requests.
 assert.ok(!/fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/.test(html+css),'The page and styles must not request remote Google Fonts assets');
 assert.ok(css.includes('--font-sans:system-ui')&&css.includes('--font-mono:ui-monospace'),'System font stacks must be defined for sans-serif and monospaced text');
+
+
+// Phase A split EV is exposed only for the explicitly supported ENHC S17 rules.
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function splitEVForPair()'),'The exact shared-shoe split solver must exist');
+assert.ok(app.includes("advice?.source==='split-composition'")&&app.includes('splitEV=Number.isFinite(advice.values.split)'),'Advanced advice must display the split EV');
+assert.ok(i18n.includes(' · Séparer ')&&i18n.includes(' · Split ')&&i18n.includes(' · Dividir '),'Split EV action labels must be translated in FR/EN/ES');
+assert.ok(sw.includes('blackjack-trainer-global-v19'),'The service-worker cache must be refreshed for the split solver update');
+
+assert.ok(app.includes("advice?.source==='split-cap'")&&app.includes('aucune EV partielle affichée'),'The interface must explain a state-cap fallback without exposing partial EV');
