@@ -74,5 +74,5 @@ elements.get('deal').click();
 assert.equal(elements.get('insure').disabled,false,'US ace upcard offers insurance before peek');
 elements.get('insure').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21','insurance peek reveals dealer blackjack');
-assert.equal(elements.get('bankroll').textContent.replace(/\\s/g,''),'1010','insurance pays 2:1 on dealer blackjack while the main hand loses');
+assert.equal(elements.get('bankroll').textContent.replace(/\\s/g,''),'1000','insurance pays 2:1 on dealer blackjack while the main hand loses');
 console.log('US hole-card peek and insurance settlement passed.');
