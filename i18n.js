@@ -366,9 +366,11 @@
   const formatProfileMessage=(key,values={})=>{
     const template=profileTemplates[language]?.[key];
     if(!template)return key;
-    return template.replace(/\{([a-zA-Z]+)\}/g,(token,name)=>
-      Object.prototype.hasOwnProperty.call(values,name)?String(values[name]):token
-    );
+    let output=template;
+    for(const [name,value] of Object.entries(values)){
+      output=output.split('{'+name+'}').join(String(value));
+    }
+    return output;
   };
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply};
   document.addEventListener('DOMContentLoaded',()=>{
