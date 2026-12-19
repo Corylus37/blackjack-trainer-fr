@@ -134,6 +134,7 @@
     $('french-rule-list').hidden=ruleProfile!=='france';$('french-rule-note').hidden=ruleProfile!=='france';$('french-rule-link').hidden=ruleProfile!=='france';
     $('strategy-mode-toggle').setAttribute('aria-pressed',String(advancedStrategy));
     $('bet-value').textContent=bet;
+    $('table-hint').textContent='Argent fictif uniquement. Sabot de '+selectedDecks+' '+(selectedDecks===1?'jeu':'jeux')+', 5 cartes brûlées et carte d’arrêt simulée laissant au moins un jeu dans le talon.';
     updateStats();
   }
   function deal(){

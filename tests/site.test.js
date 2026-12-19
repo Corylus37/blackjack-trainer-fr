@@ -66,3 +66,7 @@ assert.ok(app.includes("advice.values.hit===null"),'Natural blackjack EV must no
 
 assert.ok(app.includes("advice.action==='split'?'EV du partage non calculée"),'Split EV limitation must only be described as a split when the recommended action is split');
 assert.ok(app.includes('EV de cette main appariée non calculée'),'Other pair actions must not be mislabeled as missing split EV');
+
+assert.ok(html.includes('id="table-hint"'),'Table shoe hint must have a dynamic target');
+assert.ok(app.includes("selectedDecks===1?'jeu':'jeux'"),'Table hint must use the selected deck count with correct French singular/plural');
+assert.ok(i18n.includes('for (const decks of [1,2,4,6,8])'),'Dynamic shoe hint must have translations for every supported deck count');
