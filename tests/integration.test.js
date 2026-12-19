@@ -90,6 +90,30 @@ missingHoleContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),missingHoleContext);
 assert.equal(missingHoleElements.get('player-total').textContent,'','An unfinished US hole-card round without a hidden card must be discarded');
 assert.equal(missingHoleElements.get('deal').disabled,false,'A fresh round must be available after discarding the incomplete hole-card session');
+ 
+// A US peek that disproves blackjack consumes insurance but keeps the round resumable.
+const peekInsuranceStore=new Map([
+  ['bjfr-rule-profile','usS17'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,active:0,
+    profileId:'usS17',decks:6,blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',
+    maxSplitHands:4,resplitAces:false,splitAcesOneCard:true,surrender:false,
+    round:{dealer:[{r:'A',s:'♥'}],dealerHole:{r:'5',s:'♦'},hands:[{cards:[{r:'10',s:'♠'},{r:'6',s:'♣'}],bet:10,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:true,insurance:0,done:false}
+  })]
+]);
+const peekInsuranceStorage={getItem:key=>peekInsuranceStore.has(key)?peekInsuranceStore.get(key):null,setItem:(key,value)=>peekInsuranceStore.set(key,String(value)),removeItem:key=>peekInsuranceStore.delete(key)};
+const peekInsuranceElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const peekInsuranceDocument={...document,getElementById:id=>peekInsuranceElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const peekInsuranceWindow={addEventListener(){}};
+const peekInsuranceContext={...context,document:peekInsuranceDocument,window:peekInsuranceWindow,localStorage:peekInsuranceStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),peekInsuranceContext);
+peekInsuranceDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),peekInsuranceContext);
+peekInsuranceContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'},{r:'5',s:'♥'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),peekInsuranceContext);
+assert.equal(peekInsuranceElements.get('player-total').textContent,'Total : 16','A round must resume after a failed insurance peek even though the insurance stake is now zero');
+assert.equal(peekInsuranceElements.get('deal').disabled,true,'The resumed player hand must remain active after the failed peek');
+
 
 
 assert.equal(elements.get('deal').disabled,false,'Malformed saved sessions must be discarded instead of crashing the application');
