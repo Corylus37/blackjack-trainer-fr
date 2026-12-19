@@ -49,6 +49,10 @@ assert.equal(E.canDouble(c('5','5'),'france',true),false,'The double rule still 
 E.setDoubleAfterSplit(true);
 E.setDoubleMode('any-two');
 assert.throws(()=>E.setDoubleMode('any'),RangeError,'Unsupported double modes must be rejected');
+E.setDoubleAfterSplit(false);
+const holeCardSplitAdvice=E.recommendComposition(c('6','5'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usH17',true,null);
+assert.equal(holeCardSplitAdvice.action,'hit','The hole-card chart fallback must respect DAS when no hidden card is supplied');
+E.setDoubleAfterSplit(true);
 const insuranceBasic=E.insuranceEV(c('10','J','2','3'));
 assert.equal(insuranceBasic.probability,0.5,'Insurance probability counts all ten-valued ranks');
 assert.equal(insuranceBasic.evPerInsuranceUnit,0.5,'Insurance EV uses the 2:1 net payout (win +2, lose -1)');

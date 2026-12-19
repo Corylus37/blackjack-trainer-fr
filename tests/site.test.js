@@ -19,7 +19,7 @@ assert.ok(html.includes('id="max-split-hands"')&&app.includes('bjfr-max-split-ha
 assert.ok(html.includes('id="resplit-aces"')&&app.includes('bjfr-resplit-aces'),'The independent resplit-aces selector must be present and persistent');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setResplitAces')&&app.includes('selectedResplitAces'),'The engine and live split handler must enforce resplitting aces');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setMaxSplitHands')&&app.includes('round.hands.length>=selectedMaxSplitHands'),'The engine and live action handler must enforce the split-hand limit');
-assert.ok(fs.readFileSync('engine.js','utf8').includes('function setDoubleAfterSplit')&&app.includes('h.fromSplit&&!E.getProfile(ruleProfile).doubleAfterSplit'),'The engine and live action handler must enforce DAS');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function setDoubleAfterSplit')&&app.includes('E.canDouble(h.cards,ruleProfile,h.fromSplit)'),'The engine and live action handler must enforce DAS');
 assert.ok(app.includes('hand.bet*(1+E.getProfile(ruleProfile).blackjackPayout)'),'Natural blackjack settlement must use the selected payout');
 assert.ok(app.includes('E.getProfile(ruleProfile).holeCard?round.dealerHole:null'),'US finite-shoe EV must include the hidden dealer card as unseen composition');
 assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');

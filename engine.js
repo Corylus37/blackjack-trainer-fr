@@ -128,7 +128,7 @@ const engine = (() => {
   // the hole card: its rank remains a latent variable while player draws update
   // its posterior distribution. A successful peek excludes dealer-natural cards.
   function recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit) {
-    if(!hiddenCard||!RANKS.includes(hiddenCard.r))return {action:recommend(cards,dealerRank,profile.id),source:'profile-chart-only'};
+    if(!hiddenCard||!RANKS.includes(hiddenCard.r))return {action:recommend(cards,dealerRank,profile.id,fromSplit),source:'profile-chart-only'};
     const unseen=[...remainingCards,hiddenCard];
     if(unseen.some(card=>!card||!RANKS.includes(card.r)))return null;
     const counts=Array(10).fill(0);
