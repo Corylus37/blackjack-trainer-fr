@@ -831,3 +831,33 @@ const forwardEnhcTable=E.recommendTableComposition(liveHoleTenHands,1,'6',liveHo
 const reversedEnhcTable=E.recommendTableComposition(reverseHands(liveHoleTenHands),0,'6',permutation(liveHoleTenShoe),'france');
 assertSameComposition(reversedEnhcTable,forwardEnhcTable,'ENHC live table order invariance');
 console.log('Exact live-table EV is invariant to shoe and hand ordering.');
+
+
+// Live-table EV must also ignore suit labels and preserve ten-value rank
+// equivalence, including the hidden card in hole-card/peek calculations.
+const suitCycle={'♠':'♥','♥':'♦','♦':'♣','♣':'♠'};
+const tenRankCycle={'10':'J','J':'Q','Q':'K','K':'10'};
+const transformTable=hands=>hands.map(hand=>({...hand,cards:hand.cards.map(card=>({...card,s:suitCycle[card.s]}))}));
+const transformShoe=cards=>cards.map(card=>({...card,s:suitCycle[card.s]}));
+const cycleTenCard=card=>({...card,r:tenRankCycle[card.r]||card.r});
+const cycleTenTable=hands=>hands.map(hand=>({...hand,cards:hand.cards.map(cycleTenCard)}));
+const cycleTenShoe=cards=>cards.map(cycleTenCard);
+
+const holeTableBase=E.recommendHoleCardTableComposition(liveHoleTenHands,1,'6',liveHoleTenShoe,liveHoleTenHidden,'usS17');
+const holeTableSuits=E.recommendHoleCardTableComposition(transformTable(liveHoleTenHands),1,'6',transformShoe(liveHoleTenShoe),{...liveHoleTenHidden,s:suitCycle[liveHoleTenHidden.s]},'usS17');
+assertSameComposition(holeTableSuits,holeTableBase,'Hole-card live-table suit invariance');
+const holeTableTenRanks=E.recommendHoleCardTableComposition(cycleTenTable(liveHoleTenHands),1,'6',cycleTenShoe(liveHoleTenShoe),cycleTenCard(liveHoleTenHidden),'usS17');
+assertSameComposition(holeTableTenRanks,holeTableBase,'Hole-card live-table ten-rank equivalence');
+const holeDealerTen=E.recommendHoleCardTableComposition(liveHoleTenHands,1,'10',liveHoleTenShoe,liveHoleTenHidden,'usS17');
+const holeDealerKing=E.recommendHoleCardTableComposition(liveHoleTenHands,1,'K',liveHoleTenShoe,liveHoleTenHidden,'usS17');
+assertSameComposition(holeDealerKing,holeDealerTen,'Hole-card live-table dealer ten-rank equivalence');
+
+const enhcTableBase=E.recommendTableComposition(liveHoleTenHands,1,'6',liveHoleTenShoe,'france');
+const enhcTableSuits=E.recommendTableComposition(transformTable(liveHoleTenHands),1,'6',transformShoe(liveHoleTenShoe),'france');
+assertSameComposition(enhcTableSuits,enhcTableBase,'ENHC live-table suit invariance');
+const enhcTableTenRanks=E.recommendTableComposition(cycleTenTable(liveHoleTenHands),1,'6',cycleTenShoe(liveHoleTenShoe),'france');
+assertSameComposition(enhcTableTenRanks,enhcTableBase,'ENHC live-table ten-rank equivalence');
+const enhcDealerTen=E.recommendTableComposition(liveHoleTenHands,1,'10',liveHoleTenShoe,'france');
+const enhcDealerKing=E.recommendTableComposition(liveHoleTenHands,1,'K',liveHoleTenShoe,'france');
+assertSameComposition(enhcDealerKing,enhcDealerTen,'ENHC live-table dealer ten-rank equivalence');
+console.log('Live-table EV is invariant to suits and ten-value rank substitutions.');
