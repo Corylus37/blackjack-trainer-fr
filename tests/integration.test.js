@@ -699,3 +699,37 @@ assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceWarning),'Se
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
 console.log('ENHC insurance EV scope warning passed.');
+
+
+// A resumable round must point at an unfinished hand. Otherwise the UI restores
+// a completed hand as current and leaves the remaining hand(s) inaccessible.
+function restoreSessionForActiveHandCheck(session){
+  const storageMap=new Map([['bjfr-session-v1',JSON.stringify(session)]]);
+  const storage={getItem:key=>storageMap.has(key)?storageMap.get(key):null,setItem:(key,value)=>storageMap.set(key,String(value)),removeItem:key=>storageMap.delete(key)};
+  const localElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+  const localDocument={...document,getElementById:id=>localElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+  const localWindow={addEventListener(){}};
+  const localContext={...context,document:localDocument,window:localWindow,localStorage:storage,module:{exports:{}}};
+  vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),localContext);
+  localDocument.onReady?.();
+  vm.runInNewContext(fs.readFileSync('engine.js','utf8'),localContext);
+  localContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'},{r:'5',s:'♥'}];
+  vm.runInNewContext(fs.readFileSync('app.js','utf8'),localContext);
+  return {elements:localElements,storageMap};
+}
+const activeHandSessionBase={
+  shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,active:0,
+  profileId:'france',decks:6,blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',
+  maxSplitHands:4,resplitAces:false,splitAcesOneCard:true,surrender:false,
+  round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[
+    {cards:[{r:'10',s:'♠'},{r:'8',s:'♦'}],bet:10,done:true,locked:false,fromSplit:true,fromAces:false},
+    {cards:[{r:'9',s:'♣'},{r:'7',s:'♦'}],bet:10,done:false,locked:false,fromSplit:true,fromAces:false}
+  ],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false}
+};
+const staleActiveHand=restoreSessionForActiveHandCheck(activeHandSessionBase);
+assert.equal(staleActiveHand.elements.get('player-total').textContent,'','A session pointing at a completed hand must be rejected instead of restoring an unusable turn');
+assert.equal(staleActiveHand.elements.get('deal').disabled,false,'Rejecting a stale active-hand pointer must leave a fresh round available');
+const validActiveHand=restoreSessionForActiveHandCheck({...activeHandSessionBase,active:1});
+assert.equal(validActiveHand.elements.get('player-total').textContent,'Total : 16','A legitimate round with an earlier completed hand must restore its current unfinished hand');
+assert.equal(validActiveHand.elements.get('deal').disabled,true,'A valid multi-hand round must remain in progress after restoration');
+console.log('Active-hand session pointer integrity passed.');
