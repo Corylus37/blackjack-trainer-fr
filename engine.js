@@ -191,6 +191,9 @@ const engine = (() => {
   function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false, hiddenCard=null) {
     const profile=getProfile(profileId);
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
+    // Pair hands must use the profile-aware split rules and never receive a
+    // stand/hit/double-only EV that silently omits the split alternative.
+    if(canSplit(cards,profileId))return {action:recommend(cards,dealerRank,profileId),source:'basic-pair'};
     if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit);
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
@@ -199,8 +202,6 @@ const engine = (() => {
       counts[group]++;
     }
     if (counts.reduce((a,b)=>a+b,0)<2) return null;
-    const pair=cards.length===2 && rankValue(cards[0].r)===rankValue(cards[1].r);
-    if(pair) return {action:recommend(cards,dealerRank,profileId),source:'basic-pair'};
     const add=(cs,i)=>{const next=cs.slice();next[i]--;return next;};
     const cardRaw=i=>i===0?1:i===9?10:i+1;
     const cardAce=i=>i===0?1:0;
