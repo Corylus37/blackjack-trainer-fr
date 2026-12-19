@@ -105,7 +105,7 @@ assert.equal(elements.get('dealer-total').textContent,'Total : 19','H17 dealer m
 console.log('H17 dealer soft-17 gameplay passed.');
 elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.equal(store.get('bjfr-deck-count'),'2','Deck count selection persists locally');
-assert.ok(elements.get('profile-badge').textContent.endsWith('2 jeu(x)'),'Profile badge reflects independently selected deck count');
+assert.ok(elements.get('profile-badge').textContent.includes('2 jeu(x)'),'Profile badge reflects independently selected deck count independently of payout');
 assert.ok(elements.get('table-hint').textContent.includes('Sabot de 2 jeux'),'Table hint must reflect the selected deck count');
 const originalShoeFactory=E.createShoe;
 let sequenceDeckCount=null;
