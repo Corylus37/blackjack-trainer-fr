@@ -25,6 +25,11 @@ assert.equal(noDAS.values.double,null,'A split hand cannot double when DAS is di
 assert.notEqual(noDAS.action,'double','The recommendation cannot choose a forbidden post-split double');
 E.setDoubleAfterSplit(true);
 assert.throws(()=>E.setDoubleAfterSplit('false'),TypeError,'DAS setting must be boolean');
+assert.equal(E.getProfile('france').maxSplitHands,4,'Four split hands is the default maximum');
+assert.equal(E.setMaxSplitHands(2),2,'Maximum split hands is independently configurable');
+assert.equal(E.getProfile('usS17').maxSplitHands,2,'Maximum split hands is independent from the selected profile');
+E.setMaxSplitHands(4);
+assert.throws(()=>E.setMaxSplitHands(5),RangeError,'Unsupported split-hand limits must be rejected');
 const insuranceBasic=E.insuranceEV(c('10','J','2','3'));
 assert.equal(insuranceBasic.probability,0.5,'Insurance probability counts all ten-valued ranks');
 assert.equal(insuranceBasic.evPerInsuranceUnit,0.5,'Insurance EV uses the 2:1 net payout (win +2, lose -1)');
