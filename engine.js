@@ -292,18 +292,18 @@ const engine = (() => {
       return draws+'|'+scenarios.map(s=>s.holeIndex).join(',');
     };
     function drawBranches(scenarios){
+      // Every latent-hole scenario has the same number of cards remaining,
+      // because all represent the same multiset of player draws.
+      const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      if(!left)return [];
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
-        const left=scenario.counts.reduce((sum,n)=>sum+n,0);
-        if(!left)continue;
         for(let i=0;i<counts.length;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/left;
       }
       const branches=[];
       for(let i=0;i<counts.length;i++)if(probabilities[i]>0){
         const next=[];
-        for(const scenario of scenarios){
-          const left=scenario.counts.reduce((sum,n)=>sum+n,0);
-          if(!left||!scenario.counts[i])continue;
+        for(const scenario of scenarios)if(scenario.counts[i]){
           const joint=scenario.weight*scenario.counts[i]/left;
           next.push({...scenario,counts:dec(scenario.counts,i),weight:joint/probabilities[i]});
         }
