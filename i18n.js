@@ -438,7 +438,7 @@
   Object.assign(dictionaries.es,{
     'Séparer':'Dividir',
     ' mains':' manos',
-    ' / 5 mains':' / 5 manos'
+    '/ 5 mains':'/ 5 manos'
   });
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply,subscribe};
   document.addEventListener('DOMContentLoaded',()=>{
