@@ -242,12 +242,12 @@ const aceOneCardEV=E.recommendComposition(c('A','A'),'6',c('10','J','Q','K'),'fr
 assert.equal(aceOneCardEV.source,'split-composition');
 assert.equal(aceOneCardEV.values.split,2,'One-card split aces make two ordinary 21s that each win one unit');
 E.setMaxSplitHands(3);E.setResplitAces(true);E.setSplitAcesOneCard(true);
-const aceResplitShoe=[{r:'A',s:'♠'},{r:'10',s:'♠'},{r:'J',s:'♠'},{r:'Q',s:'♠'},{r:'K',s:'♠'},{r:'10',s:'♥'}];
+const aceResplitShoe=[{r:'A',s:'♦'},{r:'10',s:'♠'},{r:'J',s:'♠'},{r:'Q',s:'♠'},{r:'K',s:'♠'},{r:'10',s:'♥'}];
 const aceResplitEV=E.recommendComposition(c('A','A'),'6',aceResplitShoe,'france');
 assert.equal(aceResplitEV.source,'split-composition','Ace re-splits are included in initial split EV when enabled');
 assert.equal(aceResplitEV.values.split,3,'A forced ace re-split creates three ordinary 21s that win one unit each');
 const liveAceTable=[
-  {cards:c('A','10'),bet:10,done:true,fromSplit:true,fromAces:true},
+  {cards:[{r:'A',s:'♦'},{r:'10',s:'♣'}],bet:10,done:true,fromSplit:true,fromAces:true},
   {cards:c('A','A'),bet:10,done:false,locked:true,fromSplit:true,fromAces:true}
 ];
 const liveAceAdvice=E.recommendTableComposition(liveAceTable,1,'6',c('10','J','Q','K'),'france');
