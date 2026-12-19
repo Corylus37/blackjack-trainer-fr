@@ -82,7 +82,7 @@ assert.ok(elements.get('profile-description').textContent.includes('ENHC'));
 E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣'}];
 elements.get('rules-profile').value='usS17';
 elements.get('rules-profile').change();
-assert.ok(elements.get('profile-badge').textContent.includes('US-style — configuration S17'),'The profile label must describe a US-style configuration, not a national standard');
+assert.ok(elements.get('profile-badge').textContent.includes('US-style example — S17 · hole card'),'The profile label must describe a US-style configuration, not a national standard');
 elements.get('deal').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21','US peek must reveal and settle dealer blackjack immediately');
 assert.equal(elements.get('deal').disabled,false,'round ends immediately after dealer blackjack peek');
