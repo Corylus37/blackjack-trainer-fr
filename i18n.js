@@ -404,6 +404,9 @@
   const enhcInsuranceEVNotice='Assurance — EV exacte indisponible : aucune politique ENHC complète n’a été calculée pour cette main (plafond de calcul ou stratégie de référence).';
   dictionaries.en[enhcInsuranceEVNotice]='Insurance — exact EV unavailable: no complete ENHC policy was calculated for this hand (state cap or fallback strategy).';
   dictionaries.es[enhcInsuranceEVNotice]='Seguro — EV exacto no disponible: no se calculó una política ENHC completa para esta mano (límite de estados o estrategia de referencia).';
+  const enhcInsuranceEVPolicy='Assurance — probabilité de blackjack du croupier selon la politique optimale de la main principale : {pct} %. EV nette par mise initiale : {ev} unité(s) de mise.';
+  dictionaries.en[enhcInsuranceEVPolicy]='Insurance — dealer blackjack probability under the optimal main-hand policy: {pct}%. Net EV per initial wager: {ev} betting unit(s).';
+  dictionaries.es[enhcInsuranceEVPolicy]='Seguro — probabilidad de blackjack del crupier según la política óptima de la mano principal: {pct} %. EV neto por apuesta inicial: {ev} unidad(es) de apuesta.';
   dictionaries.en[' (selon la politique principale optimale).']=' (under the optimal main-hand policy).';
   dictionaries.es[' (selon la politique principale optimale).']=' (según la política óptima de la mano principal).';
   Object.assign(dictionaries.en,{
