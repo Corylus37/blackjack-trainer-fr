@@ -20,7 +20,7 @@
 - [ ] Validation indépendante des stratégies pour chaque profil, y compris les restrictions exactes de partage des As.
 - [ ] Comparer les tableaux avec des références publiées et des calculs indépendants.
 - [ ] Modéliser l'EV des splits.
-- [ ] Compléter la modélisation des règles ENHC et hole-card dans tous les calculs.
+- [ ] Compléter la modélisation des règles ENHC et hole-card dans tous les calculs, notamment les interactions entre peek, assurance, doubles et splits.
 - [ ] Vérifier les EV, les paiements, l'assurance, les résultats et les cas limites.
 - [ ] Ajouter des jeux de tests de référence indépendants et des tests probabilistes.
 - [ ] Faire examiner les profils par un spécialiste du blackjack.

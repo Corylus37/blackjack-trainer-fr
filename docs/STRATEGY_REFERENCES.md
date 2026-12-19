@@ -27,12 +27,13 @@ Ces comparaisons automatisées réduisent les régressions mais ne constituent p
 
 ## Calcul d'espérance
 
-Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et doubler en énumérant les tirages possibles sans remplacement à partir de la composition restante du sabot. Les valeurs sont exprimées en unités de mise initiale. Un test déterministe couvre un sabot réduit où les résultats exacts sont connus.
+Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et doubler en énumérant les tirages possibles sans remplacement à partir de la composition restante du sabot. Pour les profils US S17/H17, il traite la carte fermée comme une variable latente, actualise sa distribution après les tirages du joueur et conditionne le peek à l'absence de blackjack du croupier. Les valeurs sont exprimées en unités de mise initiale et respectent le S17/H17 du profil. Un contrôle indépendant sur 13 rangs physiques vérifie les calculs US sur des sabots réduits.
+
+L'EV de l'assurance est calculée séparément à partir des cartes invisibles, carte fermée incluse pour les profils US. Elle évalue le pari d'assurance seul, pas l'EV conjointe de la main et de l'assurance.
 
 Limites :
 - EV du split non calculée ;
 - stratégie de split issue du tableau de référence ;
-- pas d'EV avancée exacte pour les profils US à carte fermée ;
 - aucun profil H17 sans carte fermée n'est actuellement fourni ;
 - aucun résultat n'a été validé par un audit externe indépendant.
 
