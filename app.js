@@ -115,6 +115,16 @@
     const marker=shoe.findIndex(c=>c.cut);
     return (marker>=0?shoe.length-marker-1:shoe.length)+(round?.dealerHole?1:0);
   };
+  const cardsAvailableForPlayer=()=>Math.max(0,cardsLeft()-(round?.dealerHole?1:0));
+  function canResplitAceHand(hand,handCount=round?.hands.length||0){
+    return !!hand&&E.canResplitAces(hand.cards,handCount,ruleProfile,cardsAvailableForPlayer());
+  }
+  function normalizeLockedAceHands(){
+    if(!round)return;
+    for(const hand of round.hands){
+      if(hand.locked&&hand.cards.length===2&&hand.cards.every(card=>card.r==='A')&&!canResplitAceHand(hand))hand.done=true;
+    }
+  }
   function draw(){
     let c=shoe.pop();
     while(c&&c.cut){cutReached=true;c=shoe.pop();}
@@ -176,7 +186,7 @@
     if(!hand||!round?.dealer[0])return null;
     if(hand.fromAces&&hand.cards.length===2&&hand.cards.every(card=>card.r==='A')){
       if(selectedResplitAces){
-        if(round.hands.length>=selectedMaxSplitHands)return {action:null,source:'split-limit'};
+        if(!canResplitAceHand(hand))return {action:null,source:round.hands.length>=selectedMaxSplitHands?'split-limit':'resplit-aces-unavailable'};
         if(advancedStrategy){
           const tableState=round.hands.map(item=>({cards:item.cards,bet:item.bet,done:item.done,locked:item.locked,fromSplit:item.fromSplit,fromAces:item.fromAces}));
           const tableAdvice=E.getProfile(ruleProfile).holeCard?E.recommendHoleCardTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),round.dealerHole,ruleProfile):E.recommendTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile);
@@ -219,7 +229,7 @@
       $('stand').disabled=h.locked;
       $('double').disabled=h.locked||!E.canDouble(h.cards,ruleProfile,h.fromSplit)||E.total(h.cards)>=21||bankroll<h.bet;
       const resplitAcePair=h.fromAces&&h.cards.length===2&&h.cards.every(card=>card.r==='A');
-      $('split').disabled=(h.locked&&!(selectedResplitAces&&resplitAcePair))||!E.canSplit(h.cards,ruleProfile)||bankroll<h.bet||round.hands.length>=selectedMaxSplitHands||(resplitAcePair&&!selectedResplitAces);
+      $('split').disabled=(h.locked&&!(selectedResplitAces&&resplitAcePair))||!E.canSplit(h.cards,ruleProfile)||bankroll<h.bet||round.hands.length>=selectedMaxSplitHands||(resplitAcePair&&!canResplitAceHand(h));
     }
     $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);
     $('decline-insurance').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken);
@@ -394,6 +404,7 @@
   }
   function splitPair(){
     const h=current();if(!h||h.done||round.hands.length>=selectedMaxSplitHands||!E.canSplit(h.cards,ruleProfile)||bankroll<h.bet)return;
+    if(h.locked&&!canResplitAceHand(h))return;
     if(!confirmDealerPeek())return;
     const aces=h.cards[0].r==='A';if(aces&&h.fromAces&&!selectedResplitAces)return;
     recordDecision('split',h);round.insuranceOffer=false;bankroll-=h.bet;
@@ -403,7 +414,8 @@
     const second={cards:[secondCard],bet:h.bet,done:false,locked:oneCardOnly,fromSplit:true,fromAces:aces||h.fromAces};
     const b=draw();if(b)second.cards.push(b);
     if(aces){
-      const canResplit=hand=>selectedResplitAces&&hand.cards.length===2&&hand.cards.every(card=>card.r==='A');
+      const resultingHandsCount=round.hands.length+1;
+      const canResplit=hand=>canResplitAceHand(hand,resultingHandsCount);
       if(oneCardOnly){h.done=!canResplit(h);second.done=!canResplit(second);}
       else {if(E.total(h.cards)>=21)h.done=true;if(E.total(second.cards)>=21)second.done=true;}
     } else {
@@ -411,11 +423,13 @@
       if(E.total(second.cards)>=21)second.done=true;
     }
     round.hands.splice(active+1,0,second);
+    normalizeLockedAceHands();
     showResult(aces?(selectedSplitAcesOneCard?(selectedResplitAces?'As séparés : une seule carte par As. Une nouvelle paire d’As peut être re-séparée.':'As séparés : une seule carte par As.'):'As séparés : tu peux continuer à jouer chaque main.'):'Paire séparée. Joue chaque main à son tour.');
     if(h.done)advance();
     render();
   }
   function advance(){
+    normalizeLockedAceHands();
     if(round.hands.every(x=>x.done)){playDealer();return;}
     const next=E.nextActiveIndex(round.hands,active);
     if(next<0){playDealer();return;}
