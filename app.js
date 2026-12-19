@@ -245,8 +245,9 @@
     const evBox=$('strategy-ev-values');
     if(advancedStrategy&&round?.insuranceOffer&&round.dealer?.[0]?.r==='A'){
       if(E.getProfile(ruleProfile).noHoleCard){
-        const probability=advice?.insuranceProbability;
-        if(Number.isFinite(probability)&&(advice.source==='composition'||advice.source==='split-composition')){
+        const insuranceAdvice=advice||E.recommendComposition(round.hands[0].cards,'A',shoe.filter(card=>!card.cut),ruleProfile,false,null,false);
+        const probability=insuranceAdvice?.insuranceProbability;
+        if(Number.isFinite(probability)&&(insuranceAdvice.source==='composition'||insuranceAdvice.source==='split-composition')){
           const pct=formatNumber(probability*100,{minimumFractionDigits:2,maximumFractionDigits:2});
           const ev=(3*probability-1)/2;
           const formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});
