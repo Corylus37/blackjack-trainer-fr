@@ -146,7 +146,9 @@
     const baseAction=E.recommend(hand.cards,round.dealer[0].r,ruleProfile,hand.fromSplit);
     if(baseAction==='split'&&round.hands.length>=selectedMaxSplitHands)return {action:null,source:'split-limit',baseAction};
     if(!advancedStrategy)return {action:baseAction,source:'basic',baseAction};
-    const advice=E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile,hand.fromSplit,E.getProfile(ruleProfile).holeCard?round.dealerHole:null) || {action:baseAction,source:'basic',baseAction};
+    const allowSurrender=selectedSurrender&&!round.insuranceOffer&&round.hands.length===1&&!hand.fromSplit&&hand.cards.length===2&&!E.canSplit(hand.cards,ruleProfile);
+    const composition=E.recommendComposition(hand.cards,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile,hand.fromSplit,E.getProfile(ruleProfile).holeCard?round.dealerHole:null,allowSurrender);
+    const advice=composition?{...composition,baseAction}: {action:baseAction,source:'basic',baseAction};
     if(advice.action==='split'&&round.hands.length>=selectedMaxSplitHands)return {...advice,action:null,source:'split-limit'};
     return advice;
   }
@@ -177,10 +179,10 @@
     $('bet-down').disabled=!!(round&&!round.done);$('bet-up').disabled=!!(round&&!round.done);
     const advice=playing?activeAdvice(h):null;
     const suggested=advice?.action;
-    const available=suggested==='double'&&$('double').disabled?'hit':suggested==='split'&&$('split').disabled?'hit':suggested;
-    const names={hit:'TIRER',stand:'RESTER',double:'DOUBLER',split:'SÉPARER'};
+    const available=suggested==='double'&&$('double').disabled?'hit':suggested==='split'&&$('split').disabled?'hit':suggested==='surrender'&&$('surrender').disabled?(advice?.baseAction||'hit'):suggested;
+    const names={hit:'TIRER',stand:'RESTER',double:'DOUBLER',split:'SÉPARER',surrender:'ABANDONNER'};
     $('strategy-advice').textContent=available?'Conseil : '+names[available]:'Distribue une main pour recevoir un conseil.';
-    const actionNames={hit:'tirer',stand:'rester',double:'doubler',split:'séparer'};
+    const actionNames={hit:'tirer',stand:'rester',double:'doubler',split:'séparer',surrender:'abandonner'};
     $('strategy-detail').textContent=available?(advancedStrategy?(advice.source==='composition'?(advice.action!==advice.baseAction?'Conseil modifié : la composition du sabot favorise « '+actionNames[available]+' » plutôt que « '+actionNames[advice.baseAction]+' » en stratégie classique.':'Calcul exact selon les cartes restantes : « '+actionNames[available]+' ».'):advice.source==='profile-chart-only'?'Le profil sélectionné utilise son tableau de stratégie. Le calcul d’EV avancé avec carte fermée n’est pas encore disponible.':advice.action==='split'?'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.'):'Conseil pédagogique pour '+E.getProfile(ruleProfile).name+'. '+(selectedDecks===6?'':'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.')):'Configuration : '+selectedDecks+' jeu(x) · règles de la variante sélectionnée.';
     if(selectedBlackjackPayout!==1.5&&(!advancedStrategy||advice?.source==='basic-pair'||advice?.source==='profile-chart-only'))$('strategy-detail').textContent+=' Le tableau de stratégie de base reste une référence 3:2 ; active le mode avancé pour comparer les EV avec le paiement sélectionné.';
     if(!selectedDoubleAfterSplit&&(!advancedStrategy||advice?.source==='basic-pair'))$('strategy-detail').textContent+=' Le tableau de stratégie de base est une référence avec DAS ; le mode avancé tient compte de l’absence de DAS pour les doubles après partage.';
@@ -196,11 +198,11 @@
       if(insurance){const pct=(insurance.probability*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+ev.toFixed(3);evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
       else {evBox.hidden=true;evBox.textContent='';}
     }
-    else if(advancedStrategy&&advice?.source==='composition'&&advice.values){const fmt=n=>(n>0?'+':'')+n.toFixed(3);evBox.hidden=false;evBox.textContent=advice.values.hit===null?'Blackjack naturel — EV nette : '+fmt(advice.values.stand)+' unité(s) de mise initiale.':'EV nette par mise initiale — Rester '+fmt(advice.values.stand)+' · Tirer '+fmt(advice.values.hit)+' · Doubler '+(advice.values.double===null?'non autorisé':fmt(advice.values.double))+'.';}
+    else if(advancedStrategy&&advice?.source==='composition'&&advice.values){const fmt=n=>(n>0?'+':'')+n.toFixed(3),surrenderEV=Number.isFinite(advice.values.surrender)?' · Abandonner '+fmt(advice.values.surrender):'';evBox.hidden=false;evBox.textContent=advice.values.hit===null?'Blackjack naturel — EV nette : '+fmt(advice.values.stand)+' unité(s) de mise initiale.':'EV nette par mise initiale — Rester '+fmt(advice.values.stand)+' · Tirer '+fmt(advice.values.hit)+' · Doubler '+(advice.values.double===null?'non autorisé':fmt(advice.values.double))+surrenderEV+'.';}
     else if(advancedStrategy&&advice?.source==='resplit-aces-rule'){evBox.hidden=false;evBox.textContent='Re-séparation des As autorisée : l’EV de cette décision n’est pas calculée.';}
      else if(advancedStrategy&&advice?.source==='basic-pair'){evBox.hidden=false;evBox.textContent=advice.action==='split'?'EV du partage non calculée : les branches complètes des splits restent à modéliser.':'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.';}
     else {evBox.hidden=true;evBox.textContent='';}
-    if(playing&&!$('surrender').disabled)$('strategy-detail').textContent+=' Abandon tardif disponible, mais son EV n’est pas calculée et le conseil ne le compare pas.';
+    if(playing&&!$('surrender').disabled){if(!advancedStrategy)$('strategy-detail').textContent+=' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare sur les mains non appariées.';else if(advice?.source==='basic-pair')$('strategy-detail').textContent+=' L’EV de l’abandon n’est pas comparée sur les paires, car l’EV des splits n’est pas modélisée.';else if(advice?.source==='profile-chart-only')$('strategy-detail').textContent+=' L’EV de l’abandon n’est pas disponible sans composition complète de la carte fermée.';}
     $('strategy-mode-toggle').textContent='Mode avancé : '+(advancedStrategy?'activé':'désactivé');
     const profile=E.getProfile(ruleProfile),payoutLabel=selectedBlackjackPayout===1.5?'3:2':'6:5';
     const payoutNotice=ruleProfile==='france'&&selectedBlackjackPayout!==1.5?' Paiement 6:5 non conforme au profil français de référence.':'';
@@ -280,6 +282,7 @@
     const h=current(),profile=E.getProfile(ruleProfile);
     if(!h||h.done||!selectedSurrender||!profile.holeCard||round.hands.length!==1||h.fromSplit||h.cards.length!==2||h.locked||round.insuranceOffer)return;
     if(!confirmDealerPeek())return;
+    if(advancedStrategy&&activeAdvice(h)?.action==='surrender')recordDecision('surrender',h);
     round.insuranceOffer=false;h.done=true;h.surrendered=true;revealDealerHole();
     bankroll+=h.bet/2;progress.hands++;progress.dailyHands++;progress.losses++;progress.xp+=5;progress.streak=0;
     if(progress.dailyHands>=5&&progress.dailyRewardDate!==today){progress.xp+=25;progress.dailyRewardDate=today;}
