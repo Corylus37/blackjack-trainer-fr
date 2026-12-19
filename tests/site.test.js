@@ -45,3 +45,6 @@ assert.ok(app.includes('E.canSplit(h.cards,ruleProfile)'),'Table split button mu
 
 assert.ok(html.includes('<title>Blackjack Trainer</title>'),'Public page title should use the international brand');
 assert.ok(html.includes('ENTRAÎNEMENT MULTILINGUE'),'Public branding should not be FR-only');
+
+assert.ok(html.includes('aria-describedby="profile-description"'),'Profile selector must describe the selected rules accessibly');
+assert.ok(html.includes('id="profile-rule-details" class="rule-list" aria-live="polite"'),'Profile rules changes must be announced to assistive technology');
