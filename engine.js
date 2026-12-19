@@ -603,7 +603,7 @@ const engine = (() => {
     const activeInput=tableHands[activeIndex];
     if(!activeInput||!Array.isArray(activeInput.cards)||activeInput.cards.length!==2||!activeInput.fromSplit||!canSplit(activeInput.cards,profileId))return {source:'table-split-unsupported'};
     const activeAcePair=activeInput.cards.every(c=>c.r==='A');
-    if(activeAcePair&&!profile.resplitAces)return {source:'table-split-unsupported'};
+    if(activeAcePair&&!profile.resplitAces&&activeInput.locked)return {source:'table-split-unsupported'};
     if(tableHands.length>profile.maxSplitHands)return {source:'table-split-unsupported'};
     const MAX_STATES=250000;
     let states=0,overflow=false;
