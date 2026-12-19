@@ -19,6 +19,12 @@ Ce document identifie les références utilisées pour établir les premiers pro
 - Même référence générale que ci-dessus. Les différences stratégiques H17 appliquées sont notamment : hard 11 contre As doublé, A,7 contre 2 doublé et A,8 contre 6 doublé, en plus du tirage du croupier sur 17 souple.
 - Source complémentaire sur les probabilités du croupier après peek : Wizard of Odds, dealer odds under U.S. rules : https://wizardofodds.com/games/blackjack/dealer-odds-blackjack-us-rules/
 
+## Contrôle automatisé des tableaux de stratégie
+
+Une matrice de non-régression compare les décisions du moteur aux tableaux publiés pour les configurations couvertes : ENHC S17 DOA/DAS sans abandon, puis hole-card S17 et H17 DOA/DAS sans abandon. Pour le profil ENHC, la référence secondaire est la section UK-style ENHC de https://blackjackstrategy.it.com/european-blackjack-strategy/ ; elle distingue bien les règles DOA des tableaux européens à double limité. Pour les profils américains, la référence principale est le tableau 4–8 jeux de Wizard of Odds : https://wizardofodds.com/games/blackjack/strategy/4-decks/ . Les cases de surrender sont ramenées à hit puisque les profils applicatifs ne proposent pas l'abandon.
+
+Ces comparaisons automatisées réduisent les régressions mais ne constituent pas une preuve indépendante de l'optimalité mathématique de chaque stratégie, ni une validation spécifique à chaque composition de sabot. Les profils et hypothèses exacts doivent toujours être comparés avant d'utiliser un tableau.
+
 ## Calcul d'espérance
 
 Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et doubler en énumérant les tirages possibles sans remplacement à partir de la composition restante du sabot. Les valeurs sont exprimées en unités de mise initiale. Un test déterministe couvre un sabot réduit où les résultats exacts sont connus.

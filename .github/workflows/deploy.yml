@@ -28,6 +28,8 @@ jobs:
           node --check app.js
       - name: Tests des règles et de la stratégie
         run: node tests/engine.test.js
+      - name: Vérifier les matrices de stratégie de référence
+        run: node tests/strategy-reference.test.js
       - name: Vérifier l'intégrité de l'application et de la PWA
         run: node tests/site.test.js
       - name: Simuler une manche avec partage et double
