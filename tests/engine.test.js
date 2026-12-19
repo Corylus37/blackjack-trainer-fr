@@ -253,6 +253,10 @@ const liveAceTable=[
 const liveAceAdvice=E.recommendTableComposition(liveAceTable,1,'6',c('10','J','Q','K'),'france');
 assert.equal(liveAceAdvice.source,'table-split-composition','Live locked ace pairs use the complete table solver');
 assert.equal(liveAceAdvice.action,'split','A locked ace pair can only be re-split');
+const negativeAceAdvice=E.recommendTableComposition(liveAceTable,1,'A',c('10','J','Q'),'france');
+assert.equal(negativeAceAdvice.source,'table-split-composition');
+assert.equal(negativeAceAdvice.values.split,-3,'A forced ace re-split must preserve a negative EV when the dealer makes a natural');
+
 assert.equal(E.recommendTableComposition(liveAceTable,1,'6',c('10','J','Q','K'),'usH17').source,'table-split-unsupported','US H17 ace re-splits remain outside the ENHC solver');
 E.setResplitAces(false);E.setMaxSplitHands(2);
 E.setMaxSplitHands(3);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
