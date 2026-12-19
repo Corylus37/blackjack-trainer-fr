@@ -291,10 +291,20 @@ const engine = (() => {
         const left=shoe.reduce((sum,n)=>sum+n,0);
         if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
         let ev=0;
-        for(let i=0;i<shoe.length;i++)if(shoe[i]){
+        // Once player decisions are terminal, 10/J/Q/K are interchangeable
+        // dealer draws. Aggregate their probability into one branch instead
+        // of evaluating four identical successor states.
+        for(let i=0;i<9;i++)if(shoe[i]){
           const next=recurse(dec(shoe,i),playerHands,dRaw+cardRaw(i),dAces+cardAce(i),n+1);
           if(next===null)return null;
           ev+=(shoe[i]/left)*next;
+        }
+        const tenCount=shoe[9]+shoe[10]+shoe[11]+shoe[12];
+        if(tenCount){
+          let tenIndex=9;while(!shoe[tenIndex])tenIndex++;
+          const next=recurse(dec(shoe,tenIndex),playerHands,dRaw+10,dAces,n+1);
+          if(next===null)return null;
+          ev+=(tenCount/left)*next;
         }
         dealerMemo.set(key,ev);return ev;
       }
@@ -466,10 +476,20 @@ const engine = (() => {
         const left=shoe.reduce((sum,n)=>sum+n,0);
         if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
         let ev=0;
-        for(let i=0;i<shoe.length;i++)if(shoe[i]){
+        // Once player decisions are terminal, 10/J/Q/K are interchangeable
+        // dealer draws. Aggregate their probability into one branch instead
+        // of evaluating four identical successor states.
+        for(let i=0;i<9;i++)if(shoe[i]){
           const next=recurse(dec(shoe,i),playerHands,dRaw+cardRaw(i),dAces+cardAce(i),n+1);
           if(next===null)return null;
           ev+=(shoe[i]/left)*next;
+        }
+        const tenCount=shoe[9]+shoe[10]+shoe[11]+shoe[12];
+        if(tenCount){
+          let tenIndex=9;while(!shoe[tenIndex])tenIndex++;
+          const next=recurse(dec(shoe,tenIndex),playerHands,dRaw+10,dAces,n+1);
+          if(next===null)return null;
+          ev+=(tenCount/left)*next;
         }
         dealerMemo.set(key,ev);return ev;
       }
