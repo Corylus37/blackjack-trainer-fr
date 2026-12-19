@@ -332,3 +332,15 @@ assert.equal(elements.get('surrender').disabled,true,'Declining ENHC insurance d
 elements.get('stand').click();
 elements.get('surrender-option').value='false';elements.get('surrender-option').change();
 console.log('Late surrender eligibility, settlement and ENHC upcard restriction passed.');
+
+
+// Phase A: exact split EV on an ENHC S17 table with two hands maximum.
+elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'10',s:'♥'},{r:'10',s:'♠'},{r:'8',s:'♣'},{r:'6',s:'♠'},{r:'8',s:'♦'}];
+elements.get('new-shoe').click();elements.get('deal').click();
+assert.ok(elements.get('strategy-advice').textContent.includes('SÉPARER'),'Advanced strategy recommends splitting when the exact shared-shoe EV is best');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +2.000'),'The interface displays the exact joint EV of both split hands');
+elements.get('split').click();
+elements.get('stand').click();elements.get('stand').click();
+assert.equal(elements.get('deal').disabled,false,'Both split hands settle after the dealer completes the shared shoe');
+console.log('Phase A split EV UI and settlement integration passed.');
