@@ -218,34 +218,45 @@
     if(playing&&!$('surrender').disabled){if(!advancedStrategy)$('strategy-detail').textContent+=' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare lorsque cette main initiale y est admissible.';else if(advice?.source==='profile-chart-only')$('strategy-detail').textContent+=' La carte fermée n’est pas disponible dans cet état ; seul le conseil du tableau de référence est affiché.';}
     $('strategy-mode-toggle').textContent='Mode avancé : '+(advancedStrategy?'activé':'désactivé');
     const profile=E.getProfile(ruleProfile),payoutLabel=selectedBlackjackPayout===1.5?'3:2':'6:5';
-    const language=window.BJFR_I18N?.language||'fr',translate=window.BJFR_I18N?.t||((value)=>value);
+    const translate=window.BJFR_I18N?.t||((value)=>value);
+    const formatProfile=window.BJFR_I18N?.formatProfileMessage||((key,values)=>Object.entries(values).reduce((out,[name,value])=>out.replaceAll('{'+name+'}',String(value)),key));
     const doubleModeLabels={'any-two':'Sur les deux premières cartes','hard-9-11':'Totaux durs 9–11','hard-10-11':'Totaux durs 10–11'};
-    const profileMessage=translate('profile.description.'+ruleProfile);
-    const profileBase=profileMessage
-      .replace('{decks}',String(selectedDecks))
-      .replace('{soft17}',profile.dealerSoft17==='stand'?'S17':'H17')
-      .replace('{holeCard}',translate(profile.holeCard?'profile.holeCard.peek':'profile.holeCard.enhc'))
-      .replace('{splitMode}',translate(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank'));
     const yesNo=value=>translate(value?'Oui':'Non');
-    const ruleValues={
-      '{payout}':payoutLabel,
-      '{das}':yesNo(selectedDoubleAfterSplit),
-      '{splitLimit}':String(selectedMaxSplitHands),
-      '{resplitAces}':yesNo(selectedResplitAces),
-      '{splitAces}':translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),
-      '{doubleMode}':translate(doubleModeLabels[selectedDoubleMode]),
-      '{surrender}':yesNo(selectedSurrender)
+    const profileValues={
+      decks:selectedDecks,
+      soft17:profile.dealerSoft17==='stand'?'S17':'H17',
+      holeCard:translate(profile.holeCard?'profile.holeCard.peek':'profile.holeCard.enhc'),
+      splitMode:translate(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank'),
+      payout:payoutLabel,
+      das:yesNo(selectedDoubleAfterSplit),
+      splitLimit:selectedMaxSplitHands,
+      resplitAces:yesNo(selectedResplitAces),
+      splitAces:translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),
+      doubleMode:translate(doubleModeLabels[selectedDoubleMode]),
+      surrender:yesNo(selectedSurrender)
     };
-    let profileText=profileBase;
-    for(const [token,value] of Object.entries(ruleValues))profileText=profileText.replaceAll(token,value);
+    const profileKey='profile.description.'+ruleProfile;
+    let profileText=formatProfile(profileKey,profileValues);
     if(ruleProfile==='france'&&selectedDecks!==6)profileText+=' '+translate('profile.notice.customDecks');
     if(ruleProfile==='france'&&selectedBlackjackPayout!==1.5)profileText+=' '+translate('profile.notice.frenchPayout');
     if(ruleProfile==='france'&&!selectedDoubleAfterSplit)profileText+=' '+translate('profile.notice.frenchDAS');
     if(ruleProfile==='france'&&selectedMaxSplitHands!==4)profileText+=' '+translate('profile.notice.frenchSplitLimit');
     if(ruleProfile==='france'&&selectedResplitAces)profileText+=' '+translate('profile.notice.frenchResplitAces');
     if(ruleProfile==='france'&&!selectedSplitAcesOneCard)profileText+=' '+translate('profile.notice.frenchSplitAces');
-    const surrenderNotice=selectedSurrender&&profile.noHoleCard?' '+translate('profile.notice.enhcSurrender'):'';
-    profileText+=surrenderNotice;
+    if(selectedSurrender&&profile.noHoleCard)profileText+=' '+translate('profile.notice.enhcSurrender');
+    const profileName=translate('profile.name.'+ruleProfile);
+    $('profile-badge').textContent=profileName+' · '+selectedDecks+(selectedDecks===1?' jeu · ':' jeux · ')+payoutLabel+' · DAS '+yesNo(selectedDoubleAfterSplit)+' · '+selectedMaxSplitHands+' mains · RAA '+yesNo(selectedResplitAces)+' · '+translate(doubleModeLabels[selectedDoubleMode])+' · '+translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable')+' · Abandon '+yesNo(selectedSurrender);
+    const academySummary=formatProfile('profile.academy.summary',{
+      profile:profileName,...profileValues
+    });
+    $('academy-profile-description').textContent=academySummary;
+    const splitText=translate(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank');
+    const countKey=profile.holeCard?'profile.count.holeCard':'profile.count.exposedOnly';
+    const countText=formatProfile(countKey,{payout:payoutLabel});
+    const resplitText=translate(selectedResplitAces?'profile.resplit.enabled':'profile.resplit.disabled');
+    const splitAcesText=translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard.sentence':'profile.splitAces.playable.sentence');
+    const surrenderText=translate(!selectedSurrender?'profile.surrender.disabled':profile.noHoleCard?'profile.surrender.enhc':'profile.surrender.peek');
+    $('profile-rule-details').innerHTML='<article><b>'+profileName+'</b><p>'+profileText+'</p><p>'+splitText+' '+resplitText+' '+splitAcesText+' '+surrenderText+'</p><p>'+countText+'</p></article>';
     $('rules-profile').value=ruleProfile;$('deck-count').value=String(selectedDecks);$('blackjack-payout').value=String(selectedBlackjackPayout);
     $('profile-description').textContent=profileText;
     $('profile-badge').textContent=profile.name+' · '+selectedDecks+(selectedDecks===1?' jeu · ':' jeux · ')+payoutLabel+' · DAS '+(selectedDoubleAfterSplit?'oui':'non')+' · '+selectedMaxSplitHands+' mains · RAA '+(selectedResplitAces?'oui':'non')+' · '+translate(doubleModeLabels[selectedDoubleMode])+' · '+translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable')+' · Abandon '+(selectedSurrender?'oui':'non');
