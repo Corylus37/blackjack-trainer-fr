@@ -134,7 +134,7 @@ assert.equal(elements.get('player-total').textContent,'Total : 16','The second s
 assert.equal(elements.get('double').disabled,false,'The active 16-point hand may still double when the bankroll permits');
 elements.get('stand').click();
 assert.equal(elements.get('deal').disabled,false,'Both split hands settle after the remaining hand stands');
-assert.equal(elements.get('bankroll').textContent.replace(/[\\s\\u202f]/g,''),'1000','A split 21 wins even money, never the natural 3:2 premium');
+assert.equal(elements.get('bankroll').textContent.replaceAll('\\u202f','').replaceAll(' ',''),'1000','A split 21 wins even money, never the natural 3:2 premium');
 console.log('Split 21 auto-stands, advances correctly and settles at even money.');
 
 // A restored shoe must still contain its cut card unless that card was already reached.
