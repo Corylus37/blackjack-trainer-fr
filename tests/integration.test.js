@@ -292,7 +292,7 @@ elements.get('rules-profile').value='usS17';elements.get('rules-profile').change
 elements.get('surrender-option').value='true';elements.get('surrender-option').change();
 assert.equal(store.get('bjfr-late-surrender'),'true','Late surrender persists locally');
 assert.equal(E.getProfile('usS17').surrender,true,'The engine exposes the independent late-surrender rule');
-E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'10',s:'♠'},{r:'6',s:'♥'}];
+E.createShoe=()=>{const deck=Array.from({length:6},()=>E.SUITS.flatMap(s=>E.RANKS.map(r=>({r,s})))).flat();const used=[{r:'6',s:'♥'},{r:'10',s:'♠'},{r:'10',s:'♣'},{r:'6',s:'♦'}];for(const card of used){const index=deck.findIndex(c=>c.r===card.r&&c.s===card.s);deck.splice(index,1);}return [...deck,...used.slice().reverse()];};
 elements.get('new-shoe').click();
 const bankrollBeforeSurrender=Number(store.get('bjfr-bankroll'));
 const initialSurrenderBet=Number(elements.get('bet-value').textContent);
