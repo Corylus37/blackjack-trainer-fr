@@ -23,7 +23,7 @@ Remplacer progressivement le conseil de séparation issu uniquement du tableau d
 2. **Solveur de tour joueur** : explore les actions légales sur la main active. Hit et double tirent sans remise ; stand termine la main ; split remplace une main par deux mains et distribue les cartes dans l'ordre exact de la table. Le solveur continue ensuite sur les mains suivantes.
 3. **Distribution des résultats joueur** : conserve les états terminaux nécessaires au règlement commun contre le croupier. Ne pas additionner des EV de mains calculées indépendamment : cela ignorerait la dépendance créée par le sabot partagé.
 4. **Solveur croupier** : applique S17/H17, peek et carte fermée/ENHC ; calcule le résultat du croupier une seule fois par état terminal puis règle simultanément toutes les mains.
-5. **Optimisation** : compare les actions légales à chaque décision, avec mémoïsation sur une clé canonique complète. Les arrondis ne servent qu'à l'affichage, jamais à la sélection.
+5. **Optimisation** : compare les actions légales à chaque décision, avec mémoïsation sur une clé canonique complète. Les arrondis ne servent qu'à l'affichage, jamais à la sélection. Les mains ne sont réordonnées qu'après la fin de toutes les décisions du joueur : à ce stade, le règlement du croupier est additif et indépendant de l'ordre. La clé de mémoïsation et l'ordre de sommation des gains utilisent le même ordre numérique canonique ; l'ordre de jeu et les tirages partagés restent inchangés.
 6. **Limites de calcul** : plafonds explicites de profondeur/états et résultat « indisponible » si le calcul exact ne peut être achevé. Aucun fallback silencieux vers un chiffre approximatif.
 
 ## Ordre de livraison
