@@ -412,6 +412,7 @@ const engine = (() => {
     }
     const initialHand={raw:rankRaw(cards[0].r)+rankRaw(cards[1].r),aces:(cards[0].r==='A'?1:0)+(cards[1].r==='A'?1:0),count:2,bet:1,done:false,pairRank:cards[0].r,locked:false};
     const split=splitBranch([initialHand],0,initial,true);
+    if(cards[0].r==='8'&&profile.maxSplitHands===3)console.log('DEBUG_HOLE_SPLIT',{max:profile.maxSplitHands,initial:initial.length,left:initial[0]?.counts.reduce((sum,n)=>sum+n,0),split,overflow,profileId:profile.id});
     return {ev:overflow?null:split,cap:overflow};
   }
   // Exact live-table solver for hole-card/peek profiles. The hidden card
