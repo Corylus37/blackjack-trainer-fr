@@ -4,7 +4,7 @@
 
 ## 1. Modèles de règles actuellement proposés
 
-| Profil | Cartes du croupier | 17 souple | Double (défaut) | DAS | Abandon | Séparation |
+| Profil | Cartes du croupier | 17 souple | Double (défaut) | DAS | Abandon (défaut) | Séparation |
 |---|---|---|---|---|---|---|
 | France-inspired — ENHC S17 | Pas de carte fermée ; seconde carte après les décisions | Reste | Deux cartes | Oui | Non | Même valeur ; As : une carte par défaut ; re-séparation désactivée par défaut (option activable) |
 | US-style — S17 hole card | Carte fermée et peek | Reste | Deux cartes | Oui | Non | Même rang ; As : une carte par défaut ; re-séparation désactivée par défaut (option activable) |
@@ -49,9 +49,9 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 
 1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
 2. **Assurance distincte de l'EV de la main** : le mode avancé calcule exactement la probabilité et l'EV du pari d'assurance selon les cartes invisibles, carte fermée incluse pour les profils US. Il ne calcule pas l'EV conjointe de la main et de l'assurance ni une stratégie globale optimisant les deux décisions ensemble.
-3. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
+3. **Abandon tardif partiellement pris en charge** : option disponible uniquement avec carte fermée et peek, sur la main initiale de deux cartes avant toute action. Elle restitue 50 % de la mise. Son EV n'est pas calculée et le conseil stratégique ne la compare pas. Elle n'est pas disponible en ENHC.
 4. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
-5. **Variantes non couvertes** : H17 sans carte fermée, restrictions de double autres que les modes pris en charge (deux premières cartes, totaux durs 9–11 ou 10–11), abandon, paiements atypiques autres que 3:2 et 6:5, ainsi que combinaison libre de tous les paramètres ne sont pas encore proposés. La re-séparation des As est configurable, mais son EV complète n'est pas modélisée. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
+5. **Variantes non couvertes** : H17 sans carte fermée, restrictions de double autres que les modes pris en charge (deux premières cartes, totaux durs 9–11 ou 10–11), abandon anticipé et abandon en ENHC, paiements atypiques autres que 3:2 et 6:5, ainsi que combinaison libre de tous les paramètres ne sont pas encore proposés. La re-séparation des As est configurable, mais son EV complète n'est pas modélisée. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
 6. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
 
 ## 6. Tests automatisés
