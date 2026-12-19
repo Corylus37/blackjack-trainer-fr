@@ -362,6 +362,8 @@ assert.equal(elements.get('hand-index').textContent,'· 1/2','The first split ha
 assert.equal(elements.get('player-total').textContent,'Total : 16','The first split hand is a pair of eights after its draw');
 assert.ok(elements.get('strategy-detail').textContent.includes('état complet de la table'),'Live re-split advice identifies its complete table-state calculation');
 assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer '),'The live table EV panel includes the re-split action value');
+elements.get('stand').click();elements.get('stand').click();
+assert.equal(elements.get('deal').disabled,false,'The Phase B2 table round must be completed before changing ace rules');
 elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
 console.log('Phase B2 live table re-split advice integration passed.');
  
