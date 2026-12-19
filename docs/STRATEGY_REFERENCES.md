@@ -7,12 +7,12 @@ Ce document identifie les références utilisées pour établir les premiers pro
 - Le cadre réglementaire français décrit six jeux, cinq cartes brûlées, un talon d'au moins un jeu, la distribution d'une seule carte au croupier avant les décisions du joueur, le maintien à 17 ou plus, le paiement du blackjack à 3:2, la séparation des cartes de même valeur, une seule séparation de paire d'As avec une carte par As, et le double sur les deux premières cartes. Le règlement intérieur peut prévoir des restrictions supplémentaires.
 - Source réglementaire : arrêté du 14 mai 2007 relatif à la réglementation des jeux dans les casinos, article 55-4 : https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000044167422
 - Référence stratégique ENHC utilisée comme point de départ : UK-21, tableau six jeux, S17, double sur deux cartes (DOA), double après séparation (DAS), avec re-séparation des As : https://www.uk-21.org/BJ-ENHC-BS-TABLE.shtml
-- **Différence à valider** : le tableau UK-21 indique la re-séparation des As, tandis que le profil France de l'application ne l'autorise pas conformément au cadre retenu. Les conséquences stratégiques doivent être vérifiées indépendamment avant de présenter ce tableau comme exact pour cette configuration.
+- **Différence à valider** : le tableau UK-21 indique la re-séparation des As, tandis que le profil France de l'application la désactive par défaut, conformément au cadre retenu. Un paramètre indépendant permet de l'activer ; les conséquences stratégiques de chaque réglage doivent être vérifiées indépendamment avant de présenter le tableau comme optimal pour cette configuration.
 
 ## États-Unis — six jeux, hole card, peek, S17
 
 - Référence de base : Wizard of Odds, stratégie 4 à 8 jeux, tableaux S17/H17 : https://wizardofodds.com/games/blackjack/strategy/4-decks/
-- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As. Les décisions de surrender du tableau source sont écartées puisque le profil n'autorise pas l'abandon.
+- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As par défaut (option activable indépendamment). Les décisions de surrender du tableau source sont écartées puisque le profil n'autorise pas l'abandon.
 
 ## États-Unis — six jeux, hole card, peek, H17
 
@@ -39,7 +39,7 @@ Limites :
 
 ## Paramètre indépendant : nombre de jeux
 
-Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), le DAS (oui/non) et le maximum de mains après partage (2, 3 ou 4) peuvent aussi être choisis indépendamment. Ces paramètres sont volontairement indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : sélectionner un autre nombre de jeux modifie le sabot et les calculs d'EV finisabot disponibles, mais ne transforme pas automatiquement le tableau en stratégie optimale pour ce nombre de jeux.
+Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV complète des splits et des re-splits d'As reste à modéliser.
 
 ## Autres profils à étudier
 
