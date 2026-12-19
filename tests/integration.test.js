@@ -79,12 +79,16 @@ vm.runInNewContext(fs.readFileSync('engine.js','utf8'),localeContext);
 localeContext.window.BJEngine.createShoe=()=>[{cut:true},...Array.from({length:10},()=>({r:'2',s:'♠'}))];
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),localeContext);
 localeContext.window.BJFR_I18N.setLanguage('en');
+localeElements.get('deck-count').value='4';localeElements.get('deck-count').change();
+assert.ok(localeElements.get('profile-description').textContent.includes('French-framework example'),'Rule profile description is rendered in the active English language after a rules change');
 assert.ok(localeElements.get('bankroll').textContent.includes('1,234.5'),'Bankroll uses English thousands and decimal separators');
 assert.equal(localeElements.get('decks-left').textContent,'0.2','Deck estimate uses the English decimal separator');
 localeContext.window.BJFR_I18N.setLanguage('es');
+assert.ok(localeElements.get('profile-description').textContent.includes('Ejemplo inspirado en el marco francés'),'Rule profile description refreshes from English to Spanish after a language change');
 assert.ok(localeElements.get('bankroll').textContent.endsWith(',5'),'Bankroll uses the Spanish decimal separator');
 assert.equal(localeElements.get('decks-left').textContent,'0,2','Deck estimate uses the Spanish decimal separator');
 localeContext.window.BJFR_I18N.setLanguage('fr');
+assert.ok(localeElements.get('profile-description').textContent.includes('Configuration inspirée du cadre français'),'Rule profile description refreshes from Spanish to French');
 assert.ok(localeElements.get('bankroll').textContent.includes('234,5'),'Bankroll returns to French number formatting');
  
 // A saved hand must not resume under a different split-ace rule.
