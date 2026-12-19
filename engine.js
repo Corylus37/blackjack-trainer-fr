@@ -1003,7 +1003,10 @@ const engine = (() => {
         let index=activeIndex;
         while(index<hands.length&&(hands[index].done||total(hands[index].raw,hands[index].aces)>=21))index++;
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands);
-        const key=cs.join(',')+'|'+index+'|'+hands.map(h=>[h.raw,h.aces>0?1:0,h.count,h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
+        // Completed hands are settlement-only; canonicalize their totals and wagers.
+        const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
+        const pendingKey=hands.slice(index).map(h=>[h.raw,h.aces>0?1:0,h.count,h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
+        const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
