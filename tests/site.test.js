@@ -50,7 +50,10 @@ const dynamicTranslations=[
   'Blackjack du croupier confirmé au contrôle. ',
   'Le croupier montre un As : assurance possible.',
   'Termine la manche avant de changer le nombre de jeux.',
-  'Nouvelle séquence'
+  'Nouvelle séquence',
+  'Re-séparation des As désactivée : cette paire ne peut pas être re-séparée.',
+  'Re-séparation des As autorisée : l’EV de cette décision n’est pas calculée.',
+  'Les As séparés peuvent être joués normalement ; la re-séparation reste désactivée.'
 ];
 for(const phrase of dynamicTranslations)assert.ok(i18n.includes(phrase),'Missing dynamic translation source: '+phrase);
 assert.ok(i18n.includes("'Total : ':'Total: '"),'Player and dealer totals must be translated into English and Spanish');
@@ -69,6 +72,15 @@ for(const language of ['en','es']){
   assert.ok(translatedSplit.includes(language==='en'?'Exact split EV is unavailable':'El EV exacto de dividir no está disponible'),'Split EV fallback must use the correct language in '+language);
   const unavailablePair='Paire : le conseil suit le tableau de référence six jeux ; les EV exactes des actions ne sont pas disponibles pour cette situation.';
   assert.ok(window.BJFR_I18N.t(unavailablePair).includes(language==='en'?'exact action EVs are unavailable':'los EV exactos de las acciones no están disponibles'),'Pair action fallback must be translated in '+language);
+  const splitAceFeedback=[
+    ['Re-séparation des As désactivée : cette paire ne peut pas être re-séparée.','Resplitting aces is disabled','No se permite volver a dividir ases'],
+    ['Re-séparation des As autorisée : l’EV de cette décision n’est pas calculée.','Resplitting aces is allowed','Se permite volver a dividir ases'],
+    ['Les As séparés peuvent être joués normalement ; la re-séparation reste désactivée.','Split aces may be played normally','Se puede jugar normalmente con los ases divididos']
+  ];
+  for(const [source,en,es] of splitAceFeedback){
+    const translated=window.BJFR_I18N.t(source);
+    assert.ok(translated.includes(language==='en'?en:es),'Split-ace live feedback must be translated in '+language+': '+source);
+  }
   const academyScope='Le tableau classique reste une référence six jeux ; sur la table, le mode EV par composition tient compte des cartes restantes et calcule aussi le partage dans les profils et situations pris en charge. Au-delà du périmètre modélisé ou du plafond de 250 000 états, aucune EV partielle n’est affichée.';
   const translatedAcademy=window.BJFR_I18N.t(academyScope);
   assert.ok(!translatedAcademy.includes('Le tableau classique')&&translatedAcademy.includes(language==='en'?'250,000-state limit':'límite de 250.000 estados'),'Academy profile description must describe pair EV scope in '+language);
