@@ -238,6 +238,18 @@ assert.equal(deterministicResplit.source,'split-composition');
 assert.equal(deterministicResplit.values.split,2.5,'The exact initial split EV includes the beneficial future re-split branch');
 E.setMaxSplitHands(2);
 assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'basic-pair','Split aces remain outside Phase A');
+E.setMaxSplitHands(3);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const liveAdviceHands=[
+  {cards:c('8','10'),bet:10,done:true,fromSplit:true},
+  {cards:c('8','8'),bet:10,done:false,fromSplit:true}
+];
+const liveAdvice=E.recommendTableComposition(liveAdviceHands,1,'6',c('8','10','2','3','4','5','6','7'),'france');
+assert.equal(liveAdvice.source,'table-split-composition','The exact live table-state solver must support an in-round non-ace re-split');
+assert.ok(Number.isFinite(liveAdvice.values.split),'The live re-split EV must be calculated from the whole table state');
+assert.equal(E.recommendTableComposition(liveAdviceHands,1,'6',c('8','10','2','3'),'usH17').source,'table-split-unsupported','Hole-card/H17 remains outside the live split solver');
+assert.equal(E.recommendTableComposition([{cards:c('8','8'),bet:10,done:false,fromSplit:false}],0,'6',c('8','10','2'),'france').source,'table-split-unsupported','An original unsplit hand is not misclassified as a live re-split');
+E.setMaxSplitHands(2);
+
 assert.equal(E.recommendComposition(c('8','8'),'6',resplitFixture,'france',true).source,'basic-pair','A live re-split decision remains unavailable until the complete in-round table state is supplied');
 E.setMaxSplitHands(4);
 console.log('Phase A/B shared-shoe split EV tests passed.');
