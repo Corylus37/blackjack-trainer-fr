@@ -185,6 +185,44 @@ const fractionalSaved=JSON.parse(fractionalBankrollStore.get('bjfr-session-v1'))
 assert.equal(fractionalSaved.bet,0.5,'A positive fractional wager below one unit must remain restorable');
 assert.equal(fractionalSaved.shoe.length,3,'A valid low-bankroll session must retain its saved shoe instead of replacing it');
 assert.equal(fractionalBankrollElements.get('bankroll').textContent,'0,5','A fractional virtual bankroll must render correctly');
+ 
+// Simulate a fresh page load and verify every independent rules preference is restored.
+const restoredPreferencesStore=new Map([
+  ['bjfr-rule-profile','usH17'],['bjfr-deck-count','8'],['bjfr-blackjack-payout','1.2'],
+  ['bjfr-double-after-split','false'],['bjfr-double-mode','hard-9-11'],['bjfr-max-split-hands','3'],
+  ['bjfr-resplit-aces','true'],['bjfr-split-aces-one-card','false'],['bjfr-late-surrender','true'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'},{r:'3',s:'♥'}],cutReached:false,runningCount:0,bet:10,active:0,
+    profileId:'usH17',decks:8,blackjackPayout:1.2,doubleAfterSplit:false,doubleMode:'hard-9-11',
+    maxSplitHands:3,resplitAces:true,splitAcesOneCard:false,surrender:true,round:null
+  })]
+]);
+const restoredPreferencesStorage={getItem:key=>restoredPreferencesStore.has(key)?restoredPreferencesStore.get(key):null,setItem:(key,value)=>restoredPreferencesStore.set(key,String(value)),removeItem:key=>restoredPreferencesStore.delete(key)};
+const restoredPreferencesElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const restoredPreferencesDocument={...document,getElementById:id=>restoredPreferencesElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const restoredPreferencesWindow={addEventListener(){}};
+const restoredPreferencesContext={...context,document:restoredPreferencesDocument,window:restoredPreferencesWindow,localStorage:restoredPreferencesStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),restoredPreferencesContext);
+restoredPreferencesDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),restoredPreferencesContext);
+restoredPreferencesContext.window.BJEngine.createShoe=()=>[{r:'4',s:'♣'},{r:'5',s:'♦'},{r:'6',s:'♥'},{r:'7',s:'♠'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),restoredPreferencesContext);
+const restoredProfile=restoredPreferencesContext.window.BJEngine.getProfile('usH17');
+assert.equal(restoredPreferencesElements.get('rules-profile').value,'usH17','The selected rules profile must survive a full reload');
+assert.equal(restoredPreferencesElements.get('deck-count').value,'8','The deck count must survive a full reload');
+assert.equal(restoredPreferencesElements.get('blackjack-payout').value,'1.2','The blackjack payout must survive a full reload');
+assert.equal(restoredPreferencesElements.get('double-after-split').value,'false','DAS must survive a full reload');
+assert.equal(restoredPreferencesElements.get('double-mode').value,'hard-9-11','Double conditions must survive a full reload');
+assert.equal(restoredPreferencesElements.get('max-split-hands').value,'3','The split-hand limit must survive a full reload');
+assert.equal(restoredPreferencesElements.get('resplit-aces').value,'true','Ace resplitting must survive a full reload');
+assert.equal(restoredPreferencesElements.get('split-aces-one-card').value,'false','Split-ace draw rules must survive a full reload');
+assert.equal(restoredPreferencesElements.get('surrender-option').value,'true','Late surrender must survive a full reload');
+assert.equal(restoredProfile.decks,8);assert.equal(restoredProfile.blackjackPayout,1.2);
+assert.equal(restoredProfile.doubleAfterSplit,false);assert.equal(restoredProfile.doubleMode,'hard-9-11');
+assert.equal(restoredProfile.maxSplitHands,3);assert.equal(restoredProfile.resplitAces,true);
+assert.equal(restoredProfile.splitAcesOneCard,false);assert.equal(restoredProfile.surrender,true);
+assert.equal(JSON.parse(restoredPreferencesStore.get('bjfr-session-v1')).shoe.length,3,'A compatible saved shoe must be restored with its saved preferences');
+
 
 
 
