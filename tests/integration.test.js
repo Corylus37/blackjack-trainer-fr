@@ -67,6 +67,30 @@ vm.runInNewContext(fs.readFileSync('app.js','utf8'),splitAceMismatchContext);
 assert.equal(splitAceMismatchElements.get('player-total').textContent,'','A session saved with playable split aces must not restore when the selected rule requires one card only');
 assert.equal(splitAceMismatchElements.get('deal').disabled,false,'A mismatched split-ace session must be discarded and a fresh shoe initialized');
 assert.ok(JSON.parse(splitAceMismatchStore.get('bjfr-session-v1')).shoe.length>0,'The replacement session must be persisted with the selected rule configuration');
+ 
+// An unfinished hole-card round cannot be restored without its hidden dealer card.
+const missingHoleStore=new Map([
+  ['bjfr-rule-profile','usS17'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,active:0,
+    profileId:'usS17',decks:6,blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',
+    maxSplitHands:4,resplitAces:false,splitAcesOneCard:true,surrender:false,
+    round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'},{r:'6',s:'♣'}],bet:10,done:false,locked:false,fromSplit:false,fromAces:false}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false}
+  })]
+]);
+const missingHoleStorage={getItem:key=>missingHoleStore.has(key)?missingHoleStore.get(key):null,setItem:(key,value)=>missingHoleStore.set(key,String(value)),removeItem:key=>missingHoleStore.delete(key)};
+const missingHoleElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const missingHoleDocument={...document,getElementById:id=>missingHoleElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const missingHoleWindow={addEventListener(){}};
+const missingHoleContext={...context,document:missingHoleDocument,window:missingHoleWindow,localStorage:missingHoleStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),missingHoleContext);
+missingHoleDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),missingHoleContext);
+missingHoleContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'},{r:'5',s:'♥'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),missingHoleContext);
+assert.equal(missingHoleElements.get('player-total').textContent,'','An unfinished US hole-card round without a hidden card must be discarded');
+assert.equal(missingHoleElements.get('deal').disabled,false,'A fresh round must be available after discarding the incomplete hole-card session');
+
 
 assert.equal(elements.get('deal').disabled,false,'Malformed saved sessions must be discarded instead of crashing the application');
 assert.equal(elements.get('xp-value').textContent,0,'Corrupted XP values must be reset safely');
