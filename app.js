@@ -287,7 +287,7 @@
     $('profile-rule-details').innerHTML='<article><b>'+profileName+'</b><p>'+profileText+'</p><p>'+splitText+' '+resplitText+' '+splitAcesText+' '+surrenderText+'</p><p>'+countText+'</p></article>';
     $('rules-profile').value=ruleProfile;$('deck-count').value=String(selectedDecks);$('blackjack-payout').value=String(selectedBlackjackPayout);
     $('profile-description').textContent=profileText;
-    const frenchRulesActive=ruleProfile==='france'&&selectedBlackjackPayout===1.5&&selectedDoubleAfterSplit&&selectedMaxSplitHands===4&&!selectedResplitAces&&selectedDoubleMode==='any-two'&&selectedSplitAcesOneCard&&!selectedSurrender;$('french-rule-list').hidden=!frenchRulesActive;$('french-rule-note').hidden=!frenchRulesActive;$('french-rule-link').hidden=!frenchRulesActive;
+    const frenchRulesActive=ruleProfile==='france'&&selectedDecks===6&&selectedBlackjackPayout===1.5&&selectedDoubleAfterSplit&&selectedMaxSplitHands===4&&!selectedResplitAces&&selectedDoubleMode==='any-two'&&selectedSplitAcesOneCard&&!selectedSurrender;$('french-rule-list').hidden=!frenchRulesActive;$('french-rule-note').hidden=!frenchRulesActive;$('french-rule-link').hidden=!frenchRulesActive;
     $('strategy-mode-toggle').setAttribute('aria-pressed',String(advancedStrategy));
     $('bet-value').textContent=bet;
     $('table-hint').textContent='Argent fictif uniquement. Sabot de '+selectedDecks+' '+(selectedDecks===1?'jeu':'jeux')+', 5 cartes brûlées et carte d’arrêt simulée laissant au moins un jeu dans le talon.';
