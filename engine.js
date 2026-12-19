@@ -448,7 +448,9 @@ const engine = (() => {
     const MAX_STATES=250000;
     let states=0,overflow=false;
     const playerMemo=new Map(),dealerMemo=new Map();
-    const scenarioKey=scenarios=>scenarios.map(s=>s.holeIndex+':'+s.counts.join(',')+':'+String(s.weight)).join(';');
+    // The hole-card posterior is fixed by the hidden-card category and
+    // remaining counts; omit floating weights from this memoization key.
+    const scenarioKey=scenarios=>scenarios.map(s=>s.holeIndex+':'+s.counts.join(',')).join(';');
     function drawBranches(scenarios){
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
