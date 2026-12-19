@@ -312,7 +312,6 @@ const engine = (() => {
         for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
         const key=dealerCounts.join(',')+'|'+dRaw+'|'+(dAces>0?1:0)+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
           const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
         }
@@ -325,6 +324,8 @@ const engine = (() => {
         }
         const left=shoe.reduce((sum,n)=>sum+n,0);
         if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
+        // The cap applies to states that require further recursion, not terminal settlements.
+        if(++states>MAX_STATES){overflow=true;return null;}
         let ev=0;
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
         // dealer draws. Aggregate their probability into one branch instead
@@ -511,7 +512,6 @@ const engine = (() => {
         const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
         const key=dealerCounts.join(',')+'|'+dRaw+'|'+(dAces>0?1:0)+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
           const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
         }
@@ -521,6 +521,8 @@ const engine = (() => {
         if(!mustHit){const result=payout(playerHands,value,false,n===2&&value===21);dealerMemo.set(key,result);return result;}
         const left=shoe.reduce((sum,n)=>sum+n,0);
         if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
+        // The cap applies to states that require further recursion, not terminal settlements.
+        if(++states>MAX_STATES){overflow=true;return null;}
         let ev=0;
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
         // dealer draws. Aggregate their probability into one branch instead
@@ -743,13 +745,14 @@ const engine = (() => {
       const finals=finalHands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
       const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0)+'|'+n+'|'+finals;
       if(dealerMemo.has(key))return dealerMemo.get(key);
-      if(++states>MAX_STATES){overflow=true;return null;}
       const value=total(raw,aces);
       if(finalHands.every(h=>total(h.raw,h.aces)>21)){const loss=-finalHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,loss);return loss;}
       if(value>21){const result=payout(finalHands,value,true,false);dealerMemo.set(key,result);return result;}
       if(value>=17){const natural=n===2&&value===21;const result=payout(finalHands,value,false,natural);dealerMemo.set(key,result);return result;}
       const cardsLeft=cs.reduce((sum,n)=>sum+n,0);
       if(!cardsLeft){const result=payout(finalHands,value,false,false);dealerMemo.set(key,result);return result;}
+      // The cap applies to states that require further recursion, not terminal settlements.
+      if(++states>MAX_STATES){overflow=true;return null;}
       let ev=0;
       for(let i=0;i<cs.length;i++)if(cs[i]){
         const next=dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,finalHands);
@@ -975,7 +978,6 @@ const engine = (() => {
         const terminalHands=hands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0)+'|'+n+'|'+terminalHands;
         if(dealerStates.has(key))return dealerStates.get(key);
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         if(hands.every(h=>total(h.raw,h.aces)>21)){
           const result=-hands.reduce((sum,h)=>sum+h.bet,0);dealerStates.set(key,result);return result;
         }
@@ -991,6 +993,8 @@ const engine = (() => {
         if(!left){
           const result=jointPayout(hands,dealerTotal,false,false);dealerStates.set(key,result);return result;
         }
+        // The cap applies to states that require further recursion, not terminal settlements.
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         let ev=0;
         for(let i=0;i<cs.length;i++)if(cs[i]){
           const next=dealerJointEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,hands);
