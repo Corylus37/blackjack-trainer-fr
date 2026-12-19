@@ -1088,7 +1088,7 @@ const engine = (() => {
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
         const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const pendingKey=hands.slice(index).map(h=>[total(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
+        const pendingKey=hands.slice(index).map(h=>[total(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairValue??0,h.locked?1:0].join(':')).join(';');
         const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
