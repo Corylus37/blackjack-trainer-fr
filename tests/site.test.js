@@ -152,7 +152,7 @@ assert.ok(app.includes("tableAdvice?.source==='table-split-cap'")&&app.includes(
 assert.ok(i18n.includes('Re-split EV is calculated from the complete table state')&&i18n.includes('El EV de la nueva división se calcula con el estado completo'),'Live table re-split advice must be translated into English and Spanish');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('const acePair=cards.length===2&&cards.every(c=>c.r===\'A\')'),'The split solver must explicitly recognize ace pairs');
 assert.ok(app.includes('EV de la séparation calculée sur sabot fini : ENHC S17'),'The UI must describe ace split EV without the previous non-ace limitation');
-assert.ok(app.includes('Re-séparer '+ " +fmt(advice.values.split)"),'The UI must display a dedicated EV for a forced live ace re-split');
+assert.ok(app.includes("Re-séparer '+fmt(advice.values.split)"),'The UI must display a dedicated EV for a forced live ace re-split');
 assert.ok(i18n.includes('Split EV calculated from the finite shoe: ENHC S17; split-ace draw and resplit rules are included')&&i18n.includes('EV de la séparation calculée sur sabot fini'),'Ace split EV scope must be translated into English and Spanish');
 
 
