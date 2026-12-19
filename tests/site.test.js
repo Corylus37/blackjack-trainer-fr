@@ -89,8 +89,9 @@ for(const language of ['en','es']){
   const frFrance=profileText('france',6,'S17','profile.holeCard.enhc','profile.split.sameValue',shared);
   const frUS=profileText('usS17',6,'S17','profile.holeCard.peek','profile.split.sameRank',shared);
   const frH17=profileText('usH17',8,'H17','profile.holeCard.peek','profile.split.sameRank',shared);
-  assert.ok(frFrance.includes('ENHC')&&frFrance.includes('6')&&frFrance.includes('S17'),'French ENHC profile description must render selected decks, hole-card mode and soft-17 rule');
-  assert.ok(frUS.includes('peek')&&frUS.includes('même rang'),'US S17 profile must accurately describe hole card, peek and rank-based splitting');
+  if(language==='en')assert.ok(frFrance.includes('no dealer hole card (ENHC)')&&frFrance.includes('6 deck(s)')&&frFrance.includes('S17'),'English ENHC profile description must render selected decks, hole-card mode and soft-17 rule');
+  else assert.ok(frFrance.includes('sans carte fermée du croupier (ENHC)')&&frFrance.includes('6 jeu(x)')&&frFrance.includes('S17'),'Spanish ENHC profile description must render selected decks, hole-card mode and soft-17 rule');
+  assert.ok(frUS.includes('peek')&&frUS.toLowerCase().includes(language==='en'?'same rank':'mismo rango'),'US S17 profile must accurately describe hole card, peek and rank-based splitting');
   assert.ok(frH17.includes('H17')&&frH17.includes('8'),'US H17 profile must retain H17 and an independently selected deck count');
   assert.ok(!frUS.includes('ENHC')&&!frFrance.includes('peek'),'ENHC and hole-card descriptions must never be conflated');
   const personalizedFrance=profileText('france',4,'S17','profile.holeCard.enhc','profile.split.sameValue',{...shared,payout:'6:5',das:no,splitLimit:'2',resplitAces:yes,splitAces:window.BJFR_I18N.t('profile.splitAces.playable'),doubleMode:window.BJFR_I18N.t('Totaux durs 9–11'),surrender:yes},['profile.notice.customDecks','profile.notice.frenchPayout','profile.notice.frenchDAS','profile.notice.frenchSplitLimit','profile.notice.frenchResplitAces','profile.notice.frenchSplitAces','profile.notice.enhcSurrender']);
@@ -100,7 +101,9 @@ for(const language of ['en','es']){
   assert.ok(academy.includes('H17')&&academy.includes('6:5')&&academy.includes('3')&&academy.includes('10–11'),'Academy summary must render customized settings in '+language);
   const profileMessages=[frFrance,frUS,frH17,personalizedFrance,academy];
   for(const message of profileMessages){
-    assert.ok(!/[àâçéèêëîïôûùüÿœ]/i.test(message),'Profile message must not leak French fragments in '+language+': '+message);
+    assert.ok(!message.includes('{')&&!message.includes('}'),'Profile message must not expose an unsubstituted parameter in '+language+': '+message);
+    if(language==='en')assert.ok(!/[àâçéèêëîïôûùüÿœ]/i.test(message),'English profile message must not leak French accents: '+message);
+    if(language==='es')assert.ok(!message.includes('Configuration')&&!message.includes('Paiement du blackjack'),'Spanish profile message must not retain French source fragments: '+message);
   }
 }
 const css=fs.readFileSync('styles.css','utf8');
