@@ -422,6 +422,14 @@
     'BONNES DÉCISIONS':'BUENAS DECISIONES',
     'PROFIL DE RÈGLES':'PERFIL DE REGLAS'
   });
+  Object.assign(dictionaries.en,{
+    '1 jeu':'1 deck','2 jeux':'2 decks','4 jeux':'4 decks','6 jeux':'6 decks','8 jeux':'8 decks',
+    'Oui':'Yes','Non':'No'
+  });
+  Object.assign(dictionaries.es,{
+    '1 jeu':'1 mazo','2 jeux':'2 mazos','4 jeux':'4 mazos','6 jeux':'6 mazos','8 jeux':'8 mazos',
+    'Oui':'Sí','Non':'No'
+  });
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply,subscribe};
   document.addEventListener('DOMContentLoaded',()=>{
     const selector=document.getElementById('language-select');
