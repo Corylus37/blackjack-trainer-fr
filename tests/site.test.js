@@ -76,6 +76,32 @@ for(const language of ['en','es']){
   assert.ok(!window.BJFR_I18N.t(hiddenCardMessage).includes('La carte fermée'),'Hole-card fallback must be translated in '+language);
   const surrenderMessage=' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare lorsque cette main initiale y est admissible.';
   assert.ok(!window.BJFR_I18N.t(surrenderMessage).includes('abandon tardif'),'Late-surrender eligibility note must be translated in '+language);
+  const profileText=(profile,decks,soft17,hole,splitMode,settings,notices=[])=>{
+    let value=window.BJFR_I18N.t('profile.description.'+profile)
+      .replace('{decks}',String(decks)).replace('{soft17}',soft17).replace('{holeCard}',window.BJFR_I18N.t(hole))
+      .replace('{splitMode}',window.BJFR_I18N.t(splitMode));
+    for(const [key,val] of Object.entries(settings))value=value.replaceAll('{'+key+'}',val);
+    for(const notice of notices)value+=' '+window.BJFR_I18N.t(notice);
+    return value;
+  };
+  const yes=window.BJFR_I18N.t('Oui'),no=window.BJFR_I18N.t('Non');
+  const shared={payout:'3:2',das:yes,splitLimit:'4',resplitAces:no,splitAces:window.BJFR_I18N.t('profile.splitAces.oneCard'),doubleMode:window.BJFR_I18N.t('Sur les deux premières cartes'),surrender:no};
+  const frFrance=profileText('france',6,'S17','profile.holeCard.enhc','profile.split.sameValue',shared);
+  const frUS=profileText('usS17',6,'S17','profile.holeCard.peek','profile.split.sameRank',shared);
+  const frH17=profileText('usH17',8,'H17','profile.holeCard.peek','profile.split.sameRank',shared);
+  assert.ok(frFrance.includes('sans carte fermée (ENHC)')&&frFrance.includes('6 jeu(x)'),'French ENHC profile description must render all selected parameters');
+  assert.ok(frUS.includes('carte fermée du croupier')&&frUS.includes('peek')&&frUS.includes('même rang'),'US S17 profile must accurately describe hole card, peek and rank-based splitting');
+  assert.ok(frH17.includes('H17')&&frH17.includes('8 jeu(x)'),'US H17 profile must retain H17 and an independently selected deck count');
+  assert.ok(!frUS.includes('sans carte fermée')&&!frFrance.includes('carte fermée du croupier'),'ENHC and hole-card descriptions must never be conflated');
+  const personalizedFrance=profileText('france',4,'S17','profile.holeCard.enhc','profile.split.sameValue',{...shared,payout:'6:5',das:no,splitLimit:'2',resplitAces:yes,splitAces:window.BJFR_I18N.t('profile.splitAces.playable'),doubleMode:window.BJFR_I18N.t('Totaux durs 9–11'),surrender:yes},['profile.notice.customDecks','profile.notice.frenchPayout','profile.notice.frenchDAS','profile.notice.frenchSplitLimit','profile.notice.frenchResplitAces','profile.notice.frenchSplitAces','profile.notice.enhcSurrender']);
+  assert.ok(personalizedFrance.includes('4 jeu(x)')&&personalizedFrance.includes('6:5')&&personalizedFrance.includes('2 mains'),'Personalized French profile must reflect the selected independent settings');
+  assert.ok(personalizedFrance.includes('six jeux')&&personalizedFrance.includes('diffère du profil français'),'Personalized French rules must disclose deviations from the reference profile');
+  const academy=window.BJFR_I18N.t('profile.academy.summary').replaceAll('{profile}',window.BJFR_I18N.t('profile.name.usH17')).replaceAll('{decks}','8').replaceAll('{payout}','6:5').replaceAll('{das}',no).replaceAll('{splitLimit}','3').replaceAll('{resplitAces}',yes).replaceAll('{doubleMode}',window.BJFR_I18N.t('Totaux durs 10–11')).replaceAll('{splitAces}',window.BJFR_I18N.t('profile.splitAces.playable')).replaceAll('{surrender}',yes);
+  assert.ok(academy.includes('H17')&&academy.includes('6:5')&&academy.includes('3')&&academy.includes('10–11'),'Academy summary must render customized settings in '+language);
+  const profileMessages=[frFrance,frUS,frH17,personalizedFrance,academy];
+  for(const message of profileMessages){
+    assert.ok(!/[àâçéèêëîïôûùüÿœ]/i.test(message),'Profile message must not leak French fragments in '+language+': '+message);
+  }
 }
 const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
