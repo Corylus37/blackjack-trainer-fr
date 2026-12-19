@@ -101,8 +101,10 @@ const engine = (() => {
     const t=total(cards);
     return t<17 || (t===17 && isSoft(cards) && getProfile(profileId).dealerSoft17==='hit');
   }
-  // Exact insurance EV from the unseen finite shoe. The hidden dealer card is
-  // supplied separately for hole-card games because it has left the shoe array.
+  // Exact next-card insurance EV from the current unseen-card distribution.
+  // For hole-card games, the hidden dealer card is supplied separately because
+  // it has left the shoe array. This snapshot is not the full ENHC insurance EV:
+  // player draws occur before the dealer's second card is dealt in that mode.
   // EVs are net profit per insurance stake and per original player wager.
   function insuranceEV(remainingCards, hiddenCard=null) {
     if(!Array.isArray(remainingCards))return null;
