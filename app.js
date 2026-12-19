@@ -245,13 +245,23 @@
     const evBox=$('strategy-ev-values');
     if(advancedStrategy&&round?.insuranceOffer&&round.dealer?.[0]?.r==='A'){
       if(E.getProfile(ruleProfile).noHoleCard){
-        const message='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
-        evBox.hidden=false;evBox.textContent=window.BJFR_I18N?.t(message)||message;
+        const probability=advice?.insuranceProbability;
+        if(Number.isFinite(probability)){
+          const ev=0.5*(3*probability-1),pct=formatNumber(probability*100,{minimumFractionDigits:2,maximumFractionDigits:2}),formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});
+          evBox.hidden=false;
+          evBox.textContent=(window.BJFR_I18N?.t('Assurance — probabilité de blackjack du croupier : ')||'Assurance — probabilité de blackjack du croupier : ')+pct+(window.BJFR_I18N?.t(' %. EV nette par mise initiale : ')||' %. EV nette par mise initiale : ')+formatted+(window.BJFR_I18N?.t(' unité(s) de mise.')||' unité(s) de mise.')+(window.BJFR_I18N?.t(' (selon la politique principale optimale).')||' (selon la politique principale optimale).');
+        }else{
+          const message='Assurance — EV exacte indisponible : aucune politique ENHC complète n’a été calculée pour cette main (plafond de calcul ou stratégie de référence).';
+          evBox.hidden=false;evBox.textContent=window.BJFR_I18N?.t(message)||message;
+        }
       }else{
         const unseen=shoe.filter(card=>!card.cut);
         const insurance=E.insuranceEV(unseen,round.dealerHole);
-        if(insurance){const pct=formatNumber(insurance.probability*100,{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
-        else {evBox.hidden=true;evBox.textContent='';}
+        if(insurance){
+          const pct=formatNumber(insurance.probability*100,{minimumFractionDigits:2,maximumFractionDigits:2}),ev=insurance.evPerInitialBet,formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});
+          evBox.hidden=false;
+          evBox.textContent=(window.BJFR_I18N?.t('Assurance — probabilité de blackjack du croupier : ')||'Assurance — probabilité de blackjack du croupier : ')+pct+(window.BJFR_I18N?.t(' %. EV nette par mise initiale : ')||' %. EV nette par mise initiale : ')+formatted+(window.BJFR_I18N?.t(' unité(s) de mise.')||' unité(s) de mise.');
+        }else {evBox.hidden=true;evBox.textContent='';}
       }
     }
     else if(advancedStrategy&&(advice?.source==='composition'||advice?.source==='split-composition'||advice?.source==='table-split-composition')&&advice.values){const fmt=n=>(n>0?'+':'')+formatNumber(n,{minimumFractionDigits:3,maximumFractionDigits:3}),surrenderEV=Number.isFinite(advice.values.surrender)?' · Abandonner '+fmt(advice.values.surrender):'',splitEV=Number.isFinite(advice.values.split)?' · Séparer '+fmt(advice.values.split):'';evBox.hidden=false;evBox.textContent=advice.values.hit===null&&Number.isFinite(advice.values.split)?'EV nette par mise initiale — Re-séparer '+fmt(advice.values.split)+'.':advice.values.hit===null?'Blackjack naturel — EV nette : '+fmt(advice.values.stand)+' unité(s) de mise initiale.':'EV nette par mise initiale — Rester '+fmt(advice.values.stand)+' · Tirer '+fmt(advice.values.hit)+' · Doubler '+(advice.values.double===null?'non autorisé':fmt(advice.values.double))+splitEV+surrenderEV+'.';}
