@@ -385,11 +385,11 @@ const engine = (() => {
   function recommendComposition(cards, dealerRank, remainingCards, profileId='france', fromSplit=false, hiddenCard=null, allowSurrender=false) {
     const profile=getProfile(profileId);
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
-    // Exact split EV currently supports non-ace pairs in ENHC S17, including
-    // non-ace re-splitting up to the configured hand limit. Unsupported rules
-    // and state-cap exits retain the reference chart without partial EV.
+    // Exact split EV supports non-ace pairs and split aces on ENHC S17.
+    // Ace branches respect one-card-only and re-split-ace settings.
     const pair=canSplit(cards,profileId);
-    const splitEligible=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2&&cards.every(c=>c.r!=='A');
+    const acePair=cards.length===2&&cards.every(c=>c.r==='A');
+    const splitEligible=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2;
     if(pair&&!splitEligible)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
     if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender);
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
@@ -445,7 +445,7 @@ const engine = (() => {
       const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank);
       const dealerAces=dealerRank==='A'?1:0;
       function splitDoubleAllowed(hand){
-        if(hand.count!==2||!profile.doubleAfterSplit)return false;
+        if(hand.count!==2||!profile.doubleAfterSplit||hand.locked)return false;
         if(profile.doubleMode==='any-two')return true;
         const soft=hand.aces>0&&hand.raw+10<=21;
         if(soft)return false;
@@ -498,11 +498,15 @@ const engine = (() => {
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
-        const stood=hands.slice();stood[index]={...hand,done:true};
-        let best=solveHands(stood,index+1,cs);
-        if(best===null)return null;
         const left=cs.reduce((a,b)=>a+b,0);
-        if(left){
+        const aceLocked=!!hand.locked;
+        let best=null;
+        if(!aceLocked){
+          const stood=hands.slice();stood[index]={...hand,done:true};
+          best=solveHands(stood,index+1,cs);
+          if(best===null)return null;
+        }
+        if(left&&!aceLocked){
           let hitEV=0,doubleEV=0;
           const canDouble=splitDoubleAllowed(hand);
           for(let i=0;i<cs.length;i++)if(cs[i]){
@@ -523,9 +527,10 @@ const engine = (() => {
           best=Math.max(best,hitEV);
           if(canDouble)best=Math.max(best,doubleEV);
         }
-        // Re-split non-ace pairs as part of the same table state. Both new
-        // hands draw from the shared shoe before either hand is played.
-        const canResplit=hand.count===2&&hand.pairValue!==null&&hand.pairValue!==11&&hands.length<profile.maxSplitHands;
+        // Re-split non-ace pairs and, when enabled, aces. Both new hands
+        // receive one card from the shared shoe before either hand is played.
+        const acePairNow=hand.count===2&&hand.pairValue===1;
+        const canResplit=hand.count===2&&hand.pairValue!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands;
         if(canResplit&&left>=2){
           let resplitEV=0;
           for(let first=0;first<cs.length;first++)if(cs[first]){
@@ -533,9 +538,16 @@ const engine = (() => {
             for(let second=0;second<afterFirst.length;second++)if(afterFirst[second]){
               const probability=pFirst*(afterFirst[second]/leftAfterFirst),afterSecond=add(afterFirst,second);
               const firstValue=cardRaw(first),secondValue=cardRaw(second);
-              const firstTotal=total(hand.pairValue+firstValue,0),secondTotal=total(hand.pairValue+secondValue,0);
-              const firstHand={raw:hand.pairValue+firstValue,aces:0,count:2,bet:hand.bet,done:firstTotal>=21,pairValue:firstValue===hand.pairValue?hand.pairValue:null};
-              const secondHand={raw:hand.pairValue+secondValue,aces:0,count:2,bet:hand.bet,done:secondTotal>=21,pairValue:secondValue===hand.pairValue?hand.pairValue:null};
+              const aceSplit=hand.pairValue===1;
+              const firstRaw=hand.pairValue+firstValue,secondRaw=hand.pairValue+secondValue;
+              const firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
+              const firstTotal=total(firstRaw,firstAces),secondTotal=total(secondRaw,secondAces);
+              const firstPair=firstValue===hand.pairValue,secondPair=secondValue===hand.pairValue;
+              const lockFirst=aceSplit&&profile.splitAcesOneCard,lockSecond=aceSplit&&profile.splitAcesOneCard;
+              const firstCanResplit=aceSplit&&firstPair&&profile.resplitAces&&hands.length<profile.maxSplitHands;
+              const secondCanResplit=aceSplit&&secondPair&&profile.resplitAces&&hands.length<profile.maxSplitHands;
+              const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null};
+              const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null};
               const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
               const value=solveHands(resplitHands,index,afterSecond);
               if(value===null)return null;
@@ -556,9 +568,13 @@ const engine = (() => {
           const probability=firstProbability*(afterFirst[second]/leftAfterFirst),afterSecond=add(afterFirst,second);
           const secondRaw=rankRaw(cards[1].r)+cardRaw(second),secondAces=rankAce(cards[1].r)+cardAce(second);
           const firstTotal=total(firstRaw,firstAces),secondTotal=total(secondRaw,secondAces);
+          const firstPair=cardRaw(first)===rankRaw(cards[0].r),secondPair=cardRaw(second)===rankRaw(cards[1].r);
+          const firstAceCanResplit=acePair&&firstPair&&profile.resplitAces&&profile.maxSplitHands>2;
+          const secondAceCanResplit=acePair&&secondPair&&profile.resplitAces&&profile.maxSplitHands>2;
+          const lockFirst=acePair&&profile.splitAcesOneCard,lockSecond=acePair&&profile.splitAcesOneCard;
           const hands=[
-            {raw:firstRaw,aces:firstAces,count:2,bet:1,done:firstTotal>=21,pairValue:cardRaw(first)===rankRaw(cards[0].r)?rankRaw(cards[0].r):null},
-            {raw:secondRaw,aces:secondAces,count:2,bet:1,done:secondTotal>=21,pairValue:cardRaw(second)===rankRaw(cards[1].r)?rankRaw(cards[1].r):null}
+            {raw:firstRaw,aces:firstAces,count:2,bet:1,done:lockFirst?!firstAceCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?rankRaw(cards[0].r):null},
+            {raw:secondRaw,aces:secondAces,count:2,bet:1,done:lockSecond?!secondAceCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?rankRaw(cards[1].r):null}
           ];
           const value=solveHands(hands,0,afterSecond);
           if(value===null)return null;
