@@ -224,16 +224,17 @@
     const profileBase=profileMessage
       .replace('{decks}',String(selectedDecks))
       .replace('{soft17}',profile.dealerSoft17==='stand'?'S17':'H17')
-      .replace('{holeCard}',profile.holeCard?translate('profile.holeCard.peek'):translate('profile.holeCard.enhc'))
+      .replace('{holeCard}',translate(profile.holeCard?'profile.holeCard.peek':'profile.holeCard.enhc'))
       .replace('{splitMode}',translate(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank'));
+    const yesNo=value=>translate(value?'Oui':'Non');
     const ruleValues={
       '{payout}':payoutLabel,
-      '{das}':translate(selectedDoubleAfterSplit?'Oui':'Non'),
+      '{das}':yesNo(selectedDoubleAfterSplit),
       '{splitLimit}':String(selectedMaxSplitHands),
-      '{resplitAces}':translate(selectedResplitAces?'Oui':'Non'),
+      '{resplitAces}':yesNo(selectedResplitAces),
       '{splitAces}':translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),
       '{doubleMode}':translate(doubleModeLabels[selectedDoubleMode]),
-      '{surrender}':translate(selectedSurrender?'Oui':'Non')
+      '{surrender}':yesNo(selectedSurrender)
     };
     let profileText=profileBase;
     for(const [token,value] of Object.entries(ruleValues))profileText=profileText.replaceAll(token,value);
