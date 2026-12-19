@@ -154,27 +154,38 @@ const engine = (() => {
     const handTotal=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
     const initial=[];
     for(let i=0;i<counts.length;i++)if(i!==forbidden&&counts[i])initial.push({counts:dec(counts,i),holeRaw:cardRaw(i),holeAces:cardAce(i),weight:counts[i]/allowedTotal});
-    const dealerMemo=new Map(),playerMemo=new Map();
-    function dealerEV(cs,raw,aces,n,playerTotal){
-      const key=cs.join(',')+'|'+handTotal(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+playerTotal;
-      if(dealerMemo.has(key))return dealerMemo.get(key);
+    const dealerOutcomeMemo=new Map(),playerMemo=new Map();
+    function dealerOutcomeDistribution(cs,raw,aces){
       const value=handTotal(raw,aces),soft=aces>0&&raw+10<=21;
-      if(value>21){dealerMemo.set(key,1);return 1;}
-      const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
-      if(!mustHit){
-        const natural=n===2&&value===21;
-        const result=natural?-1:value>playerTotal?-1:value<playerTotal?1:0;
-        dealerMemo.set(key,result);return result;
+      // The successful peek excludes natural-completing hole-card scenarios.
+      const key=cs.join(',')+'|'+value+'|'+(soft?1:0);
+      if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
+      const distribution=new Float64Array(24);
+      if(value>21)distribution[1]=1;
+      else if(value>=17&&!(value===17&&soft&&profile.dealerSoft17==='hit'))distribution[value+2]=1;
+      else{
+        const left=cs.reduce((sum,n)=>sum+n,0);
+        if(!left)distribution[value+2]=1;
+        else for(let i=0;i<cs.length;i++)if(cs[i]){
+          const next=dealerOutcomeDistribution(dec(cs,i),raw+cardRaw(i),aces+cardAce(i));
+          const probability=cs[i]/left;
+          for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
+        }
       }
-      const left=cs.reduce((sum,n)=>sum+n,0);
-      if(!left){const result=value>playerTotal?-1:value<playerTotal?1:0;dealerMemo.set(key,result);return result;}
+      dealerOutcomeMemo.set(key,distribution);return distribution;
+    }
+    function dealerEV(cs,raw,aces,playerTotal){
+      const distribution=dealerOutcomeDistribution(cs,raw,aces);
       let ev=0;
-      for(let i=0;i<cs.length;i++)if(cs[i])ev+=(cs[i]/left)*dealerEV(dec(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal);
-      dealerMemo.set(key,ev);return ev;
+      for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+        const natural=outcome===0,bust=outcome===1,dealerTotal=natural?21:bust?22:outcome-2;
+        ev+=distribution[outcome]*(natural?-1:bust?1:dealerTotal>playerTotal?-1:dealerTotal<playerTotal?1:0);
+      }
+      return ev;
     }
     function standEV(scenarios,raw,aces){
       const playerTotal=handTotal(raw,aces);
-      return scenarios.reduce((sum,s)=>sum+s.weight*dealerEV(s.counts,upRaw+s.holeRaw,upAces+s.holeAces,2,playerTotal),0);
+      return scenarios.reduce((sum,s)=>sum+s.weight*dealerEV(s.counts,upRaw+s.holeRaw,upAces+s.holeAces,playerTotal),0);
     }
     function drawBranches(scenarios){
       const probabilities=Array(10).fill(0);
@@ -925,23 +936,35 @@ const engine = (() => {
     const cardRaw=i=>i===0?1:i===9?10:i+1;
     const cardAce=i=>i===0?1:0;
     const total=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
-    const dealerMemo=new Map(), playerMemo=new Map();
+    const dealerOutcomeMemo=new Map(),playerMemo=new Map();
+    function dealerOutcomeDistribution(cs,raw,aces,n){
+      const value=total(raw,aces),soft=aces>0&&raw+10<=21;
+      const key=cs.join(',')+'|'+value+'|'+(soft?1:0)+'|'+n;
+      if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
+      const distribution=new Float64Array(24);
+      if(value>21)distribution[1]=1;
+      else if(n===2&&value===21)distribution[0]=1;
+      else if(value>=17&&!(value===17&&soft&&profile.dealerSoft17==='hit'))distribution[value+2]=1;
+      else{
+        const left=cs.reduce((a,b)=>a+b,0);
+        if(!left)distribution[value+2]=1;
+        else for(let i=0;i<cs.length;i++)if(cs[i]){
+          const next=dealerOutcomeDistribution(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1);
+          const probability=cs[i]/left;
+          for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
+        }
+      }
+      dealerOutcomeMemo.set(key,distribution);return distribution;
+    }
     function dealerEV(cs,raw,aces,n,playerTotal,playerNatural){
-      const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+n+'|'+playerTotal+'|'+(playerNatural?1:0);
-      if(dealerMemo.has(key))return dealerMemo.get(key);
-      const t=total(raw,aces);
-      if(t>21){const result=playerNatural?profile.blackjackPayout:1;dealerMemo.set(key,result);return result;}
-      if(t>=17){
-        const dealerNatural=n===2&&t===21;
-        const result=playerNatural?(dealerNatural?0:profile.blackjackPayout):(dealerNatural?-1:t>playerTotal?-1:t<playerTotal?1:0);
-        dealerMemo.set(key,result);return result;
+      const distribution=dealerOutcomeDistribution(cs,raw,aces,n);
+      let ev=0;
+      for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+        const natural=outcome===0,bust=outcome===1,dealerTotal=natural?21:bust?22:outcome-2;
+        const payoff=playerNatural?(natural?0:profile.blackjackPayout):bust?1:natural?-1:dealerTotal>playerTotal?-1:dealerTotal<playerTotal?1:0;
+        ev+=distribution[outcome]*payoff;
       }
-      let ev=0,left=cs.reduce((a,b)=>a+b,0);
-      if(!left)return playerNatural?profile.blackjackPayout:(total(raw,aces)>playerTotal?-1:total(raw,aces)<playerTotal?1:0);
-      for(let i=0;i<cs.length;i++)if(cs[i]){
-        ev+=(cs[i]/left)*dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal,playerNatural);
-      }
-      dealerMemo.set(key,ev);return ev;
+      return ev;
     }
     function standEV(cs,raw,aces,playerNatural=false){
       const up=dealerRank==='A'?1:rankValue(dealerRank);

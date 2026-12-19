@@ -112,7 +112,11 @@ assert.equal(E.recommend(c('A','A'),'9'),'split');
 const finite=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K','A','10','10','10','10','10','10','10','10','10','10','10','10'));
 assert.ok(finite&&['hit','stand','double'].includes(finite.action));
 const fullShoe=E.createShoe(()=>0.5).filter(x=>!x.cut);
+const fullShoeStart=Date.now();
 const fullShoeAdvice=E.recommendComposition(c('10','6'),'10',fullShoe);
+const fullShoeElapsed=Date.now()-fullShoeStart;
+console.log('Full six-deck ENHC composition bounded runtime:',fullShoeElapsed+'ms; result:',fullShoeAdvice?.source||fullShoeAdvice?.action);
+assert.ok(fullShoeElapsed<3000,'Full-shoe ENHC composition must remain responsive');
 for(const decks of [1,2,4,6,8]){
   const configured=E.createShoe(()=>0.5,decks);
   assert.equal(configured.filter(x=>!x.cut).length,52*decks-5,'Shoe must contain selected decks minus five burned cards');
@@ -127,7 +131,11 @@ for(const rank of ['10','6','10','5']){
   assert.notEqual(index,-1,'Full-shoe hole-card scenario must contain the known '+rank+' card');
   fullHoleShoe.splice(index,1);
 }
+const fullHoleStart=Date.now();
 const fullHoleAdvice=E.recommendComposition(c('10','6'),'10',fullHoleShoe,'usS17',false,{r:'5',s:'♠'});
+const fullHoleElapsed=Date.now()-fullHoleStart;
+console.log('Full six-deck US hole-card composition bounded runtime:',fullHoleElapsed+'ms; result:',fullHoleAdvice?.source||fullHoleAdvice?.action);
+assert.ok(fullHoleElapsed<3000,'Full-shoe hole-card composition must remain responsive');
 assert.ok(fullHoleAdvice&&fullHoleAdvice.source==='composition','A full six-deck hole-card/peek composition must return a complete EV rather than freeze or silently fall back');
 const fullSplitShoe=fullShoe.slice();
 for(const rank of ['8','8','6']){
