@@ -222,8 +222,10 @@ assert.equal(splitAdvice.action,'split','The solver compares split EV against st
 const mixedTenPairAdvice=E.recommendComposition(c('10','J'),'6',splitTens,'france');
 assert.equal(mixedTenPairAdvice.source,'split-composition','The French equal-value rule is evaluated for mixed ten-value ranks');
 assert.equal(mixedTenPairAdvice.values.split,2,'Mixed ten-value split hands are evaluated as ordinary 20s, not naturals');
+E.setDoubleAfterSplit(false);
 const splitTwentyOneAdvice=E.recommendComposition(c('10','10'),'6',c('A','A','10','10'),'france');
 assert.equal(splitTwentyOneAdvice.values.split,2,'A 21 made on each split hand wins one unit per hand, not the natural 3:2 premium');
+E.setDoubleAfterSplit(true);
 assert.equal(E.recommendComposition(splitPair,'6',splitTens,'usS17').source,'basic-pair','Hole-card profiles remain outside Phase A');
 assert.equal(E.recommendComposition(splitPair,'6',splitTens,'usH17').source,'basic-pair','H17 profiles remain outside Phase A');
 E.setMaxSplitHands(4);
