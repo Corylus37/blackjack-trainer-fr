@@ -828,7 +828,7 @@ const engine = (() => {
       return null;
     }
     const activeHand=hands[activeIndex],acePairNow=activeHand.pairValue===1;
-    const canSplitNow=activeHand.pairValue!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands;
+    const canSplitNow=activeHand.pairValue!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands&&counts.reduce((sum,n)=>sum+n,0)>=2;
     const values={stand:activeHand.locked?null:rootAction('stand'),hit:activeHand.locked?null:rootAction('hit'),double:!activeHand.locked&&canDouble(activeHand)?rootAction('double'):null};
     values.split=canSplitNow?rootAction('split'):null;
     if(overflow||(!activeHand.locked&&(values.stand===null||values.hit===null||(canDouble(activeHand)&&values.double===null)))||(canSplitNow&&values.split===null))return {source:'table-split-cap'};
