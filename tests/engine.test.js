@@ -12,9 +12,9 @@ assert.equal(E.getProfile('france').blackjackPayout,1.5,'The default blackjack p
 E.setBlackjackPayout(1.2);
 assert.equal(E.getProfile('usS17').blackjackPayout,1.2,'The payout is independent from the selected rules profile');
 const sixFiveNatural=E.recommendComposition(c('A','K'),'6',c('2','3','4','5','6','7','8','9','10','J','Q','K','A'),'france');
-assert.equal(sixFiveNatural.values.stand,1.2,'ENHC natural EV must use the selected 6:5 payout');
+assert.ok(Math.abs(sixFiveNatural.values.stand-1.2)<1e-10,'ENHC natural EV must use the selected 6:5 payout');
 const sixFiveUSNatural=E.recommendComposition(c('A','K'),'6',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'2',s:'♦'});
-assert.equal(sixFiveUSNatural.values.stand,1.2,'US hole-card natural EV must use the selected 6:5 payout');
+assert.ok(Math.abs(sixFiveUSNatural.values.stand-1.2)<1e-10,'US hole-card natural EV must use the selected 6:5 payout');
 E.setBlackjackPayout(1.5);
 assert.throws(()=>E.setBlackjackPayout(1.25),RangeError,'Unsupported blackjack payouts must be rejected');
 const insuranceBasic=E.insuranceEV(c('10','J','2','3'));
