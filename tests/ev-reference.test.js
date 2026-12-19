@@ -45,7 +45,7 @@ function referenceValues(hand,dealer,shoe,fromSplit=false){
   for(let i=0;i<shoe.length;i++){
     const next=[...hand,shoe[i]],remaining=removeAt(shoe,i),value=total(next);
     hit+=(value>21?-1:bestAfterDraw(next,dealer,remaining))/shoe.length;
-    double+=(value>21?-2:2*standEV(next,dealer,remaining))/shoe.length;
+    if(double!==null)double+=(value>21?-2:2*standEV(next,dealer,remaining))/shoe.length;
   }
   let action='stand',best=stand;
   if(hit>best+1e-10){action='hit';best=hit;}
