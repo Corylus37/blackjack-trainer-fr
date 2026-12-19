@@ -249,7 +249,7 @@
       }else{
         const unseen=shoe.filter(card=>!card.cut);
         const insurance=E.insuranceEV(unseen,round.dealerHole);
-        if(insurance){const pct=formatNumber(insurance.probability*100,{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+ev.toFixed(3);evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
+        if(insurance){const pct=formatNumber(insurance.probability*100,{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+formatNumber(ev,{minimumFractionDigits:3,maximumFractionDigits:3});evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
         else {evBox.hidden=true;evBox.textContent='';}
       }
     }
