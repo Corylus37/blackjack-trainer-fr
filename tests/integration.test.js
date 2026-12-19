@@ -668,3 +668,30 @@ console.log('Phase D2 live hole-card ace re-split integration passed.');
 
 
 
+
+
+// ENHC insurance probability cannot be presented as exact before player actions:
+// the dealer's second card is drawn only after the player has finished drawing.
+const enhcInsuranceEVStore=new Map([['bjfr-advanced-strategy','true']]);
+const enhcInsuranceEVStorage={getItem:key=>enhcInsuranceEVStore.has(key)?enhcInsuranceEVStore.get(key):null,setItem:(key,value)=>enhcInsuranceEVStore.set(key,String(value))};
+const enhcInsuranceEVElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const enhcInsuranceEVDocument={...document,getElementById:id=>enhcInsuranceEVElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const enhcInsuranceEVWindow={addEventListener(){}};
+const enhcInsuranceEVContext={...context,document:enhcInsuranceEVDocument,window:enhcInsuranceEVWindow,localStorage:enhcInsuranceEVStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),enhcInsuranceEVContext);
+enhcInsuranceEVDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),enhcInsuranceEVContext);
+enhcInsuranceEVContext.window.BJEngine.createShoe=()=>[
+  {r:'2',s:'♣'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'5',s:'♠'},
+  {r:'10',s:'♣'},{r:'A',s:'♥'},{r:'8',s:'♠'}
+];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),enhcInsuranceEVContext);
+enhcInsuranceEVElements.get('deal').click();
+assert.equal(enhcInsuranceEVElements.get('insure').disabled,false,'ENHC insurance remains available when the dealer shows an ace');
+assert.equal(enhcInsuranceEVElements.get('strategy-ev-values').hidden,false,'Advanced mode explains the ENHC insurance EV limitation');
+assert.ok(enhcInsuranceEVElements.get('strategy-ev-values').textContent.includes('EV exacte indisponible en ENHC'),'ENHC must not display an immediate-next-card probability as exact insurance EV');
+assert.ok(!enhcInsuranceEVElements.get('strategy-ev-values').textContent.includes('probabilité de blackjack du croupier'),'ENHC must not display a misleading exact probability');
+enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
+enhcInsuranceEVElements.get('strategy-mode-toggle').click();
+assert.equal(enhcInsuranceEVElements.get('strategy-mode-toggle').textContent,'Advanced mode: off','Language switch remains functional after ENHC insurance warning');
+console.log('ENHC insurance EV scope warning passed.');
