@@ -120,7 +120,7 @@ assert.ok(fullShoeAdvice&&['hit','stand','double'].includes(fullShoeAdvice.actio
 assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'split-cap','A re-split search that exceeds the state cap must not display partial EV');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'france').source,'split-cap','French same-value tens enter the exact split solver and fall back explicitly at the state cap');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'composition','US same-rank split rules must not treat ten and jack as a pair');
-assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'basic-pair','US same-rank pairs must retain the split-chart recommendation');
+assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'split-cap','A US split search that reaches the state cap must retain the chart without partial EV');
 assert.equal(E.dealerShouldHit(c('A','6')),false);
 assert.equal(E.dealerShouldHit(c('10','7')),false);
 assert.equal(E.nextActiveIndex([{done:false},{done:true}],1),0);
