@@ -95,3 +95,5 @@ Documents de préparation interne : [brouillon de confidentialité](docs/PRIVACY
 
 
 Le mode EV avancé affiche désormais les EV nettes par mise initiale pour rester, tirer et doubler lorsque le calcul fini-sabot est disponible (profil France ENHC S17). Pour les paires, il signale explicitement que l'EV du split n'est pas calculée. Pour les profils américains à carte fermée, il reste sur le tableau stratégique adapté et n'affiche pas de valeur d'EV non modélisée.
+
+La variante France est un profil pédagogique précis inspiré du cadre réglementaire français ; elle ne prétend pas représenter toutes les tables françaises. Le règlement intérieur de chaque établissement peut modifier les possibilités de séparation, d'abandon ou de double.

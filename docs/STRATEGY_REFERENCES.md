@@ -1,0 +1,36 @@
+# Références de stratégie et périmètre des profils
+
+Ce document identifie les références utilisées pour établir les premiers profils. Les tableaux sont des références pédagogiques à valider indépendamment ; ils ne constituent pas une certification.
+
+## France — ENHC, six jeux, S17, DOA, DAS
+
+- Le cadre réglementaire français décrit six jeux, cinq cartes brûlées, un talon d'au moins un jeu, la distribution d'une seule carte au croupier avant les décisions du joueur, le maintien à 17 ou plus, le paiement du blackjack à 3:2, la séparation des cartes de même valeur, une seule séparation de paire d'As avec une carte par As, et le double sur les deux premières cartes. Le règlement intérieur peut prévoir des restrictions supplémentaires.
+- Source réglementaire : arrêté du 14 mai 2007 relatif à la réglementation des jeux dans les casinos, article 55-4 : https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000044167422
+- Référence stratégique ENHC utilisée comme point de départ : UK-21, tableau six jeux, S17, double sur deux cartes (DOA), double après séparation (DAS), avec re-séparation des As : https://www.uk-21.org/BJ-ENHC-BS-TABLE.shtml
+- **Différence à valider** : le tableau UK-21 indique la re-séparation des As, tandis que le profil France de l'application ne l'autorise pas conformément au cadre retenu. Les conséquences stratégiques doivent être vérifiées indépendamment avant de présenter ce tableau comme exact pour cette configuration.
+
+## États-Unis — six jeux, hole card, peek, S17
+
+- Référence de base : Wizard of Odds, stratégie 4 à 8 jeux, tableaux S17/H17 : https://wizardofodds.com/games/blackjack/strategy/4-decks/
+- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As. Les décisions de surrender du tableau source sont écartées puisque le profil n'autorise pas l'abandon.
+
+## États-Unis — six jeux, hole card, peek, H17
+
+- Même référence générale que ci-dessus. Les différences stratégiques H17 appliquées sont notamment : hard 11 contre As doublé, A,7 contre 2 doublé et A,8 contre 6 doublé, en plus du tirage du croupier sur 17 souple.
+- Source complémentaire sur les probabilités du croupier après peek : Wizard of Odds, dealer odds under U.S. rules : https://wizardofodds.com/games/blackjack/dealer-odds-blackjack-us-rules/
+
+## Calcul d'espérance
+
+Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et doubler en énumérant les tirages possibles sans remplacement à partir de la composition restante du sabot. Les valeurs sont exprimées en unités de mise initiale. Un test déterministe couvre un sabot réduit où les résultats exacts sont connus.
+
+Limites :
+- EV du split non calculée ;
+- stratégie de split issue du tableau de référence ;
+- pas d'EV avancée exacte pour les profils US à carte fermée ;
+- aucun profil H17 sans carte fermée n'est actuellement fourni ;
+- aucun résultat n'a été validé par un audit externe indépendant.
+
+## Autres profils à étudier
+
+Wizard of Odds décrit aussi un profil européen à six jeux, S17, ENHC, double limité aux totaux durs 9 à 11 et DAS : https://wizardofodds.com/games/blackjack/strategy/european/
+Ce profil n'est pas encore proposé dans l'application. Il ne faut pas le confondre avec le profil France DOA.

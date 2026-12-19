@@ -65,3 +65,9 @@ assert.equal(E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','
 assert.equal(E.canSplit(c('10','J'),'france'),true,'French profile allows equal-value split');
 assert.equal(E.canSplit(c('10','J'),'usS17'),false,'US profile requires same rank');
 assert.equal(E.getProfile('usS17').resplitAces,false,'US simulator profile does not claim ace resplitting');
+
+const deterministic=E.recommendComposition(c('10','9'),'6',c('10','10'),'france');
+assert.equal(deterministic.action,'stand','Deterministic finite-shoe EV should choose stand');
+assert.equal(deterministic.values.stand,1,'Dealer must bust with the only two remaining ten-value cards');
+assert.equal(deterministic.values.hit,-1,'Hitting draws a ten and busts');
+assert.equal(deterministic.values.double,-2,'Doubling draws a ten and loses two units');
