@@ -52,6 +52,7 @@ assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Next card (3/10)','Dyn
 assert.equal(window.BJFR_I18N.t('manches jouées'),'hands played','Played-hands label must translate to English');
 assert.equal(window.BJFR_I18N.t('BONNES DÉCISIONS'),'GOOD DECISIONS','Academy correct-decisions label must translate to English');
 assert.equal(window.BJFR_I18N.t('PROFIL DE RÈGLES'),'RULES PROFILE','Rules profile heading must translate to English');
+for(const [source,translated] of [['1 jeu','1 deck'],['2 jeux','2 decks'],['4 jeux','4 decks'],['6 jeux','6 decks'],['8 jeux','8 decks'],['Oui','Yes'],['Non','No']])assert.equal(window.BJFR_I18N.t(source),translated,'Rule selector option must translate to English: '+source);
 window.BJFR_I18N.setLanguage('es');
 assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic level labels refresh when switching to Spanish');
 assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
@@ -62,6 +63,7 @@ assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Carta siguiente (3/10)
 assert.equal(window.BJFR_I18N.t('manches jouées'),'partidas jugadas','Played-hands label must translate to Spanish');
 assert.equal(window.BJFR_I18N.t('BONNES DÉCISIONS'),'BUENAS DECISIONES','Academy correct-decisions label must translate to Spanish');
 assert.equal(window.BJFR_I18N.t('PROFIL DE RÈGLES'),'PERFIL DE REGLAS','Rules profile heading must translate to Spanish');
+for(const [source,translated] of [['1 jeu','1 mazo'],['2 jeux','2 mazos'],['4 jeux','4 mazos'],['6 jeux','6 mazos'],['8 jeux','8 mazos'],['Oui','Sí'],['Non','No']])assert.equal(window.BJFR_I18N.t(source),translated,'Rule selector option must translate to Spanish: '+source);
 window.BJFR_I18N.setLanguage('fr');
 assert.ok(elements.get('level-label').textContent.startsWith('Niveau '),'Dynamic level labels return to French');
 
