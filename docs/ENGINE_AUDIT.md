@@ -62,7 +62,7 @@ La CI vérifie :
 - intégrité de l'interface ;
 - simulation d'une manche avec séparation et double ;
 - peek US, assurance et règlement d'un blackjack du croupier ;
-- probabilité exacte d'assurance ENHC sous politique de main optimale, vérifiée sur des sabots finis pour les actions rester/tirer et le blackjack naturel du joueur ;
+- probabilité exacte d'assurance ENHC sous politique de main optimale, vérifiée sur des sabots finis pour les actions rester/tirer, le blackjack naturel du joueur et les chemins de split/re-split, avec référence physique indépendante ;
 - rejet des états hole-card incohérents après peek réussi : carte de valeur 10 impossible contre un As visible et As impossible contre une carte visible de valeur 10 ;
 - comportement H17 sur un 17 souple ;
 - sélection et persistance du profil ;
@@ -98,7 +98,7 @@ Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont 
 
 ## 7. Travaux techniques recommandés ensuite
 
-1. Propager la probabilité d'assurance ENHC dans le solveur de split/re-split, puis afficher la valeur exacte dans l'interface uniquement lorsque la politique complète est calculée.
+1. Réduire les dépassements du plafond d'états des splits sur sabots complets sans EV partielle ni approximation, puis mesurer les effets sur ENHC et hole-card/peek.
 2. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète de toutes leurs interactions et validation de la matrice stratégique correspondante.
 3. Comparer les résultats à un second moteur ou à des tables de référence indépendantes, au-delà des contrôles internes existants.
 4. Compléter les tests probabilistes, tests de propriété et scénarios limites.
