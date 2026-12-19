@@ -34,8 +34,8 @@
   Object.assign(dictionaries.en,{'Aller au contenu principal':'Skip to main content'});
   Object.assign(dictionaries.es,{'Aller au contenu principal':'Ir al contenido principal'});
   Object.assign(dictionaries.en,{
-    'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Pair to split: decision follows the six-deck reference chart; full split branches are not calculated.',
-    'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.':'Pair: decision follows the six-deck reference chart; EV for this paired hand is not calculated yet.',
+    'Paire à séparer : le tableau de référence suggère cette action. L’EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre ; vérifie les valeurs EV affichées ci-dessous.':'Pair to split: decision follows the six-deck reference chart; full split branches are not calculated.',
+    'Paire : la recommandation vient du tableau de référence six jeux. Le calcul exact des actions sur cette paire peut être indisponible pour cette configuration ou dépasser la limite de calcul ; aucune EV partielle n’est alors affichée.':'Pair: decision follows the six-deck reference chart; EV for this paired hand is not calculated yet.',
     'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.':'El EV de esta mano emparejada no se calcula: el modelo de zapato finito aún no evalúa las decisiones sobre parejas.',
     'Conseil pédagogique pour ':'Educational advice for ',
     'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'Note: the classic chart is a six-deck reference, not a strategy recalculated for this deck count.',
@@ -235,5 +235,7 @@
       else record.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE)renderText(node);else if(node.nodeType===Node.ELEMENT_NODE)translateTree(node);});
     }));
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+    'Paire à séparer : le tableau de référence suggère cette action. L’EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre ; vérifie les valeurs EV affichées ci-dessous.':'Pareja para dividir: la tabla de referencia sugiere esta acción. El EV exacto de la división solo está disponible cuando el motor del perfil seleccionado termina dentro de su ámbito admitido; consulta los valores EV que aparecen debajo.',
+    'Paire : la recommandation vient du tableau de référence six jeux. Le calcul exact des actions sur cette paire peut être indisponible pour cette configuration ou dépasser la limite de calcul ; aucune EV partielle n’est alors affichée.':'Pareja: esta recomendación procede de la tabla de referencia de seis barajas. El EV exacto de las acciones puede no estar disponible para esta configuración o superar el límite de cálculo; no se muestra ningún EV parcial.',
   });
 })();
