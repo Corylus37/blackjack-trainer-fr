@@ -647,7 +647,7 @@ const engine = (() => {
       const left=cardsLeft;
       if(left&&!locked){
         let hit=0,double=0;const doubleAllowed=canDouble(hand);
-        for(const branch of drawBranches(scenarios,cardsLeft));
+        for(const branch of drawBranches(scenarios,cardsLeft)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
           const drawn={...hand,raw,aces,count:hand.count+1,done:value>=21,pairRank:null,locked:false};
           const hitHands=allHands.slice();hitHands[index]=drawn;
@@ -683,7 +683,7 @@ const engine = (() => {
       if(action==='hit'||action==='double'){
         if(hand.locked||(action==='double'&&!canDouble(hand))||!left)return null;
         let ev=0;
-        for(const branch of drawBranches(initial,left));
+        for(const branch of drawBranches(initial,left)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
           const nextHands=hands.slice();nextHands[activeIndex]={...hand,raw,aces,count:hand.count+1,bet:action==='double'?hand.bet*2:hand.bet,done:action==='double'||value>=21,pairRank:null,locked:false};
           const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.scenarios,left-1);
