@@ -35,7 +35,7 @@
     if(session.decks!==undefined&&![1,2,4,6,8].includes(session.decks))return false;
     if(session.round===undefined||session.round===null)return Number(session.active)===0;
     const round=session.round;
-    if(!round||typeof round!=='object'||!Array.isArray(round.dealer)||!round.dealer.every(card=>validCard(card))||!Array.isArray(round.hands)||!round.hands.length)return false;
+    if(!round||typeof round!=='object'||!Array.isArray(round.dealer)||!round.dealer.length||!round.dealer.every(card=>validCard(card))||!Array.isArray(round.hands)||!round.hands.length)return false;
     if(Number(session.active)>=round.hands.length||!round.hands.every(hand=>hand&&Array.isArray(hand.cards)&&hand.cards.length>0&&hand.cards.every(card=>validCard(card))&&Number.isFinite(Number(hand.bet))&&Number(hand.bet)>0&&typeof hand.done==='boolean'))return false;
     if(round.dealerHole!==null&&round.dealerHole!==undefined&&!validCard(round.dealerHole))return false;
     if(round.done!==undefined&&typeof round.done!=='boolean')return false;
