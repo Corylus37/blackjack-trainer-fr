@@ -281,7 +281,7 @@ assert.equal(elements.get('hit').disabled,false,'A split-ace hand can hit when t
 assert.equal(elements.get('split').disabled,true,'A split-ace hand cannot resplit when that rule is disabled');
 elements.get('hit').click();
 assert.equal(elements.get('hit').disabled,false,'The next split-ace hand remains playable');
-elements.get('stand').click();
+elements.get('stand').click();elements.get('stand').click();
 elements.get('split-aces-one-card').value='true';elements.get('split-aces-one-card').change();
 assert.equal(store.get('bjfr-split-aces-one-card'),'true','The one-card-per-ace rule can be restored');
 console.log('Configurable split-ace draw restriction passed.');
