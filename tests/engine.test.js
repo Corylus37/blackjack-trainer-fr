@@ -202,7 +202,6 @@ E.setSurrender(true);
 assert.equal(E.getProfile('france').surrender,true,'ENHC profile exposes the enabled surrender option');
 assert.equal(E.canSplit(c('10','6'),'france'),false,'The test hand is not a pair and is eligible for surrender EV');
 const enhcSurrender=E.recommendComposition(c('10','6'),'9',c('10','10'),'france',false,null,true);
-console.log('ENHC surrender debug:',enhcSurrender);
 assert.equal(enhcSurrender.values.surrender,-0.5,'ENHC surrender EV is the exact half-bet loss');
 assert.equal(enhcSurrender.action,'surrender','ENHC surrender is selected when stand, hit and double are worse');
 E.setSurrender(false);
