@@ -379,7 +379,7 @@ const engine = (() => {
       if(!locked){
         const stood=hands.slice();stood[index]={...hand,done:true};
         best=solveHands(stood,index+1,scenarios);
-        if(best===null)return null;
+        if(best===null){if(profile.maxSplitHands===3)console.log('DEBUG_NULL_STAND',{index,hands:hands.map(h=>({raw:h.raw,aces:h.aces,pairRank:h.pairRank,locked:h.locked,done:h.done})),left});return null;}
       }
       const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
       if(left&&!locked){
@@ -405,7 +405,7 @@ const engine = (() => {
       const mayResplit=hand.count===2&&hand.pairRank!==null&&(!acePair||profile.resplitAces)&&hands.length<profile.maxSplitHands;
       if(mayResplit){
         const split=splitBranch(hands,index,scenarios,false);
-        if(split===null)return null;
+        if(split===null){if(profile.maxSplitHands===3)console.log('DEBUG_NULL_RESPLIT',{index,hands:hands.map(h=>({raw:h.raw,aces:h.aces,pairRank:h.pairRank,locked:h.locked,done:h.done})),left,max:profile.maxSplitHands});return null;}
         best=best===null?split:Math.max(best,split);
       }
       playerMemo.set(key,best);return best;
