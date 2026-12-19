@@ -54,3 +54,5 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .skip-link{position:absolute;left:12px;top:-60px;z-index:1000;padding:11px 15px;border-radius:8px;background:#f0d394;color:#172019;font-weight:700;text-decoration:none}.skip-link:focus{top:12px}
+
+.bet-input output{font:14px 'DM Mono';min-width:20px;text-align:center}

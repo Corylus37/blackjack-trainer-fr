@@ -43,6 +43,11 @@ for(const language of ['en','es']){
 const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
 assert.ok(html.includes('id="language-select"'),'Language selector must be available');
+assert.ok(html.includes('aria-label="Diminuer la mise"')&&html.includes('aria-label="Augmenter la mise"'),'Bet adjustment buttons must have descriptive accessible names');
+assert.ok(html.includes('<label for="bet-value">Mise virtuelle</label>')&&html.includes('<output id="bet-value"'),'The virtual bet value must be programmatically labelled');
+assert.ok(html.includes('aria-label="Moins un"')&&html.includes('aria-label="Plus un"'),'Hi-Lo answer controls must have descriptive accessible names');
+assert.ok(html.includes('aria-hidden="true">♠</span>'),'The decorative brand suit must be hidden from assistive technology');
+
 assert.ok(html.includes('class="skip-link" href="#main-content"'),'A keyboard skip link must be available');
 assert.ok(i18n.includes("'Aller au contenu principal':'Skip to main content'")&&i18n.includes("'Aller au contenu principal':'Ir al contenido principal'"),'The keyboard skip link must be translated in all supported languages');
 assert.ok(css.includes('.skip-link:focus'),'The keyboard skip link must become visible on focus');
