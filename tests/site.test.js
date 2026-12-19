@@ -15,6 +15,17 @@ assert.ok(sw.includes('blackjack-trainer-global-v11'),'Service worker cache must
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
+const dynamicTranslations=[
+  'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.',
+  'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.',
+  'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.',
+  'Le croupier n’a pas blackjack. L’assurance est perdue ; la manche continue.',
+  'Blackjack du croupier confirmé au contrôle. ',
+  'Le croupier montre un As : assurance possible.',
+  'Termine la manche avant de changer le nombre de jeux.',
+  'Nouvelle séquence'
+];
+for(const phrase of dynamicTranslations)assert.ok(i18n.includes(phrase),'Missing dynamic translation source: '+phrase);
 console.log('Site integrity: all checks passed.');
 
 const i18n=fs.readFileSync('i18n.js','utf8');

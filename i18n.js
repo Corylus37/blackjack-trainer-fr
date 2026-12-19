@@ -33,6 +33,34 @@
   Object.assign(dictionaries.es,{'Nombre de jeux (indépendant du pays)':'Número de mazos (independiente del país)','jeu(x)':'mazo(s)','Configuration inspirée du cadre français :':'Configuración inspirada en Francia:','Configuration de type américain :':'Ejemplo de configuración tipo EE. UU.:','Ce n’est pas un profil exhaustif de toutes les tables françaises.':'No es un perfil exhaustivo de todas las mesas francesas.','Ce n’est pas une règle nationale unique.':'No es una regla nacional única.','Le tableau classique reste une référence six jeux ; le mode EV par composition tient compte des cartes restantes pour les mains non appariées.':'La tabla clásica sigue siendo una referencia de seis mazos; el EV por composición utiliza las cartas restantes en manos que no son parejas.','Le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'La tabla clásica es una referencia de seis mazos, no una estrategia recalculada para este número de mazos.','France — configuration ENHC · S17':'Francia — configuración ENHC · S17','US-style — configuration S17 · carte fermée':'Configuración tipo EE. UU. — S17 · carta oculta','US-style — configuration H17 · carte fermée':'Configuración tipo EE. UU. — H17 · carta oculta'});
   Object.assign(dictionaries.en,{'Aller au contenu principal':'Skip to main content'});
   Object.assign(dictionaries.es,{'Aller au contenu principal':'Ir al contenido principal'});
+  Object.assign(dictionaries.en,{
+    'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Pair to split: decision follows the six-deck reference chart; full split branches are not calculated.',
+    'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.':'Pair: decision follows the six-deck reference chart; EV for this paired hand is not calculated yet.',
+    'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.':'EV for this paired hand is not calculated: the finite-shoe model does not yet evaluate pair decisions.',
+    'Conseil pédagogique pour ':'Educational advice for ',
+    'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'Note: the classic chart is a six-deck reference, not a strategy recalculated for this deck count.',
+    ' jeu(x) · règles de la variante sélectionnée.':' deck(s) · rules of the selected variant.',
+    'Le croupier n’a pas blackjack. L’assurance est perdue ; la manche continue.':'The dealer does not have blackjack. The insurance bet loses; the hand continues.',
+    'Blackjack du croupier confirmé au contrôle. ':'Dealer blackjack confirmed by the peek. ',
+    'Le blackjack naturel est à égalité. ':'The natural blackjack pushes. ',
+    'Le croupier montre un As : assurance possible.':'The dealer shows an ace: insurance is available.',
+    'Termine la manche avant de changer le nombre de jeux.':'Finish the current hand before changing the number of decks.',
+    'Nouvelle séquence':'New sequence'
+  });
+  Object.assign(dictionaries.es,{
+    'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.':'Pair to split: the decision follows the six-deck reference chart; the complete split branches are not calculated.',
+    'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.':'Pair: the decision follows the six-deck reference chart; EV for this paired hand is not calculated yet.',
+    'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.':'EV for this paired hand is not calculated: the finite-shoe model does not yet evaluate pair decisions.',
+    'Conseil pédagogique pour ':'Consejo educativo para ',
+    'Attention : le tableau classique est une référence six jeux, pas une stratégie recalculée pour ce nombre de jeux.':'Nota: la tabla clásica es una referencia de seis mazos, no una estrategia recalculada para este número de mazos.',
+    ' jeu(x) · règles de la variante sélectionnée.':' mazo(s) · reglas de la variante seleccionada.',
+    'Le croupier n’a pas blackjack. L’assurance est perdue ; la manche continue.':'El crupier no tiene blackjack. Se pierde la apuesta del seguro; la mano continúa.',
+    'Blackjack du croupier confirmé au contrôle. ':'Blackjack del crupier confirmado en la comprobación. ',
+    'Le blackjack naturel est à égalité. ':'El blackjack natural queda en empate. ',
+    'Le croupier montre un As : assurance possible.':'El crupier muestra un as: se puede contratar el seguro.',
+    'Termine la manche avant de changer le nombre de jeux.':'Termina la mano actual antes de cambiar el número de mazos.',
+    'Nouvelle séquence':'Nueva secuencia'
+  });
   const key='bjfr-language';
   const supported=['fr','en','es'];
   let language='fr';
