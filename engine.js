@@ -404,9 +404,17 @@ const engine = (() => {
       if(index>=hands.length)return dealerJointEV(scenarios,hands);
       // Completed hands no longer make decisions: only their final total and wager
       // affect settlement. Sort that prefix to merge equivalent hand-order paths.
-      const completedKey=hands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=hands.slice(index).map(h=>[handTotal(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairRank??'',h.locked?1:0].join(':')).join(';');
-      const key=scenarioKey(scenarios)+'|'+index+'|'+completedKey+'|'+pendingKey;
+      // Every terminal hand, including one later in the play order, is
+      // settlement-only. Keep its final total and wager in a sorted multiset;
+      // preserve the order of the remaining actionable hands.
+      const terminalHands=[],pendingHands=[];
+      for(let i=0;i<hands.length;i++){
+        const h=hands[i],value=handTotal(h.raw,h.aces);
+        if(i<index||h.done||value>=21)terminalHands.push(Math.min(value,22)+':'+h.bet);
+        else pendingHands.push([value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.pairRank??'',h.locked?1:0].join(':'));
+      }
+      const completedKey=terminalHands.sort().join(';'),pendingKey=pendingHands.join(';');
+      const key=scenarioKey(scenarios)+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
       const hand=hands[index],locked=!!hand.locked;
@@ -615,9 +623,14 @@ const engine = (() => {
       while(index<allHands.length&&(allHands[index].done||handTotal(allHands[index].raw,allHands[index].aces)>=21))index++;
       if(index>=allHands.length)return dealerJointEV(scenarios,allHands);
       // The completed prefix is settlement-only; preserve its multiset, not order.
-      const completedKey=allHands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=allHands.slice(index).map(h=>[handTotal(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairRank??'',h.locked?1:0].join(':')).join(';');
-      const key=scenarioKey(scenarios)+'|'+index+'|'+completedKey+'|'+pendingKey;
+      const terminalHands=[],pendingHands=[];
+      for(let i=0;i<allHands.length;i++){
+        const h=allHands[i],value=handTotal(h.raw,h.aces);
+        if(i<index||h.done||value>=21)terminalHands.push(Math.min(value,22)+':'+h.bet);
+        else pendingHands.push([value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.pairRank??'',h.locked?1:0].join(':'));
+      }
+      const completedKey=terminalHands.sort().join(';'),pendingKey=pendingHands.join(';');
+      const key=scenarioKey(scenarios)+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
       const hand=allHands[index],locked=!!hand.locked;
@@ -788,9 +801,14 @@ const engine = (() => {
       while(cursor<allHands.length&&(allHands[cursor].done||total(allHands[cursor].raw,allHands[cursor].aces)>=21))cursor++;
       if(cursor>=allHands.length)return dealerEV(cs,dealerRaw,dealerAces,1,allHands);
       // Completed hands are interchangeable once their decisions are over.
-      const completedKey=allHands.slice(0,cursor).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=allHands.slice(cursor).map(h=>[total(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairValue??0,h.locked?1:0].join(':')).join(';');
-      const key=cs.join(',')+'|'+cursor+'|'+completedKey+'|'+pendingKey;
+      const terminalHands=[],pendingHands=[];
+      for(let i=0;i<allHands.length;i++){
+        const h=allHands[i],value=total(h.raw,h.aces);
+        if(i<cursor||h.done||value>=21)terminalHands.push(Math.min(value,22)+':'+h.bet);
+        else pendingHands.push([value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.pairValue??0,h.locked?1:0].join(':'));
+      }
+      const completedKey=terminalHands.sort().join(';'),pendingKey=pendingHands.join(';');
+      const key=cs.join(',')+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
       const hand=allHands[cursor],leftCards=cs.reduce((sum,n)=>sum+n,0);
@@ -1062,9 +1080,14 @@ const engine = (() => {
         while(index<hands.length&&(hands[index].done||total(hands[index].raw,hands[index].aces)>=21))index++;
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
-        const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const pendingKey=hands.slice(index).map(h=>[total(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
-        const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
+        const terminalHands=[],pendingHands=[];
+        for(let i=0;i<hands.length;i++){
+          const h=hands[i],value=total(h.raw,h.aces);
+          if(i<index||h.done||value>=21)terminalHands.push(Math.min(value,22)+':'+h.bet);
+          else pendingHands.push([value,h.aces>0&&h.raw+10<=21?1:0,Math.min(h.count,3),h.bet,h.pairValue??0].join(':'));
+        }
+        const completedKey=terminalHands.sort().join(';'),pendingKey=pendingHands.join(';');
+        const key=cs.join(',')+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
