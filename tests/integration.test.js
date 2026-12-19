@@ -721,8 +721,8 @@ console.log('Phase D2 live hole-card ace re-split integration passed.');
 
 
 
-// ENHC insurance probability cannot be presented as exact before player actions:
-// the dealer's second card is drawn only after the player has finished drawing.
+// ENHC insurance probability is evaluated over the optimal main-hand policy,
+// because the dealer's second card is drawn after all player decisions.
 const enhcInsuranceEVStore=new Map([['bjfr-advanced-strategy','true']]);
 const enhcInsuranceEVStorage={getItem:key=>enhcInsuranceEVStore.has(key)?enhcInsuranceEVStore.get(key):null,setItem:(key,value)=>enhcInsuranceEVStore.set(key,String(value))};
 const enhcInsuranceEVElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
@@ -739,17 +739,19 @@ enhcInsuranceEVContext.window.BJEngine.createShoe=()=>[
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),enhcInsuranceEVContext);
 enhcInsuranceEVElements.get('deal').click();
 assert.equal(enhcInsuranceEVElements.get('insure').disabled,false,'ENHC insurance remains available when the dealer shows an ace');
-assert.equal(enhcInsuranceEVElements.get('strategy-ev-values').hidden,false,'Advanced mode explains the ENHC insurance EV limitation');
-assert.ok(enhcInsuranceEVElements.get('strategy-ev-values').textContent.includes('EV exacte indisponible en ENHC'),'ENHC must not display an immediate-next-card probability as exact insurance EV');
-assert.ok(!enhcInsuranceEVElements.get('strategy-ev-values').textContent.includes('probabilité de blackjack du croupier'),'ENHC must not display a misleading exact probability');
-const enhcInsuranceWarning='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
+const enhcInsuranceEVText=enhcInsuranceEVElements.get('strategy-ev-values').textContent;
+assert.equal(enhcInsuranceEVElements.get('strategy-ev-values').hidden,false,'Advanced mode displays the exact policy-based ENHC insurance calculation');
+assert.ok(enhcInsuranceEVText.includes('politique optimale de la main principale'),'ENHC insurance probability must be explicitly conditional on the optimal main-hand policy');
+assert.ok(enhcInsuranceEVText.includes('0,00 %'),'The finite-shoe test must show the exact 0% dealer-natural probability');
+assert.ok(enhcInsuranceEVText.includes('-0,500'),'The displayed insurance EV must be -0.5 initial bets when the probability is zero');
+assert.ok(!enhcInsuranceEVText.includes('indisponible'),'A supported exact ENHC policy must not show the unavailable-result fallback');
+const enhcInsuranceTemplate='Assurance — probabilité de blackjack du croupier selon la politique optimale de la main principale : {pct} %. EV nette par mise initiale : {ev} unité(s) de mise.';
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
-assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceWarning),"Insurance — exact EV unavailable with ENHC: the dealer's second card is drawn after the player's decisions; player draws can change the probability.",'The ENHC EV limitation must be translated into English');
+assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceTemplate),'Insurance — dealer blackjack probability under the optimal main-hand policy: {pct}%. Net EV per initial wager: {ev} betting unit(s).','The exact ENHC policy-based insurance result must be translated into English');
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('es');
-assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceWarning),'Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.','The ENHC EV limitation must be translated into Spanish');
+assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceTemplate),'Seguro — probabilidad de blackjack del crupier según la política óptima de la mano principal: {pct} %. EV neto por apuesta inicial: {ev} unidad(es) de apuesta.','The exact ENHC policy-based insurance result must be translated into Spanish');
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
-enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
-console.log('ENHC insurance EV scope warning passed.');
+console.log('Exact ENHC policy-based insurance EV integration and translations passed.');
 
 
 // A resumable round must point at an unfinished hand. Otherwise the UI restores
