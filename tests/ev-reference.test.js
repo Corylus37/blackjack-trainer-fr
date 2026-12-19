@@ -470,7 +470,7 @@ function physicalHoleSplitReference(pair,dealerUp,shoe,hidden,options){
   const allowed=unseen.map((card,index)=>({card,index})).filter(x=>!isForbidden(x.card));
   let ev=0;
   for(const candidate of allowed){
-    const scenarios=[{hole:candidate.card,shoe:removeAt(unseen,candidate.index),weight:1/allowed.length}];
+    const scenarios=[{hole:candidate.card,shoe:removeAt(unseen,candidate.index),weight:1}];
     for(const first of physicalHoleDrawBranches(scenarios)){
       for(const second of physicalHoleDrawBranches(first.scenarios)){
         const firstCards=[pair[0],first.card],secondCards=[pair[1],second.card];
