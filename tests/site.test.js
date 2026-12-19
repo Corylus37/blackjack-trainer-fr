@@ -19,7 +19,7 @@ assert.ok(html.includes('id="max-split-hands"')&&app.includes('bjfr-max-split-ha
 assert.ok(html.includes('id="resplit-aces"')&&app.includes('bjfr-resplit-aces'),'The independent resplit-aces selector must be present and persistent');
 assert.ok(html.includes('id="split-aces-one-card"')&&app.includes('bjfr-split-aces-one-card'),'The split-ace one-card rule must be configurable and persistent');
 assert.ok(html.includes('id="surrender-option"')&&html.includes('id="surrender"')&&app.includes('bjfr-late-surrender'),'Late surrender must be configurable and available as a table action');
-assert.ok(app.includes('!profile.holeCard')&&app.includes('h.surrendered=true'),'Late surrender must be restricted to hole-card rules and settle explicitly');
+assert.ok(app.includes('profile.noHoleCard')&&app.includes("round.dealer[0]?.r==='A'")&&app.includes('h.surrendered=true'),'Late surrender must support ENHC only when the dealer upcard is not an ace and settle explicitly');
 assert.ok(app.includes("if(playing&&!$('surrender').disabled)"),'The surrender EV disclaimer must only appear when the action is available');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('surrender!==null&&surrender>values[action]')&&app.includes('surrenderEV=Number.isFinite(advice.values.surrender)'),'The exact surrender EV must be compared and displayed in advanced mode');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setSplitAcesOneCard'),'The engine must expose the split-ace draw rule');
