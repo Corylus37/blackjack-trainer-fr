@@ -411,7 +411,8 @@ const engine = (() => {
     const pair=canSplit(cards,profileId);
     const acePair=cards.length===2&&cards.every(c=>c.r==='A');
     const splitEligible=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2;
-    if(pair&&!splitEligible)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
+    const playableSplitAcePair=fromSplit&&acePair&&!profile.splitAcesOneCard&&!profile.resplitAces;
+    if(pair&&!splitEligible&&!playableSplitAcePair)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
     if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender);
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
