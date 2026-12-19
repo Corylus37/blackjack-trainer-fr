@@ -39,8 +39,8 @@ console.log('Site integrity: all checks passed.');
 const i18n=fs.readFileSync('i18n.js','utf8');
 assert.ok(i18n.includes('Insurance — dealer blackjack probability: ')&&i18n.includes('Seguro — probabilidad de blackjack del crupier: '),'Insurance EV explanation must be translated into English and Spanish');
 const dynamicTranslations=[
-  'Paire à séparer : décision issue du tableau de référence six jeux ; les branches complètes du split ne sont pas calculées.',
-  'Paire : décision issue du tableau de référence six jeux ; l’EV de cette main appariée n’est pas encore calculée.',
+  'Paire à séparer : le tableau de référence suggère cette action. L’EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre ; vérifie les valeurs EV affichées ci-dessous.',
+  'Paire : la recommandation vient du tableau de référence six jeux. Le calcul exact des actions sur cette paire peut être indisponible pour cette configuration ou dépasser la limite de calcul ; aucune EV partielle n’est alors affichée.',
   'EV de cette main appariée non calculée : le calcul fini-sabot ne modélise pas encore les décisions sur les paires.',
   'Le croupier n’a pas blackjack. L’assurance est perdue ; la manche continue.',
   'Blackjack du croupier confirmé au contrôle. ',
@@ -116,7 +116,8 @@ assert.ok(html.includes('id="profile-rule-details" class="rule-list" aria-live="
 assert.ok(app.includes("advice.values.hit===null"),'Natural blackjack EV must not format unavailable hit/double values');
 
 assert.ok(app.includes("advice.action==='split'?'EV du partage non calculée"),'Split EV limitation must only be described as a split when the recommended action is split');
-assert.ok(app.includes('EV de cette main appariée non calculée'),'Other pair actions must not be mislabeled as missing split EV');
+assert.ok(app.includes('Le calcul exact des actions sur cette paire peut être indisponible'),'Other pair actions must clearly disclose unavailable exact pair EV without claiming the solver never supports pairs');
+assert.ok(app.includes('EV exacte du split n’est disponible que lorsque le solveur du profil sélectionné termine dans son périmètre'),'Pair split advice must describe profile-scoped exact EV and visible EV values');
 
 assert.ok(html.includes('id="table-hint"'),'Table shoe hint must have a dynamic target');
 assert.ok(app.includes("selectedDecks===1?'jeu':'jeux'"),'Table hint must use the selected deck count with correct French singular/plural');
@@ -224,3 +225,15 @@ assert.ok(privacyEN.includes('local storage')&&privacyES.includes('almacenamient
 assert.ok(termsEN.includes('same-rank splitting rules')&&termsES.includes('división por rango exacto'),'Terms translations must describe the supported same-rank rule boundary');
 assert.ok(legalDraft.includes('PRIVACY_POLICY_DRAFT_EN.md')&&legalDraft.includes('TERMS_OF_USE_DRAFT_ES.md'),'French legal master must link the English and Spanish working translations');
 console.log('Legal draft scope and multilingual draft safeguards passed.');
+
+
+// Keep split EV documentation and live advice aligned with integrated ENHC and US hole-card solvers.
+const readme=fs.readFileSync('README.md','utf8');
+const engineAudit=fs.readFileSync('docs/ENGINE_AUDIT.md','utf8');
+const strategyReferences=fs.readFileSync('docs/STRATEGY_REFERENCES.md','utf8');
+const splitDesign=fs.readFileSync('docs/SPLIT_EV_DESIGN.md','utf8');
+assert.ok(readme.includes('hole-card/peek S17/H17')&&readme.includes('EV conjointe de séparation initiale')&&!readme.includes("l'EV complète du split n'est pas calculée"),'README must describe integrated split EV for ENHC and US S17/H17 profiles');
+assert.ok(engineAudit.includes('EV de split sont modélisées en ENHC S17 et en hole-card/peek S17/H17'),'Engine audit must not retain pre-D1/D2 split limitations');
+assert.ok(strategyReferences.includes('décisions en cours de manche')&&strategyReferences.includes('Phase D1/D2'),'Strategy reference must document both initial and live hole-card split EV');
+assert.ok(splitDesign.includes('Phase D2 — intégrée')&&splitDesign.includes('hole-card/peek S17/H17')&&!splitDesign.includes('Aucun EV universel ou certifié n\'est revendiqué. Aucun EV universel'),'Split solver roadmap status must be current and contain no duplicated disclaimer');
+console.log('Split EV scope consistency: README, audit, strategy and UI messaging aligned.');
