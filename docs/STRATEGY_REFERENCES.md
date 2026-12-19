@@ -32,14 +32,14 @@ Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et dou
 L'EV de l'assurance est calculée séparément à partir des cartes invisibles, carte fermée incluse pour les profils US. Elle évalue le pari d'assurance seul, pas l'EV conjointe de la main et de l'assurance.
 
 Limites :
-- EV du split non calculée ;
-- stratégie de split issue du tableau de référence ;
+- EV du split calculée uniquement en Phase A : ENHC S17, deux mains maximum, sans re-séparation et hors As ;
+- pour les profils hole-card/H17, les As, les re-splits et les configurations dépassant deux mains, stratégie de split issue du tableau de référence sans EV affichée ;
 - aucun profil H17 sans carte fermée n'est actuellement fourni ;
 - aucun résultat n'a été validé par un audit externe indépendant.
 
 ## Paramètre indépendant : nombre de jeux
 
-Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) le traitement des As séparés (une carte par As par défaut ou mains jouables), et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV complète des splits et des re-splits d'As reste à modéliser. Le mode permettant de jouer les As séparés au-delà d'une carte est une règle de table configurable, mais ses décisions ne sont pas couvertes par une stratégie optimale validée.
+Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) le traitement des As séparés (une carte par As par défaut ou mains jouables), et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV complète des re-splits, des As et des profils hole-card/H17 reste à modéliser ; la Phase A ne couvre que les paires non As en ENHC S17 avec deux mains maximum. Le mode permettant de jouer les As séparés au-delà d'une carte est une règle de table configurable, mais ses décisions ne sont pas couvertes par une stratégie optimale validée.
 
 ## Autres profils à étudier
 
