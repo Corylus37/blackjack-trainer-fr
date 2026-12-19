@@ -84,6 +84,14 @@ assert.equal(insuranceHole.probability,0.25,'A hidden dealer hole card must be i
 assert.equal(insuranceHole.evPerInitialBet,-0.125);
 assert.equal(E.insuranceEV([]),null,'Insurance EV is unavailable when no unseen cards remain');
 assert.equal(E.insuranceEV([{r:'joker',s:'♠'}]),null,'Insurance EV rejects invalid card ranks');
+const enhcInsuranceStand=E.recommendComposition(c('10','2'),'A',c('2','10'),'france');
+assert.equal(enhcInsuranceStand.action,'stand','The main-hand EV policy stands on 12 in this finite ENHC shoe');
+assert.equal(enhcInsuranceStand.insuranceProbability,0.5,'ENHC insurance probability is evaluated after the recommended stand');
+const enhcInsuranceHit=E.recommendComposition(c('3','5'),'A',c('2','10'),'france');
+assert.equal(enhcInsuranceHit.action,'hit','The main-hand EV policy draws on 8 in this finite ENHC shoe');
+assert.equal(enhcInsuranceHit.insuranceProbability,0,'The recommended hit consumes the ten-valued card or leaves only a non-ten card for the dealer');
+const enhcInsuranceNatural=E.recommendComposition(c('A','K'),'A',c('2','10'),'france');
+assert.equal(enhcInsuranceNatural.insuranceProbability,0.5,'A player natural does not change the dealer natural probability before ENHC dealer draw');
 const impossibleAcePeek=E.recommendComposition(c('10','6'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'10',s:'♦'});
 assert.equal(impossibleAcePeek,null,'A successful ace peek cannot coexist with an actual ten-valued hidden card');
 const impossibleTenPeek=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'A',s:'♦'});
