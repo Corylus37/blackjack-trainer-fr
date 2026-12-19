@@ -19,12 +19,22 @@ const engine = (() => {
     usS17: {id:'usS17',name:'US-style — configuration S17 · carte fermée',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false},
     usH17: {id:'usH17',name:'US-style — configuration H17 · carte fermée',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false}
   };
-  let activeBlackjackPayout=1.5,activeDoubleAfterSplit=true,activeMaxSplitHands=4,activeResplitAces=false;
-  const getProfile = id => ({...(PROFILES[id] || PROFILES.france),blackjackPayout:activeBlackjackPayout,doubleAfterSplit:activeDoubleAfterSplit,maxSplitHands:activeMaxSplitHands,resplitAces:activeResplitAces});
+  let activeBlackjackPayout=1.5,activeDoubleAfterSplit=true,activeMaxSplitHands=4,activeResplitAces=false,activeDoubleMode='any-two';
+  const getProfile = id => ({...(PROFILES[id] || PROFILES.france),blackjackPayout:activeBlackjackPayout,doubleAfterSplit:activeDoubleAfterSplit,maxSplitHands:activeMaxSplitHands,resplitAces:activeResplitAces,doubleMode:activeDoubleMode});
   function setBlackjackPayout(value){const payout=Number(value);if(payout!==1.5&&payout!==1.2)throw new RangeError('Blackjack payout must be 3:2 or 6:5');activeBlackjackPayout=payout;return payout;}
   function setDoubleAfterSplit(value){if(typeof value!=='boolean')throw new TypeError('Double after split must be boolean');activeDoubleAfterSplit=value;return value;}
   function setMaxSplitHands(value){const max=Number(value);if(![2,3,4].includes(max))throw new RangeError('Maximum split hands must be 2, 3 or 4');activeMaxSplitHands=max;return max;}
   function setResplitAces(value){if(typeof value!=='boolean')throw new TypeError('Resplit aces setting must be boolean');activeResplitAces=value;return value;}
+  function setDoubleMode(value){if(!['any-two','hard-9-11','hard-10-11'].includes(value))throw new RangeError('Double mode must be any-two, hard-9-11 or hard-10-11');activeDoubleMode=value;return value;}
+  function doubleRuleAllows(cards,profileId='france',fromSplit=false){
+    if(!Array.isArray(cards)||!cards.length)return false;
+    const profile=getProfile(profileId);
+    if(fromSplit&&!profile.doubleAfterSplit)return false;
+    if(profile.doubleMode==='any-two')return true;
+    const hardTotal=cards.reduce((sum,card)=>sum+(card.r==='A'?1:rankValue(card.r)),0);
+    return profile.doubleMode==='hard-9-11'?hardTotal>=9&&hardTotal<=11:hardTotal>=10&&hardTotal<=11;
+  }
+  function canDouble(cards,profileId='france',fromSplit=false){return Array.isArray(cards)&&cards.length===2&&doubleRuleAllows(cards,profileId,fromSplit);}
   function canSplit(cards,profileId='france'){
     if(!Array.isArray(cards)||cards.length!==2)return false;
     const p=getProfile(profileId);
@@ -46,7 +56,7 @@ const engine = (() => {
     return cards;
   }
   // Reference chart: six decks, S17, DAS, no surrender. The table is a teaching baseline, not an ENHC-specific certified chart.
-  function recommend(cards, dealerRank, profileId='france') {
+  function recommend(cards, dealerRank, profileId='france', fromSplit=false) {
     const profile=getProfile(profileId);
     if(!cards?.length || !dealerRank) return null;
     const up = dealerRank==='A'?11:rankValue(dealerRank);
@@ -54,6 +64,7 @@ const engine = (() => {
     const pair=canSplit(cards,profileId);
     const t=total(cards), soft=isSoft(cards);
     const d=(a,b)=>up>=a&&up<=b;
+    const doubleOr=fallback=>canDouble(cards,profileId,fromSplit)?'double':fallback;
     if(pair) {
       const p=vals[0];
       if(p===11) return profile.noHoleCard && up===11 ? 'hit' : 'split';
@@ -62,25 +73,25 @@ const engine = (() => {
       if(p===9) return (d(2,6)||up===8||up===9)?'split':'stand';
       if(p===7) return d(2,7)?'split':'hit';
       if(p===6) return d(2,6)?'split':'hit';
-      if(p===5) return d(2,9)?'double':'hit';
+      if(p===5) return d(2,9)?doubleOr('hit'):'hit';
       if(p===4) return d(5,6)?'split':'hit';
       if(p===2||p===3) return d(2,7)?'split':'hit';
     }
     if(soft) {
-      if(t===19) return profile.dealerSoft17==='hit' && up===6 ? 'double' : 'stand';
+      if(t===19) return profile.dealerSoft17==='hit' && up===6 ? doubleOr('stand') : 'stand';
       if(t>=20) return 'stand';
-      if(t===18) return profile.dealerSoft17==='hit' && up===2 ? 'double' : d(3,6)?'double':(up===2||up===7||up===8)?'stand':'hit';
-      if(t===17) return d(3,6)?'double':'hit';
-      if(t===15||t===16) return d(4,6)?'double':'hit';
-      if(t===13||t===14) return d(5,6)?'double':'hit';
+      if(t===18) return profile.dealerSoft17==='hit' && up===2 ? doubleOr('stand') : d(3,6)?doubleOr('stand'):(up===2||up===7||up===8)?'stand':'hit';
+      if(t===17) return d(3,6)?doubleOr('hit'):'hit';
+      if(t===15||t===16) return d(4,6)?doubleOr('hit'):'hit';
+      if(t===13||t===14) return d(5,6)?doubleOr('hit'):'hit';
       return 'hit';
     }
     if(t>=17) return 'stand';
     if(t>=13) return d(2,6)?'stand':'hit';
     if(t===12) return d(4,6)?'stand':'hit';
-    if(t===11) return up===11 ? (profile.dealerSoft17==='hit'?'double':'hit') : (profile.noHoleCard&&up===10?'hit':'double');
-    if(t===10) return d(2,9)?'double':'hit';
-    if(t===9) return d(3,6)?'double':'hit';
+    if(t===11) return up===11 ? (profile.dealerSoft17==='hit'?doubleOr('hit'):'hit') : (profile.noHoleCard&&up===10?'hit':doubleOr('hit'));
+    if(t===10) return d(2,9)?doubleOr('hit'):'hit';
+    if(t===9) return d(3,6)?doubleOr('hit'):'hit';
     return 'hit';
   }
   function dealerShouldHit(cards, profileId='france') {
@@ -118,7 +129,7 @@ const engine = (() => {
   // the hole card: its rank remains a latent variable while player draws update
   // its posterior distribution. A successful peek excludes dealer-natural cards.
   function recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit) {
-    if(!hiddenCard||!RANKS.includes(hiddenCard.r))return {action:recommend(cards,dealerRank,profile.id),source:'profile-chart-only'};
+    if(!hiddenCard||!RANKS.includes(hiddenCard.r))return {action:recommend(cards,dealerRank,profile.id,fromSplit),source:'profile-chart-only'};
     const unseen=[...remainingCards,hiddenCard];
     if(unseen.some(card=>!card||!RANKS.includes(card.r)))return null;
     const counts=Array(10).fill(0);
@@ -180,7 +191,7 @@ const engine = (() => {
     const playerNatural=!fromSplit&&cards.length===2&&handTotal(raw,aces)===21;
     if(playerNatural)return {action:'stand',source:'composition',values:{stand:profile.blackjackPayout,hit:null,double:null}};
     const stand=standEV(initial,raw,aces);
-    const doubleAllowed=!fromSplit||profile.doubleAfterSplit;
+    const doubleAllowed=doubleRuleAllows(cards,profile.id,fromSplit);
     let hit=0,double=doubleAllowed?0:null;
     for(const branch of drawBranches(initial)){
       const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i),value=handTotal(nextRaw,nextAces);
@@ -199,7 +210,7 @@ const engine = (() => {
     if (!cards?.length || !dealerRank || !Array.isArray(remainingCards)) return null;
     // Pair hands must use the profile-aware split rules and never receive a
     // stand/hit/double-only EV that silently omits the split alternative.
-    if(canSplit(cards,profileId))return {action:recommend(cards,dealerRank,profileId),source:'basic-pair'};
+    if(canSplit(cards,profileId))return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
     if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit);
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
@@ -252,7 +263,7 @@ const engine = (() => {
       return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
     }
     const stand=standEV(counts,raw,aces);
-    const doubleAllowed=!fromSplit||profile.doubleAfterSplit;
+    const doubleAllowed=doubleRuleAllows(cards,profile.id,fromSplit);
     let hit=0,double=doubleAllowed?0:null,left=counts.reduce((a,b)=>a+b,0);
     for(let i=0;i<counts.length;i++)if(counts[i]){
       const p=counts[i]/left,cs=add(counts,i),r=raw+cardRaw(i),a=aces+cardAce(i),t=total(r,a);
@@ -265,7 +276,7 @@ const engine = (() => {
     if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
