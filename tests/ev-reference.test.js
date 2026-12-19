@@ -816,3 +816,18 @@ const metamorphicSplit=E.recommendComposition(metamorphicSplitHand,'6',metamorph
 assert.equal(metamorphicSplit.source,'split-composition','Finite-shoe split permutation fixture must complete exactly');
 assertSameComposition(E.recommendComposition(permutation(metamorphicSplitHand),'6',permutation(metamorphicSplitShoe),'france'),metamorphicSplit,'ENHC split permutation');
 console.log('Exact ENHC, hole-card and split EVs are invariant to shoe/hand order.');
+
+
+// Live-table metamorphic checks: permuting the shoe and moving the active
+// hand to the corresponding index must not change exact joint table EV.
+const reverseHands=hands=>hands.slice().reverse().map(h=>({...h,cards:h.cards.slice()}));
+const reversedHoleAceHands=reverseHands(liveHoleAceHands);
+for(const profile of ['usS17','usH17']){
+  const forward=E.recommendHoleCardTableComposition(liveHoleAceHands,1,'A',liveHoleAceShoe,liveHoleAceHidden,profile);
+  const reversed=E.recommendHoleCardTableComposition(reversedHoleAceHands,0,'A',permutation(liveHoleAceShoe),liveHoleAceHidden,profile);
+  assertSameComposition(reversed,forward,profile+': live hole-card table order invariance');
+}
+const forwardEnhcTable=E.recommendTableComposition(liveHoleTenHands,1,'6',liveHoleTenShoe,'france');
+const reversedEnhcTable=E.recommendTableComposition(reverseHands(liveHoleTenHands),0,'6',permutation(liveHoleTenShoe),'france');
+assertSameComposition(reversedEnhcTable,forwardEnhcTable,'ENHC live table order invariance');
+console.log('Exact live-table EV is invariant to shoe and hand ordering.');
