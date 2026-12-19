@@ -124,6 +124,7 @@ elements.get('rules-profile').value='france';elements.get('rules-profile').chang
 elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.ok(elements.get('profile-description').textContent.includes('Nombre de jeux personnalisé'),'Non-six-deck French-inspired configurations must be identified as custom');
 elements.get('deck-count').value='6';elements.get('deck-count').change();
+elements.get('reset-bankroll').click();
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé','Advanced EV mode remains enabled for the split-hand test');
 elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 20','Deterministic pair of tens is dealt');
