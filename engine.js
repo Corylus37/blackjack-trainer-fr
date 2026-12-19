@@ -219,7 +219,7 @@ const engine = (() => {
     for(const card of unseen)counts[RANKS.indexOf(card.r)]++;
     const forbidden=dealerRank==='A'?[9,10,11,12]:rankValue(dealerRank)===10?[0]:[];
     const allowedTotal=counts.reduce((sum,n,i)=>sum+(forbidden.includes(i)?0:n),0);
-    if(allowedTotal<3)return null;
+    if(allowedTotal<1||unseen.length<3)return null;
     const dec=(source,index)=>{const next=source.slice();next[index]--;return next;};
     const cardRaw=i=>i===0?1:i>=9?10:i+1;
     const cardAce=i=>i===0?1:0;
