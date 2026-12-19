@@ -935,7 +935,7 @@ const engine = (() => {
     }
     function bestAfterDraw(cs,raw,aces){
       const t=total(raw,aces);if(t>21)return -1;
-      const key=cs.join(',')+'|'+raw+'|'+aces;
+      const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0);
       if(playerMemo.has(key))return playerMemo.get(key);
       let best=standEV(cs,raw,aces),left=cs.reduce((a,b)=>a+b,0),hit=0;
       if(left)for(let i=0;i<cs.length;i++)if(cs[i]){
