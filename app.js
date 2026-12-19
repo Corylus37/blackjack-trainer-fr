@@ -138,10 +138,16 @@
     if(hand.fromAces&&hand.cards.length===2&&hand.cards.every(card=>card.r==='A')){
       if(selectedResplitAces){
         if(round.hands.length>=selectedMaxSplitHands)return {action:null,source:'split-limit'};
+        if(advancedStrategy){
+          const tableState=round.hands.map(item=>({cards:item.cards,bet:item.bet,done:item.done,locked:item.locked,fromSplit:item.fromSplit,fromAces:item.fromAces}));
+          const tableAdvice=E.recommendTableComposition(tableState,active,round.dealer[0].r,shoe.filter(c=>!c.cut),ruleProfile);
+          if(tableAdvice?.source==='table-split-composition')return {...tableAdvice,baseAction:'split'};
+          if(tableAdvice?.source==='table-split-cap')return {action:'split',source:'table-split-cap',baseAction:'split'};
+        }
         return {action:'split',source:'resplit-aces-rule'};
       }
       if(selectedSplitAcesOneCard)return {action:null,source:'resplit-aces-disabled'};
-      return {action:'hit',source:'split-aces-playable'};
+      if(!advancedStrategy)return {action:'hit',source:'split-aces-playable'};
     }
     const baseAction=E.recommend(hand.cards,round.dealer[0].r,ruleProfile,hand.fromSplit);
     if(baseAction==='split'&&round.hands.length>=selectedMaxSplitHands)return {action:null,source:'split-limit',baseAction};
