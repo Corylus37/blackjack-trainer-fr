@@ -519,6 +519,8 @@ for(const profile of ['usS17','usH17']){
   const actual=E.recommendHoleCardTableComposition(liveHoleAceHands,1,'A',liveHoleAceShoe,liveHoleAceHidden,profile);
   assert.equal(actual.source,'table-split-composition',profile+': live locked ace pairs must be solved with the latent hole card');
   assert.equal(actual.action,'split',profile+': a locked ace pair must force a re-split');
+assert.equal(E.recommendHoleCardTableComposition(liveHoleAceHands,1,'A',liveHoleAceShoe,{r:'10',s:'♣'},profile).source,'table-split-unsupported',profile+': a hole card contradicting a successful ace peek must be rejected');
+
   assert.ok(Math.abs(actual.values.split-expected)<1e-10,profile+': live ace re-split EV must match physical-card posterior enumeration');
 }
 const liveHoleTenHands=[
