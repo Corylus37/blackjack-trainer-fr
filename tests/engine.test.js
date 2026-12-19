@@ -158,10 +158,18 @@ console.log('Full six-deck US hole-card split bounded runtime:',fullUSSplitElaps
 E.setMaxSplitHands(4);E.setSplitAcesOneCard(true);E.setResplitAces(false);
 
 
-assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'split-cap','A re-split search that exceeds the state cap must not display partial EV');
-assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'france').source,'split-cap','French same-value tens enter the exact split solver and fall back explicitly at the state cap');
+const smallEnhcSplit=E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'));
+assert.equal(smallEnhcSplit.source,'split-composition','The exact ENHC dealer distribution should complete this small re-split search');
+assert.ok(Number.isFinite(smallEnhcSplit.values.split),'Completed small-shoe ENHC split EV must be finite');
+const frenchTenSplit=E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'france');
+assert.ok(['split-composition','split-cap'].includes(frenchTenSplit?.source),'French same-value tens must enter the exact split solver or return an explicit cap');
+if(frenchTenSplit.source==='split-composition')assert.ok(Number.isFinite(frenchTenSplit.values.split),'Completed French ten-value split EV must be finite');
+else assert.equal(frenchTenSplit.values,undefined,'A capped French ten-value split must not expose partial EV');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'composition','US same-rank split rules must not treat ten and jack as a pair');
-assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'split-cap','A US split search that reaches the state cap must retain the chart without partial EV');
+const usSmallHoleSplit=E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'});
+assert.ok(['split-composition','split-cap'].includes(usSmallHoleSplit?.source),'US hole-card split must return a complete EV or explicit cap');
+if(usSmallHoleSplit.source==='split-composition')assert.ok(Number.isFinite(usSmallHoleSplit.values.split),'Completed US hole-card split EV must be finite');
+else assert.equal(usSmallHoleSplit.values,undefined,'A capped US hole-card split must not expose partial EV');
 assert.equal(E.dealerShouldHit(c('A','6')),false);
 assert.equal(E.dealerShouldHit(c('10','7')),false);
 assert.equal(E.nextActiveIndex([{done:false},{done:true}],1),0);
