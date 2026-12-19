@@ -12,7 +12,7 @@ Application web progressive gratuite pour apprendre le blackjack, s'entraîner �
 - Distribution et déroulement selon l'article 55-4 de l'arrêté français applicable.
 - Tirer, rester, doubler, séparer, assurance et refus de l'assurance.
 - Mises et solde entièrement fictifs, réinitialisables à tout moment.
-- Blackjack naturel payé 3:2 ; un 21 obtenu après partage n'est pas un blackjack naturel et reste payé à égalité (1:1), conformément à l'article 55-4 ; assurance payée 2:1 si le croupier obtient un blackjack.
+- Paiement du blackjack configurable indépendamment du profil : 3:2 par défaut ou 6:5 ; un 21 obtenu après partage n'est pas un blackjack naturel et reste payé à égalité (1:1) dans le profil français de référence ; assurance payée 2:1 si le croupier obtient un blackjack.
 - Un 21 obtenu après partage s'arrête automatiquement ; il ne reçoit jamais la prime de blackjack naturel 3:2.
 - Comptage Hi-Lo des cartes effectivement révélées et estimation du compte réel.
 - Conseiller classique de stratégie de base et mode avancé activable à la demande. Pour les mains non appariées, le mode avancé calcule l'EV finie-sabot de rester, tirer et doubler en ENHC et avec carte fermée ; les profils US traitent la carte cachée comme une variable latente et conditionnent le peek à l'absence de blackjack. L'EV de l'assurance est calculée séparément. Les paires suivent le tableau stratégique : l'EV complète des splits n'est pas encore modélisée.
@@ -73,7 +73,7 @@ Le sélecteur ne représente pas des règles nationales exhaustives. Il propose 
 - **US-style — S17 hole card** : carte fermée avec peek, S17, DOA, DAS, sans abandon ; séparation par rang, sans re-séparation des As.
 - **US-style — H17 hole card** : mêmes paramètres que la configuration US-style S17, mais le croupier tire sur 17 souple.
 
-Le nombre de jeux (1, 2, 4, 6 ou 8) est un paramètre distinct du profil et est mémorisé localement. Les configurations de règles et le nombre de jeux sont appliqués à la simulation ; les tableaux de stratégie classiques restent des références six jeux et ne sont pas recalculés pour toutes les combinaisons. Le mode EV par composition tient compte du sabot réel pour les mains non appariées en ENHC et en hole-card. Pour les profils US, la carte fermée reste une variable latente et le calcul est conditionné au peek sans blackjack. L'EV des splits reste indisponible ; les profils personnalisables et les autres variantes ne sont pas encore proposés.
+Le nombre de jeux (1, 2, 4, 6 ou 8) et le paiement du blackjack (3:2 ou 6:5) sont des paramètres indépendants du profil et sont mémorisés localement. Les configurations de règles et le nombre de jeux sont appliqués à la simulation ; les tableaux de stratégie classiques restent des références six jeux et ne sont pas recalculés pour toutes les combinaisons. Le mode EV par composition tient compte du sabot réel pour les mains non appariées en ENHC et en hole-card. Pour les profils US, la carte fermée reste une variable latente et le calcul est conditionné au peek sans blackjack. L'EV des splits reste indisponible ; les profils personnalisables et les autres variantes ne sont pas encore proposés.
 
 ## Préparation commerciale — état non prêt à commercialiser
 

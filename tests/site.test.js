@@ -11,6 +11,8 @@ assert.deepEqual([...new Set(missing)],[],'Every app.js element reference must e
 assert.ok(html.indexOf('engine.js')<html.indexOf('app.js'),'Engine must load before app');
 assert.ok(html.includes('strategy-mode-toggle'),'Advanced strategy toggle must exist');
 assert.ok(app.includes('bjfr-advanced-strategy'),'Advanced strategy preference must persist locally');
+assert.ok(html.includes('id="blackjack-payout"')&&app.includes('bjfr-blackjack-payout'),'The independent 3:2/6:5 payout selector must be present and persistent');
+assert.ok(app.includes('hand.bet*(1+E.getProfile(ruleProfile).blackjackPayout)'),'Natural blackjack settlement must use the selected payout');
 assert.ok(app.includes('E.getProfile(ruleProfile).holeCard?round.dealerHole:null'),'US finite-shoe EV must include the hidden dealer card as unseen composition');
 assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function insuranceEV'),'Engine must calculate insurance EV from unseen cards');
