@@ -461,6 +461,7 @@ assert.equal(elements.get('decks-left').textContent,'0,4','The hidden dealer car
 assert.equal(elements.get('running-count').textContent,-1,'The hidden dealer card must not enter the running count before reveal');
 assert.equal(elements.get('true-count').textContent,'-2,7','True count must use the unseen dealer hole card in its denominator');
 console.log('True-count denominator includes the hidden dealer card after the cut.');
+elements.get('stand').click(); // Finish the previous round before replacing its shoe.
 
 // Exact true count below a quarter deck: do not clamp the denominator to 0.25.
 E.createShoe=()=>[
