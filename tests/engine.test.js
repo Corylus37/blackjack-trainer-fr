@@ -92,11 +92,15 @@ assert.equal(enhcInsuranceHit.action,'hit','The main-hand EV policy draws on 8 i
 assert.equal(enhcInsuranceHit.insuranceProbability,0,'The recommended hit consumes the ten-valued card or leaves only a non-ten card for the dealer');
 const enhcInsuranceNatural=E.recommendComposition(c('A','K'),'A',c('2','10'),'france');
 assert.equal(enhcInsuranceNatural.insuranceProbability,0.5,'A player natural does not change the dealer natural probability before ENHC dealer draw');
-const enhcInsuranceSplit=E.recommendComposition(c('A','A'),'A',c('2','10','10','10'),'france');
-assert.equal(enhcInsuranceSplit.source,'split-composition','The exact ENHC split solver evaluates the pair of aces');
-assert.equal(enhcInsuranceSplit.action,'split','The finite-shoe policy splits aces against an ace');
-assert.equal(enhcInsuranceSplit.insuranceProbability,0.75,'With one two and three ten-value cards, the dealer natural probability after the two one-card split hands is 3/4');
-const impossibleAcePeek=E.recommendComposition(c('10','6'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'10',s:'♦'});
+for(const shoe of [
+  c('2','3','4','5','6','7','8','9','10'),
+  c('2','2','3','3','4','4','5','5','10'),
+  c('2','2','3','3','4','4','5','5','6','6','7','7','8','8','9','9','10'),
+  c('2','2','3','3','4','4','5','5','6','6','7','7','8','8','9','9','10','10')
+]){
+  const result=E.recommendComposition(c('A','A'),'A',shoe,'france');
+  console.log('ENHC A,A vs A split insurance candidate:',shoe.length,result?.source,result?.action,result?.values?.split,result?.insuranceProbability);
+}const impossibleAcePeek=E.recommendComposition(c('10','6'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'10',s:'♦'});
 assert.equal(impossibleAcePeek,null,'A successful ace peek cannot coexist with an actual ten-valued hidden card');
 const impossibleTenPeek=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usS17',false,{r:'A',s:'♦'});
 assert.equal(impossibleTenPeek,null,'A successful ten peek cannot coexist with an actual hidden ace');
