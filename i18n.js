@@ -312,7 +312,7 @@
       'profile.notice.frenchSplitLimit':'La limite de mains après partage diffère du profil français de référence.',
       'profile.notice.frenchResplitAces':'La re-séparation des As diffère du profil français de référence.',
       'profile.notice.frenchSplitAces':'Le jeu normal des As après séparation diffère du profil français de référence.',
-      'profile.notice.enhcSurrender':'En ENHC, l’abandon tardif est proposé uniquement si la carte visible du croupier n’est pas un As.'
+      'profile.notice.enhcSurrender':'En ENHC, l’abandon tardif est proposé uniquement si la carte visible du croupier n’est pas un As.',
       'profile.badge':'{profile} · {decks} {deckUnit} · {payout} · DAS {das} · {splitLimit} mains · RAA {resplitAces} · {doubleMode} · {splitAces} · Abandon {surrender}',
       'profile.deckUnit.one':'jeu',
       'profile.deckUnit.many':'jeux',
