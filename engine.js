@@ -565,8 +565,8 @@ const engine = (() => {
               const firstTotal=total(firstRaw,firstAces),secondTotal=total(secondRaw,secondAces);
               const firstPair=firstValue===hand.pairValue,secondPair=secondValue===hand.pairValue;
               const lockFirst=aceSplit&&profile.splitAcesOneCard,lockSecond=aceSplit&&profile.splitAcesOneCard;
-              const firstCanResplit=aceSplit&&firstPair&&profile.resplitAces&&hands.length<profile.maxSplitHands;
-              const secondCanResplit=aceSplit&&secondPair&&profile.resplitAces&&hands.length<profile.maxSplitHands;
+              const firstCanResplit=aceSplit&&firstPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
+              const secondCanResplit=aceSplit&&secondPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
               const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null};
               const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null};
               const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
