@@ -178,7 +178,7 @@ const engine = (() => {
     const playerNatural=!fromSplit&&cards.length===2&&handTotal(raw,aces)===21;
     if(playerNatural)return {action:'stand',source:'composition',values:{stand:profile.blackjackPayout,hit:null,double:null}};
     const stand=standEV(initial,raw,aces);
-    const doubleAllowed=cards.length===2&&(!fromSplit||profile.doubleAfterSplit);
+    const doubleAllowed=!fromSplit||profile.doubleAfterSplit;
     let hit=0,double=doubleAllowed?0:null;
     for(const branch of drawBranches(initial)){
       const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i),value=handTotal(nextRaw,nextAces);
@@ -187,7 +187,7 @@ const engine = (() => {
     }
     const values={stand,hit,double};let action='stand';
     if(hit>values[action]+1e-10)action='hit';
-    if(doubleAllowed&&double>values[action]+1e-10)action='double';
+    if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
   // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
@@ -250,7 +250,7 @@ const engine = (() => {
       return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
     }
     const stand=standEV(counts,raw,aces);
-    const doubleAllowed=cards.length===2&&(!fromSplit||profile.doubleAfterSplit);
+    const doubleAllowed=!fromSplit||profile.doubleAfterSplit;
     let hit=0,double=doubleAllowed?0:null,left=counts.reduce((a,b)=>a+b,0);
     for(let i=0;i<counts.length;i++)if(counts[i]){
       const p=counts[i]/left,cs=add(counts,i),r=raw+cardRaw(i),a=aces+cardAce(i),t=total(r,a);
@@ -260,7 +260,7 @@ const engine = (() => {
     const values={stand,hit,double};
     let action='stand';
     if(hit>values[action]+1e-10)action='hit';
-    if(doubleAllowed&&double>values[action]+1e-10)action='double';
+    if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
   return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
