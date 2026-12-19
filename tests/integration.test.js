@@ -109,6 +109,8 @@ E.createShoe=()=>[
   {r:'10',s:'♥'},{r:'6',s:'♦'},{r:'10',s:'♠'}
 ];
 elements.get('rules-profile').value='france';elements.get('rules-profile').change();
+elements.get('deck-count').value='2';elements.get('deck-count').change();
+assert.ok(elements.get('profile-description').textContent.includes('Nombre de jeux personnalisé'),'Non-six-deck French-inspired configurations must be identified as custom');
 elements.get('deck-count').value='6';elements.get('deck-count').change();
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé','Advanced EV mode remains enabled for the split-hand test');
 elements.get('deal').click();
