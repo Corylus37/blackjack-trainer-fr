@@ -246,7 +246,7 @@
     if(ruleProfile==='france'&&!selectedSplitAcesOneCard)profileText+=' '+profileLabel('profile.notice.frenchSplitAces');
     if(selectedSurrender&&profile.noHoleCard)profileText+=' '+profileLabel('profile.notice.enhcSurrender');
     const profileName=profileLabel('profile.name.'+ruleProfile);
-    $('profile-badge').textContent=profileName+' · '+selectedDecks+(selectedDecks===1?' jeu · ':' jeux · ')+payoutLabel+' · DAS '+yesNo(selectedDoubleAfterSplit)+' · '+selectedMaxSplitHands+' mains · RAA '+yesNo(selectedResplitAces)+' · '+translate(doubleModeLabels[selectedDoubleMode])+' · '+profileLabel(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable')+' · Abandon '+yesNo(selectedSurrender);
+    $('profile-badge').textContent=formatProfile('profile.badge',{profile:profileName,decks:selectedDecks,deckUnit:profileLabel(selectedDecks===1?'profile.deckUnit.one':'profile.deckUnit.many'),payout:payoutLabel,das:yesNo(selectedDoubleAfterSplit),splitLimit:selectedMaxSplitHands,resplitAces:yesNo(selectedResplitAces),doubleMode:profileLabel({'any-two':'profile.doubleMode.anyTwo','hard-9-11':'profile.doubleMode.hard9to11','hard-10-11':'profile.doubleMode.hard10to11'}[selectedDoubleMode]),splitAces:profileLabel(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),surrender:yesNo(selectedSurrender)});
     const academySummary=formatProfile('profile.academy.summary',{
       profile:profileName,...profileValues
     });
