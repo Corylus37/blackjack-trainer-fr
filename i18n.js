@@ -435,6 +435,11 @@
     '1 jeu':'1 mazo','2 jeux':'2 mazos','4 jeux':'4 mazos','6 jeux':'6 mazos','8 jeux':'8 mazos',
     'Oui':'Sí','Non':'No'
   });
+  Object.assign(dictionaries.es,{
+    'Séparer':'Dividir',
+    ' mains':' manos',
+    '/ 5 mains':'/ 5 manos'
+  });
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply,subscribe};
   document.addEventListener('DOMContentLoaded',()=>{
     const selector=document.getElementById('language-select');

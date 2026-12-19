@@ -811,3 +811,11 @@ assert.ok(enhcNaturalInsuranceText.includes('25,00 %'),'A natural player hand mu
 assert.ok(enhcNaturalInsuranceText.includes('-0,125'),'A 25% dealer-natural probability must yield -0.125 initial bets of net insurance EV');
 assert.ok(enhcNaturalInsuranceText.includes('politique optimale de la main principale'),'The natural-hand probability must retain its policy qualification');
 console.log('ENHC natural-player insurance policy integration passed.');
+
+
+// Spanish coverage for the split action and dynamic hand-count suffixes.
+enhcNaturalInsuranceContext.window.BJFR_I18N.setLanguage('es');
+assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t('Séparer'),'Dividir','The split action must be translated into Spanish');
+assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t('mains'),'manos','The hand-count noun must be translated into Spanish');
+assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t(' / 5 mains'),' / 5 manos','The dynamic hand-count suffix must be translated into Spanish');
+console.log('Spanish split and hand-count labels passed.');
