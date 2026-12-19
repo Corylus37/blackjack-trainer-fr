@@ -41,7 +41,7 @@ function referenceValues(hand,dealer,shoe,fromSplit=false){
   const playerNatural=!fromSplit&&hand.length===2&&total(hand)===21&&hand.some(c=>c.r==='A');
   if(playerNatural)return {stand:standEV(hand,dealer,shoe,true),hit:null,double:null,action:'stand'};
   const stand=standEV(hand,dealer,shoe);
-  let hit=0,double=0;
+  let hit=0,double=hand.length===2?0:null;
   for(let i=0;i<shoe.length;i++){
     const next=[...hand,shoe[i]],remaining=removeAt(shoe,i),value=total(next);
     hit+=(value>21?-1:bestAfterDraw(next,dealer,remaining))/shoe.length;
@@ -151,11 +151,11 @@ function referenceHoleCardValues(hand,dealerRank,shoe,hidden,soft17='stand',from
   const natural=!fromSplit&&hand.length===2&&physicalTotal(raw,aces)===21;
   const stand=standEV(scenarios,raw,aces);
   if(natural)return {stand,hit:null,double:null,action:'stand'};
-  let hit=0,double=0;
+  let hit=0,double=hand.length===2?0:null;
   for(const b of branches(scenarios)){
     const r=raw+physicalRaw(b.i),a=aces+physicalAce(b.i),total=physicalTotal(r,a);
     hit+=b.probability*(total>21?-1:bestAfterDraw(b.states,r,a));
-    double+=b.probability*(total>21?-2:2*standEV(b.states,r,a));
+    if(double!==null)double+=b.probability*(total>21?-2:2*standEV(b.states,r,a));
   }
   let action='stand',best=stand;
   if(hit>best+1e-10){action='hit';best=hit;}
