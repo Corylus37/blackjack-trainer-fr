@@ -462,6 +462,8 @@ assert.equal(elements.get('running-count').textContent,-1,'The hidden dealer car
 assert.equal(elements.get('true-count').textContent,'-2,7','True count must use the unseen dealer hole card in its denominator');
 console.log('True-count denominator includes the hidden dealer card after the cut.');
 elements.get('stand').click(); // Finish the previous round before replacing its shoe.
+assert.equal(elements.get('running-count').textContent,'+1','Revealing the hidden 5 and then drawing the dealer 6 must update Hi-Lo exactly once per exposed card');
+assert.equal(JSON.parse(store.get('bjfr-session-v1')).runningCount,1,'The revealed hole-card and dealer draw counts must persist with the session');
 
 // Exact true count below a quarter deck: do not clamp the denominator to 0.25.
 E.createShoe=()=>[
@@ -478,8 +480,6 @@ console.log('Exact true count below a quarter deck passed.');
 
 // A 6:5 natural payout is independent of the selected rule profile and settles correctly.
 elements.get('stand').click();
-assert.equal(elements.get('running-count').textContent,'+1','Revealing the hidden 5 and then drawing the dealer 6 must update Hi-Lo exactly once per exposed card');
-assert.equal(JSON.parse(store.get('bjfr-session-v1')).runningCount,1,'The revealed hole-card and dealer draw counts must persist with the session');
 elements.get('reset-bankroll').click();
 elements.get('rules-profile').value='france';elements.get('rules-profile').change();
 elements.get('blackjack-payout').value='1.2';elements.get('blackjack-payout').change();
