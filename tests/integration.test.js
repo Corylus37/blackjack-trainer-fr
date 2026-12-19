@@ -464,6 +464,8 @@ console.log('True-count denominator includes the hidden dealer card after the cu
 
 // A 6:5 natural payout is independent of the selected rule profile and settles correctly.
 elements.get('stand').click();
+assert.equal(elements.get('running-count').textContent,0,'Revealing the hidden 5 must add +1 to the running count exactly once');
+assert.equal(JSON.parse(store.get('bjfr-session-v1')).runningCount,0,'The revealed hole-card count must persist with the session');
 elements.get('reset-bankroll').click();
 elements.get('rules-profile').value='france';elements.get('rules-profile').change();
 elements.get('blackjack-payout').value='1.2';elements.get('blackjack-payout').change();
