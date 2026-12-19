@@ -215,7 +215,7 @@ const privacyEN=fs.readFileSync('docs/PRIVACY_POLICY_DRAFT_EN.md','utf8');
 const privacyES=fs.readFileSync('docs/PRIVACY_POLICY_DRAFT_ES.md','utf8');
 const termsEN=fs.readFileSync('docs/TERMS_OF_USE_DRAFT_EN.md','utf8');
 const termsES=fs.readFileSync('docs/TERMS_OF_USE_DRAFT_ES.md','utf8');
-assert.ok(legalDraft.includes('ENHC S17')&&legalDraft.includes('hole-card/peek S17/H17')&&legalDraft.includes('250 000 états'),'French legal draft must describe the current supported split EV scope and state cap');
+assert.ok(legalDraft.includes('ENHC S17')&&legalDraft.includes('carte fermée avec peek S17/H17')&&legalDraft.includes('250 000 états'),'French legal draft must describe the current supported split EV scope and state cap');
 assert.ok(!legalDraft.includes("l'EV complète des décisions de partage n'est pas encore calculée"),'French terms must not retain the obsolete no-split-EV statement');
 for(const [name,document] of [['English privacy',privacyEN],['Spanish privacy',privacyES],['English terms',termsEN],['Spanish terms',termsES]]){
   assert.ok(/not ready for publication|no está listo para publicarse/i.test(document),'Translated legal draft must remain clearly marked as unpublished: '+name);
