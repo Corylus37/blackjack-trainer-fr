@@ -12,7 +12,7 @@ const insuranceBasic=E.insuranceEV(c('10','J','2','3'));
 assert.equal(insuranceBasic.probability,0.5,'Insurance probability counts all ten-valued ranks');
 assert.equal(insuranceBasic.evPerInsuranceUnit,0.5,'Insurance EV uses the 2:1 net payout (win +2, lose -1)');
 assert.equal(insuranceBasic.evPerInitialBet,0.25,'Insurance stake is half the original wager');
-const insuranceHole=E.insuranceEV(c('J','2','3'),{r:'10',s:'♦'});
+const insuranceHole=E.insuranceEV(c('2','3','4'),{r:'10',s:'♦'});
 assert.equal(insuranceHole.probability,0.25,'A hidden dealer hole card must be included among unseen cards');
 assert.equal(insuranceHole.evPerInitialBet,-0.125);
 assert.equal(E.insuranceEV([]),null,'Insurance EV is unavailable when no unseen cards remain');
