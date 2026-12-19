@@ -12,7 +12,7 @@ Ce document identifie les références utilisées pour établir les premiers pro
 ## États-Unis — six jeux, hole card, peek, S17
 
 - Référence de base : Wizard of Odds, stratégie 4 à 8 jeux, tableaux S17/H17 : https://wizardofodds.com/games/blackjack/strategy/4-decks/
-- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As par défaut (option activable indépendamment). Les décisions de surrender du tableau source restent écartées des matrices de référence, car celles-ci décrivent le profil sans abandon par défaut. L'application propose un abandon facultatif sur les profils ENHC et à carte fermée : en ENHC uniquement si la carte visible du croupier n'est pas un As ; avec carte fermée après un peek sans blackjack. En mode avancé, son EV de règlement exacte (−0,5 mise initiale) est comparée aux autres actions pour les mains non appariées ; elle n'est pas proposée sur les paires. L'EV de split est calculée pour les paires non As en ENHC S17 ; la prise en charge des re-splits non As et des limites supérieures à deux mains est en cours de validation (Phase B).
+- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As par défaut (option activable indépendamment). Les décisions de surrender du tableau source restent écartées des matrices de référence, car celles-ci décrivent le profil sans abandon par défaut. L'application propose un abandon facultatif sur les profils ENHC et à carte fermée : en ENHC uniquement si la carte visible du croupier n'est pas un As ; avec carte fermée après un peek sans blackjack. En mode avancé, son EV de règlement exacte (−0,5 mise initiale) est comparée aux autres actions pour les mains non appariées ; elle n'est pas proposée sur les paires. L'EV de split est calculée pour les paires non As en ENHC S17 ; l'EV d'une séparation initiale intègre les re-splits non As futurs dans la limite de mains configurée (Phase B1) ; le conseil de re-split en cours de manche reste indisponible (Phase B2 à développer).
 
 ## États-Unis — six jeux, hole card, peek, H17
 
@@ -32,14 +32,14 @@ Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et dou
 L'EV de l'assurance est calculée séparément à partir des cartes invisibles, carte fermée incluse pour les profils US. Elle évalue le pari d'assurance seul, pas l'EV conjointe de la main et de l'assurance.
 
 Limites :
-- EV du split calculée en ENHC S17 hors As ; re-splits non As et limites de trois ou quatre mains en cours de validation (Phase B) ;
+- EV du split calculée en ENHC S17 hors As ; EV initiale intégrant les re-splits non As futurs (Phase B1) ; conseil de re-split en cours de manche indisponible (Phase B2 à développer) ;
 - pour les profils hole-card/H17, les As et les sabots dépassant le plafond de 250 000 états, stratégie de split issue du tableau de référence sans EV affichée ; le sabot complet de six jeux atteint actuellement ce plafond.
 - aucun profil H17 sans carte fermée n'est actuellement fourni ;
 - aucun résultat n'a été validé par un audit externe indépendant.
 
 ## Paramètre indépendant : nombre de jeux
 
-Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) le traitement des As séparés (une carte par As par défaut ou mains jouables), et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV des re-splits non As en ENHC S17 est en cours de validation en Phase B ; les As et les profils hole-card/H17 restent à modéliser. Le mode permettant de jouer les As séparés au-delà d'une carte est une règle de table configurable, mais ses décisions ne sont pas couvertes par une stratégie optimale validée.
+Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) le traitement des As séparés (une carte par As par défaut ou mains jouables), et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV de la séparation initiale inclut les re-splits non As futurs en Phase B1 ; le conseil de re-split en cours de manche, les As et les profils hole-card/H17 restent à modéliser. Le mode permettant de jouer les As séparés au-delà d'une carte est une règle de table configurable, mais ses décisions ne sont pas couvertes par une stratégie optimale validée.
 
 ## Autres profils à étudier
 
