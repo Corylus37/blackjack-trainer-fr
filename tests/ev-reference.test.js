@@ -933,3 +933,41 @@ const noResplitHoleActual=E.recommendHoleCardTableComposition(noResplitHoleBase,
 const noResplitHoleEquivalent=E.recommendHoleCardTableComposition(noResplitHoleVariant,0,'6',noResplitShoe,noResplitHoleHidden,'usS17');
 assert.equal(noResplitHoleActual.source,'table-split-composition','Hole-card table at its split-hand cap must remain solvable');
 assertSameComposition(noResplitHoleEquivalent,noResplitHoleActual,'Hole-card pair marker when re-split is impossible');
+
+
+// A two-card hand's card count is irrelevant when it cannot double and it is
+// not eligible to re-split. It is then equivalent to a three-card hand with
+// the same total, soft status, wager and remaining shoe.
+const countCompressionShoe=['2','4','7','9'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i]}));
+const countCompressionENHCBase=[
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'10',s:'♥'},{r:'6',s:'♣'}],bet:1,done:false,fromSplit:true}
+];
+const countCompressionENHCVariant=[
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'10',s:'♥'},{r:'3',s:'♣'},{r:'3',s:'♦'}],bet:1,done:false,fromSplit:true}
+];
+E.setMaxSplitHands(2);E.setDoubleAfterSplit(true);E.setDoubleMode('hard-9-11');
+const countCompressionENHCExpected=physicalLiveTableActionReference(countCompressionENHCBase,0,countCompressionShoe,'6','hard-9-11',true,2);
+const countCompressionENHCActual=E.recommendTableComposition(countCompressionENHCBase,0,'6',countCompressionShoe,'france');
+const countCompressionENHCEquivalent=E.recommendTableComposition(countCompressionENHCVariant,0,'6',countCompressionShoe,'france');
+assert.equal(countCompressionENHCActual.source,'table-split-composition','ENHC count-compression fixture must be solved');
+assertSameComposition(countCompressionENHCEquivalent,countCompressionENHCActual,'ENHC hand count without double or resplit');
+for(const action of ['stand','hit','double','split'])if(countCompressionENHCExpected[action]!==null)assert.ok(Math.abs(countCompressionENHCActual.values[action]-countCompressionENHCExpected[action])<1e-10,'ENHC count-compression '+action+' EV must match physical reference');
+
+const countCompressionHoleBase=[
+  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'10',s:'♥'},{r:'6',s:'♣'}],bet:1,done:false,fromSplit:true}
+];
+const countCompressionHoleVariant=[
+  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'10',s:'♥'},{r:'3',s:'♣'},{r:'3',s:'♦'}],bet:1,done:false,fromSplit:true}
+];
+const countCompressionHidden={r:'5',s:'♠'};
+const countCompressionOptions={oneCard:false,resplit:false,maxHands:2,das:true,doubleMode:'hard-9-11',soft17:'stand'};
+const countCompressionHoleExpected=physicalHoleTableReference(countCompressionHoleBase,0,'6',countCompressionShoe,countCompressionHidden,countCompressionOptions);
+const countCompressionHoleActual=E.recommendHoleCardTableComposition(countCompressionHoleBase,0,'6',countCompressionShoe,countCompressionHidden,'usS17');
+const countCompressionHoleEquivalent=E.recommendHoleCardTableComposition(countCompressionHoleVariant,0,'6',countCompressionShoe,countCompressionHidden,'usS17');
+assert.equal(countCompressionHoleActual.source,'table-split-composition','Hole-card count-compression fixture must be solved');
+assertSameComposition(countCompressionHoleEquivalent,countCompressionHoleActual,'Hole-card hand count without double or resplit');
+assert.ok(Math.abs(countCompressionHoleActual.values[countCompressionHoleActual.action]-countCompressionHoleExpected)<1e-10,'Hole-card count-compression optimal EV must match physical reference');
