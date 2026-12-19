@@ -194,7 +194,8 @@ const engine = (() => {
       const first=scenarios[0];
       if(!first)return '';
       const holeIndex=first.holeAces?0:Math.min(9,first.holeRaw-1);
-      return counts.map((n,i)=>n-(i===holeIndex?1:0)-first.counts[i]).join(',');
+      const draws=counts.map((n,i)=>n-(i===holeIndex?1:0)-first.counts[i]).join(',');
+      return draws+'|'+scenarios.map(s=>s.holeRaw+':'+s.holeAces).join(';');
     };
     function bestAfterDraw(scenarios,raw,aces){
       const value=handTotal(raw,aces);if(value>21)return -1;
@@ -270,7 +271,8 @@ const engine = (() => {
     const scenarioKey=scenarios=>{
       const first=scenarios[0];
       if(!first)return '';
-      return counts.map((n,i)=>n-(i===first.holeIndex?1:0)-first.counts[i]).join(',');
+      const draws=counts.map((n,i)=>n-(i===first.holeIndex?1:0)-first.counts[i]).join(',');
+      return draws+'|'+scenarios.map(s=>s.holeIndex).join(',');
     };
     function drawBranches(scenarios){
       const probabilities=Array(counts.length).fill(0);
