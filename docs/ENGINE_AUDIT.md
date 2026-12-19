@@ -40,7 +40,7 @@ Les valeurs sont exprimées en unités de mise initiale. Un test déterministe c
 - tirer donne −1, car le joueur dépasse 21 ;
 - doubler donne −2, car la mise est doublée avant le bust.
 
-Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible. Le traitement du blackjack naturel du joueur distingue désormais le paiement 3:2 lorsque le croupier n'a pas de naturel et l'égalité lorsque le croupier obtient également un blackjack naturel. Dans ce cas, seules l'action et l'EV du naturel sont affichées : tirer et doubler ne sont pas des décisions disponibles.
+Les valeurs sont maintenant affichées dans l'interface quand le calcul est disponible. Le traitement du blackjack naturel du joueur distingue désormais le paiement 3:2 lorsque le croupier n'a pas de naturel et l'égalité lorsque le croupier obtient également un blackjack naturel. Le calcul reçoit aussi l'état de partage de la main : un 21 en deux cartes obtenu après séparation n'est jamais traité comme un blackjack naturel et ne reçoit pas le bonus 3:2. Dans ce cas, seules l'action et l'EV du naturel sont affichées : tirer et doubler ne sont pas des décisions disponibles.
 
 ## 5. Limites mathématiques identifiées
 
@@ -64,6 +64,7 @@ La CI vérifie :
 - sélection et persistance du profil ;
 - EV déterministe du sabot réduit ;
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
+- 21 en deux cartes après partage : gain normal à 1:1, sans prime de blackjack naturel ;
 - affichage spécifique du blackjack naturel sans valeurs artificielles de tirage ou de double ;
 - affichage des limites de l'EV des splits.
 
