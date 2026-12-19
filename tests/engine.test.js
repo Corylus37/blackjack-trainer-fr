@@ -39,6 +39,7 @@ assert.equal(E.getProfile('france').doubleMode,'any-two','Any two first cards is
 assert.equal(E.setDoubleMode('hard-9-11'),'hard-9-11','The hard 9-11 double rule is configurable');
 assert.equal(E.canDouble(c('5','4'),'france'),true,'Hard 9 may double under the 9-11 rule');
 assert.equal(E.canDouble(c('A','7'),'france'),false,'Soft 18 cannot double under the hard-total rule');
+assert.equal(E.canDouble(c('A','8'),'france'),false,'Soft 19 cannot double under the hard-total rule');
 assert.equal(E.recommend(c('5','4'),'6','france'),'double','The chart may recommend a legal hard-9 double');
 assert.equal(E.setDoubleMode('hard-10-11'),'hard-10-11','The hard 10-11 double rule is configurable');
 assert.equal(E.recommend(c('5','4'),'6','france'),'hit','An unavailable hard-9 double falls back to hit');
@@ -49,6 +50,11 @@ assert.equal(E.canDouble(c('5','5'),'france',true),false,'The double rule still 
 E.setDoubleAfterSplit(true);
 E.setDoubleMode('any-two');
 assert.throws(()=>E.setDoubleMode('any'),RangeError,'Unsupported double modes must be rejected');
+assert.equal(E.getProfile('france').splitAcesOneCard,true,'Split aces receive one card by default');
+assert.equal(E.setSplitAcesOneCard(false),false,'The split-ace draw restriction is independently configurable');
+assert.equal(E.getProfile('usS17').splitAcesOneCard,false,'The split-ace rule is independent from the selected profile');
+E.setSplitAcesOneCard(true);
+assert.throws(()=>E.setSplitAcesOneCard('true'),TypeError,'The split-ace one-card rule must be boolean');
 E.setDoubleAfterSplit(false);
 const holeCardSplitAdvice=E.recommendComposition(c('6','5'),'A',c('2','3','4','5','6','7','8','9','10','J','Q','K'),'usH17',true,null);
 assert.equal(holeCardSplitAdvice.action,'hit','The hole-card chart fallback must respect DAS when no hidden card is supplied');

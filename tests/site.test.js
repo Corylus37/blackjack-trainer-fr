@@ -17,6 +17,8 @@ assert.ok(html.includes('id="double-mode"')&&app.includes('bjfr-double-mode'),'T
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function canDouble')&&app.includes('E.canDouble(h.cards,ruleProfile,h.fromSplit)'),'The engine and live action handler must enforce double restrictions');
 assert.ok(html.includes('id="max-split-hands"')&&app.includes('bjfr-max-split-hands'),'The independent maximum split-hand selector must be present and persistent');
 assert.ok(html.includes('id="resplit-aces"')&&app.includes('bjfr-resplit-aces'),'The independent resplit-aces selector must be present and persistent');
+assert.ok(html.includes('id="split-aces-one-card"')&&app.includes('bjfr-split-aces-one-card'),'The split-ace one-card rule must be configurable and persistent');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function setSplitAcesOneCard'),'The engine must expose the split-ace draw rule');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setResplitAces')&&app.includes('selectedResplitAces'),'The engine and live split handler must enforce resplitting aces');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setMaxSplitHands')&&app.includes('round.hands.length>=selectedMaxSplitHands'),'The engine and live action handler must enforce the split-hand limit');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setDoubleAfterSplit')&&app.includes('E.canDouble(h.cards,ruleProfile,h.fromSplit)'),'The engine and live action handler must enforce DAS');
@@ -24,7 +26,7 @@ assert.ok(app.includes('hand.bet*(1+E.getProfile(ruleProfile).blackjackPayout)')
 assert.ok(app.includes('E.getProfile(ruleProfile).holeCard?round.dealerHole:null'),'US finite-shoe EV must include the hidden dealer card as unseen composition');
 assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function insuranceEV'),'Engine must calculate insurance EV from unseen cards');
-assert.ok(sw.includes('blackjack-trainer-global-v13'),'Service worker cache must be versioned for the update');
+assert.ok(sw.includes('blackjack-trainer-global-v14'),'Service worker cache must be versioned for the update');
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');

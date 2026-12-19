@@ -269,3 +269,19 @@ elements.get('stand').click();
 elements.get('double-mode').value='any-two';elements.get('double-mode').change();
 assert.equal(store.get('bjfr-double-mode'),'any-two','The any-two double rule can be restored');
 console.log('Configurable double totals and live restriction passed.');
+
+
+// Split aces may be played normally when the one-card restriction is disabled.
+elements.get('split-aces-one-card').value='false';elements.get('split-aces-one-card').change();
+assert.equal(store.get('bjfr-split-aces-one-card'),'false','The split-ace draw rule persists locally');
+assert.equal(E.getProfile('france').splitAcesOneCard,false,'The engine exposes the split-ace draw rule');
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'2',s:'♣'},{r:'8',s:'♦'},{r:'9',s:'♣'},{r:'A',s:'♥'},{r:'6',s:'♠'},{r:'A',s:'♠'}];
+elements.get('new-shoe').click();elements.get('deal').click();elements.get('split').click();
+assert.equal(elements.get('hit').disabled,false,'A split-ace hand can hit when the one-card restriction is disabled');
+assert.equal(elements.get('split').disabled,true,'A split-ace hand cannot resplit when that rule is disabled');
+elements.get('hit').click();
+assert.equal(elements.get('hit').disabled,false,'The next split-ace hand remains playable');
+elements.get('stand').click();elements.get('stand').click();
+elements.get('split-aces-one-card').value='true';elements.get('split-aces-one-card').change();
+assert.equal(store.get('bjfr-split-aces-one-card'),'true','The one-card-per-ace rule can be restored');
+console.log('Configurable split-ace draw restriction passed.');
