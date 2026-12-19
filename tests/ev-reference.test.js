@@ -284,6 +284,7 @@ const splitReferenceScenarios=[
   {name:'split 8s against ten with DAS disabled',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'10',shoe:['A','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:false},
   {name:'split mixed ten-value ranks under French equal-value rule',pair:[{r:'10',s:'♠'},{r:'J',s:'♥'}],dealer:'6',shoe:['10','J','Q','K','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true},
   {name:'re-split 8s with three-hand limit',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['8','10','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true,maxHands:3},
+  {name:'beneficial deterministic future re-split',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['8','10','10','10'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i]})),mode:'any-two',das:true,maxHands:3},
   {name:'split 21 remains a regular 1:1 win',pair:[{r:'10',s:'♠'},{r:'10',s:'♥'}],dealer:'6',shoe:['A','A','10','10'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i]})),mode:'any-two',das:false}
 ];
 for(const scenario of splitReferenceScenarios){
