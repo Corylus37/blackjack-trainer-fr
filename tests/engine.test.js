@@ -179,9 +179,12 @@ assert.equal(naturalTwentyOne.values.stand,1.5,'An unsplit natural blackjack ret
 // Regression guard: dynamic profile and natural-blackjack EV copy must have EN/ES translations.
 const i18nSource=require('node:fs').readFileSync(require.resolve('../i18n.js'),'utf8');
 for(const phrase of [
-  ' jeu(x), S17, sans carte fermée (ENHC), ',
-  ' jeu(x), S17, carte fermée avec vérification du blackjack du croupier (peek), ',
-  ' jeu(x), H17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeu, S17, sans carte fermée (ENHC), ',
+  ' jeux, S17, sans carte fermée (ENHC), ',
+  ' jeu, S17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeu, H17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), ',
   'Les exercices suivent la configuration sélectionnée : ',
   'Blackjack naturel — EV nette : ',
   ' unité(s) de mise initiale.'
