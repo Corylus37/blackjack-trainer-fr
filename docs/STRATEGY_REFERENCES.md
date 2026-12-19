@@ -39,7 +39,7 @@ Limites :
 
 ## Paramètre indépendant : nombre de jeux
 
-Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV complète des splits et des re-splits d'As reste à modéliser.
+Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) le traitement des As séparés (une carte par As par défaut ou mains jouables), et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV complète des splits et des re-splits d'As reste à modéliser. Le mode permettant de jouer les As séparés au-delà d'une carte est une règle de table configurable, mais ses décisions ne sont pas couvertes par une stratégie optimale validée.
 
 ## Autres profils à étudier
 
