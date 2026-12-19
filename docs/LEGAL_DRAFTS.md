@@ -13,7 +13,7 @@ Sur la version examinée :
 - Les préférences, la langue, le solde fictif, la session de jeu, les statistiques et la progression sont enregistrés dans le stockage local du navigateur (localStorage). Aucune synchronisation cloud de ces éléments n'a été identifiée.
 - Un service worker existant met en cache des ressources statiques du site. Le cache du navigateur et le stockage local peuvent être effacés par l'utilisateur dans les réglages du navigateur.
 - Aucun outil d'analyse d'audience, pixel publicitaire ou SDK publicitaire n'a été identifié dans les scripts et le HTML examinés.
-- **Les polices sont chargées depuis Google Fonts** (fonts.googleapis.com et fonts.gstatic.com). Le navigateur effectue donc des requêtes vers un tiers lors du chargement des polices.
+- Les textes utilisent des piles de polices système (sans-serif, monospace et serif). Aucun fournisseur de polices externe n'est appelé par la feuille de style examinée.
 - GitHub indique que les visites d'un site GitHub Pages entraînent l'enregistrement et la conservation de l'adresse IP du visiteur pour des raisons de sécurité. Le propriétaire du site ne doit pas présenter cela comme un stockage local.
 
 Cet inventaire doit être refait après chaque ajout de service, connecteur, publicité, formulaire, mesure d'audience ou fonctionnalité de compte.
@@ -46,7 +46,7 @@ Ces informations sont conservées dans le stockage local du navigateur sur l'app
 
 Le site est hébergé par GitHub Pages. GitHub indique enregistrer et conserver l'adresse IP des visiteurs pour des raisons de sécurité. Les traitements effectués par GitHub relèvent également de ses propres documents de confidentialité et de ses conditions de service.
 
-Le site charge actuellement ses polices depuis Google Fonts. Cette requête peut transmettre à Google des données techniques de connexion, notamment l'adresse IP et des informations nécessaires à la livraison de la ressource. **Cette dépendance doit être conservée et documentée, ou remplacée par un hébergement local des polices avant publication définitive de la présente politique.**
+Les polices utilisent les polices système de l'appareil. La feuille de style examinée ne déclenche pas de requête vers un fournisseur de polices externe.
 
 Aucun outil publicitaire ou d'analyse d'audience n'a été identifié dans la version examinée. Cette affirmation devra être revue si de tels outils sont ajoutés.
 
@@ -60,7 +60,7 @@ Les enregistrements locaux servent à fournir les fonctionnalités expressément
 
 Les données de jeu et de progression décrites ci-dessus restent dans le navigateur de l'utilisateur, sauf évolution future du service.
 
-Les requêtes de livraison des pages et des polices impliquent les prestataires concernés (GitHub et Google Fonts). Les lieux de traitement, éventuels transferts hors EEE, garanties applicables et durées de conservation des journaux doivent être vérifiés dans les documents contractuels et politiques à jour de chaque prestataire. Aucune durée de conservation des journaux de GitHub ou de Google n'est affirmée ici.
+Les requêtes de livraison du site impliquent GitHub Pages. Les lieux de traitement, éventuels transferts hors EEE, garanties applicables et durées de conservation des journaux doivent être vérifiés dans les documents contractuels et politiques à jour de GitHub. Aucune durée de conservation des journaux de GitHub n'est affirmée ici.
 
 Les données locales restent présentes jusqu'à leur suppression par l'utilisateur, la suppression des données du site dans le navigateur ou une évolution du fonctionnement du service. Le cache du service worker est géré par le navigateur et le code du site.
 
@@ -70,7 +70,7 @@ Pour toute demande relative aux données personnelles, contacter **[adresse de c
 
 Selon la situation et les textes applicables, les personnes peuvent notamment demander l'accès, la rectification, l'effacement, la limitation du traitement, s'opposer à certains traitements ou exercer leur droit à la portabilité lorsque les conditions sont réunies. Elles peuvent également introduire une réclamation auprès de la CNIL.
 
-Comme les données de jeu sont stockées localement et ne sont pas envoyées à un compte Blackjack Trainer, l'utilisateur peut les supprimer directement dans les paramètres de son navigateur. Cette suppression locale ne supprime pas les journaux techniques éventuellement détenus par les prestataires d'hébergement ou de livraison des polices.
+Comme les données de jeu sont stockées localement et ne sont pas envoyées à un compte Blackjack Trainer, l'utilisateur peut les supprimer directement dans les paramètres de son navigateur. Cette suppression locale ne supprime pas les journaux techniques éventuellement détenus par le prestataire d'hébergement.
 
 ### Sécurité et évolution
 
@@ -133,7 +133,7 @@ Droit applicable, juridiction compétente et éventuelles modalités de médiati
 - [ ] Identifier le responsable du traitement : statut, nom légal, adresse et contact joignable.
 - [ ] Décider si un DPO est requis ou volontairement désigné ; ne pas publier de coordonnées fictives.
 - [ ] Vérifier les rôles, conditions, transferts et durées de conservation de GitHub Pages.
-- [ ] Décider si les polices Google Fonts restent externes ou sont hébergées localement ; mettre à jour l'inventaire en conséquence.
+- [x] Vérifier que les polices utilisent des piles système et qu'aucune requête Google Fonts n'est présente dans la feuille de style.
 - [ ] Qualifier le stockage local et le cache du service worker au regard de l'article 82 de la loi Informatique et Libertés ; documenter pourquoi une exemption de consentement s'applique ou mettre en place le mécanisme nécessaire.
 - [ ] Confirmer l'absence de cookies, pixels, analytics et publicités après chaque nouvelle dépendance.
 - [ ] Déterminer les bases juridiques, durées et destinataires pour chaque traitement, sans inventer de durée prestataire.
