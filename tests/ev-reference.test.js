@@ -381,6 +381,125 @@ function physicalLiveTableActionReference(hands,index,shoe,dealerUp,doubleMode='
   }else values.split=null;
   return values;
 }
+// Independent physical-card reference for split EV with a latent US hole card.
+function physicalHoleDrawBranches(scenarios){
+  const probabilities=new Map();
+  for(const scenario of scenarios){
+    if(!scenario.shoe.length)continue;
+    for(const card of scenario.shoe){
+      const key=card.r+'|'+card.s;
+      probabilities.set(key,(probabilities.get(key)||0)+scenario.weight/scenario.shoe.length);
+    }
+  }
+  const branches=[];
+  for(const [key,probability] of probabilities){
+    const [rank,suit]=key.split('|');
+    const card={r:rank,s:suit},next=[];
+    for(const scenario of scenarios){
+      const index=scenario.shoe.findIndex(c=>c.r===rank&&c.s===suit);
+      if(index<0)continue;
+      next.push({...scenario,shoe:removeAt(scenario.shoe,index),weight:(scenario.weight/scenario.shoe.length)/probability});
+    }
+    branches.push({card,probability,scenarios:next});
+  }
+  return branches;
+}
+function physicalDealerJointRule(hands,dealerCards,shoe,soft17){
+  if(hands.every(h=>physicalHandTotal(h.cards)>21))return -hands.reduce((sum,h)=>sum+h.bet,0);
+  const value=physicalHandTotal(dealerCards),soft=dealerCards.some(c=>c.r==='A')&&dealerCards.reduce((sum,c)=>sum+rawValue(c.r),0)+10<=21;
+  if(value>21)return physicalJointPayout(hands,dealerCards,true,false);
+  const hit=value<17||(value===17&&soft&&soft17==='hit');
+  if(!hit)return physicalJointPayout(hands,dealerCards,false,dealerCards.length===2&&value===21);
+  if(!shoe.length)return physicalJointPayout(hands,dealerCards,false,false);
+  let ev=0;
+  for(let i=0;i<shoe.length;i++)ev+=physicalDealerJointRule(hands,[...dealerCards,shoe[i]],removeAt(shoe,i),soft17)/shoe.length;
+  return ev;
+}
+function physicalHoleSplitContinuation(hands,index,scenarios,dealerUp,options){
+  while(index<hands.length&&(hands[index].done||physicalHandTotal(hands[index].cards)>=21))index++;
+  if(index>=hands.length)return scenarios.reduce((sum,s)=>sum+s.weight*physicalDealerJointRule(hands,[{r:dealerUp},s.hole],s.shoe,options.soft17),0);
+  const hand=hands[index],cards=hand.cards,acePair=cards.length===2&&cards.every(c=>c.r==='A');
+  const splitBranch=()=>{
+    if(!acePair||!options.resplit||hands.length>=options.maxHands||!scenarios[0]?.shoe.length||scenarios[0].shoe.length<2)return null;
+    let ev=0;
+    for(const first of physicalHoleDrawBranches(scenarios)){
+      for(const second of physicalHoleDrawBranches(first.scenarios)){
+        const firstCards=[cards[0],first.card],secondCards=[cards[1],second.card];
+        const firstPair=firstCards.every(c=>c.r==='A'),secondPair=secondCards.every(c=>c.r==='A');
+        const resultingCount=hands.length+1;
+        const firstCan=firstPair&&options.resplit&&resultingCount<options.maxHands,secondCan=secondPair&&options.resplit&&resultingCount<options.maxHands;
+        const firstLocked=options.oneCard,secondLocked=options.oneCard;
+        const firstHand={cards:firstCards,bet:hand.bet,locked:firstLocked,done:firstLocked?!firstCan:physicalHandTotal(firstCards)>=21};
+        const secondHand={cards:secondCards,bet:hand.bet,locked:secondLocked,done:secondLocked?!secondCan:physicalHandTotal(secondCards)>=21};
+        const next=hands.map(h=>({...h,cards:[...h.cards]}));next.splice(index,1,firstHand,secondHand);
+        const value=physicalHoleSplitContinuation(next,index,second.scenarios,dealerUp,options);
+        ev+=first.probability*second.probability*value;
+      }
+    }
+    return ev;
+  };
+  if(hand.locked){
+    const forced=splitBranch();
+    if(forced!==null)return forced;
+    const next=hands.map(h=>({...h,cards:[...h.cards]}));next[index].done=true;
+    return physicalHoleSplitContinuation(next,index+1,scenarios,dealerUp,options);
+  }
+  const stood=hands.map(h=>({...h,cards:[...h.cards]}));stood[index].done=true;
+  let best=physicalHoleSplitContinuation(stood,index+1,scenarios,dealerUp,options);
+  if(scenarios[0]?.shoe.length){
+    let hit=0,doubled=0;
+    for(const branch of physicalHoleDrawBranches(scenarios)){
+      const drawn=[...cards,branch.card],done=physicalHandTotal(drawn)>=21;
+      const next=hands.map(h=>({...h,cards:[...h.cards]}));next[index]={...hand,cards:drawn,done,locked:false};
+      hit+=branch.probability*physicalHoleSplitContinuation(next,done?index+1:index,branch.scenarios,dealerUp,options);
+      if(options.das&&physicalHandCanDouble(hand,options.doubleMode)){
+        const doubledHands=hands.map(h=>({...h,cards:[...h.cards]}));doubledHands[index]={...hand,cards:drawn,bet:hand.bet*2,done:true,locked:false};
+        doubled+=branch.probability*physicalHoleSplitContinuation(doubledHands,index+1,branch.scenarios,dealerUp,options);
+      }
+    }
+    best=Math.max(best,hit);
+    if(options.das&&physicalHandCanDouble(hand,options.doubleMode))best=Math.max(best,doubled);
+  }
+  const resplit=splitBranch();
+  if(resplit!==null)best=Math.max(best,resplit);
+  return best;
+}
+function physicalHoleSplitReference(pair,dealerUp,shoe,hidden,options){
+  const unseen=[...shoe,hidden],forbidden=dealerUp==='A'?['10','J','Q','K'].includes.bind(null):null;
+  const isForbidden=card=>dealerUp==='A'?['10','J','Q','K'].includes(card.r):['10','J','Q','K'].includes(dealerUp)?card.r==='A':false;
+  const allowed=unseen.map((card,index)=>({card,index})).filter(x=>!isForbidden(x.card));
+  let ev=0;
+  for(const candidate of allowed){
+    const scenarios=[{hole:candidate.card,shoe:removeAt(unseen,candidate.index),weight:1/allowed.length}];
+    for(const first of physicalHoleDrawBranches(scenarios)){
+      for(const second of physicalHoleDrawBranches(first.scenarios)){
+        const firstCards=[pair[0],first.card],secondCards=[pair[1],second.card];
+        const acePair=pair.every(c=>c.r==='A');
+        const firstPair=acePair&&firstCards.every(c=>c.r==='A'),secondPair=acePair&&secondCards.every(c=>c.r==='A');
+        const firstCan=firstPair&&options.resplit&&2<options.maxHands,secondCan=secondPair&&options.resplit&&2<options.maxHands;
+        const locked=acePair&&options.oneCard;
+        const firstHand={cards:firstCards,bet:1,locked,done:locked?!firstCan:physicalHandTotal(firstCards)>=21};
+        const secondHand={cards:secondCards,bet:1,locked,done:locked?!secondCan:physicalHandTotal(secondCards)>=21};
+        ev+=candidate.card?first.probability*second.probability*physicalHoleSplitContinuation([firstHand,secondHand],0,second.scenarios,dealerUp,options)/allowed.length:0;
+      }
+    }
+  }
+  return ev;
+}
+const holeSplitScenarios=[
+  {name:'US S17 split aces, one card, dealer soft 17',profile:'usS17',hand:[{r:'A',s:'♠'},{r:'A',s:'♥'}],dealer:'A',hidden:{r:'6',s:'♣'},shoe:[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}},
+  {name:'US H17 split aces, one card, dealer soft 17',profile:'usH17',hand:[{r:'A',s:'♠'},{r:'A',s:'♥'}],dealer:'A',hidden:{r:'6',s:'♣'},shoe:[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'hit'}},
+  {name:'US S17 split eights, peek excludes ace hole card',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'10',hidden:{r:'5',s:'♠'},shoe:[{r:'A',s:'♣'},{r:'2',s:'♠'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'10',s:'♣'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}}
+];
+for(const scenario of holeSplitScenarios){
+  E.setMaxSplitHands(scenario.options.maxHands);E.setDoubleAfterSplit(scenario.options.das);E.setDoubleMode(scenario.options.doubleMode);
+  E.setSplitAcesOneCard(scenario.options.oneCard);E.setResplitAces(scenario.options.resplit);
+  const expected=physicalHoleSplitReference(scenario.hand,scenario.dealer,scenario.shoe,scenario.hidden,scenario.options);
+  const actual=E.recommendComposition(scenario.hand,scenario.dealer,scenario.shoe,scenario.profile,false,scenario.hidden);
+  assert.equal(actual.source,'split-composition',scenario.name+': hole-card split EV must be available');
+  assert.ok(Math.abs(actual.values.split-expected)<1e-10,scenario.name+': hole-card split EV mismatch '+actual.values.split+' vs physical '+expected);
+}
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
 const splitReferenceScenarios=[
   {name:'split 8s against six, dealer busts frequently',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['10','J','Q','K','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true},
   {name:'split 8s against ace with ENHC dealer natural risk',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'A',shoe:['10','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'hard-9-11',das:true},
