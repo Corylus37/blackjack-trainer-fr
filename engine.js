@@ -269,7 +269,8 @@ const engine = (() => {
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
       function recurse(shoe,playerHands,dRaw,dAces,n){
         const finals=playerHands.map(h=>handTotal(h.raw,h.aces)+':'+h.bet).join(';');
-        const key=shoe.join(',')+'|'+holeIndex+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
+        const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
+        const key=dealerCounts.join(',')+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
@@ -445,7 +446,8 @@ const engine = (() => {
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
       function recurse(shoe,playerHands,dRaw,dAces,n){
         const finals=playerHands.map(h=>handTotal(h.raw,h.aces)+':'+h.bet).join(';');
-        const key=shoe.join(',')+'|'+holeIndex+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
+        const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
+        const key=dealerCounts.join(',')+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
