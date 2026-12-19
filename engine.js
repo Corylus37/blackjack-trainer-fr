@@ -26,14 +26,15 @@ const engine = (() => {
   function setMaxSplitHands(value){const max=Number(value);if(![2,3,4].includes(max))throw new RangeError('Maximum split hands must be 2, 3 or 4');activeMaxSplitHands=max;return max;}
   function setResplitAces(value){if(typeof value!=='boolean')throw new TypeError('Resplit aces setting must be boolean');activeResplitAces=value;return value;}
   function setDoubleMode(value){if(!['any-two','hard-9-11','hard-10-11'].includes(value))throw new RangeError('Double mode must be any-two, hard-9-11 or hard-10-11');activeDoubleMode=value;return value;}
-  function canDouble(cards,profileId='france',fromSplit=false){
-    if(!Array.isArray(cards)||cards.length!==2)return false;
+  function doubleRuleAllows(cards,profileId='france',fromSplit=false){
+    if(!Array.isArray(cards)||!cards.length)return false;
     const profile=getProfile(profileId);
     if(fromSplit&&!profile.doubleAfterSplit)return false;
     if(profile.doubleMode==='any-two')return true;
     const hardTotal=cards.reduce((sum,card)=>sum+(card.r==='A'?1:rankValue(card.r)),0);
     return profile.doubleMode==='hard-9-11'?hardTotal>=9&&hardTotal<=11:hardTotal>=10&&hardTotal<=11;
   }
+  function canDouble(cards,profileId='france',fromSplit=false){return Array.isArray(cards)&&cards.length===2&&doubleRuleAllows(cards,profileId,fromSplit);}
   function canSplit(cards,profileId='france'){
     if(!Array.isArray(cards)||cards.length!==2)return false;
     const p=getProfile(profileId);
@@ -190,7 +191,7 @@ const engine = (() => {
     const playerNatural=!fromSplit&&cards.length===2&&handTotal(raw,aces)===21;
     if(playerNatural)return {action:'stand',source:'composition',values:{stand:profile.blackjackPayout,hit:null,double:null}};
     const stand=standEV(initial,raw,aces);
-    const doubleAllowed=canDouble(cards,profile.id,fromSplit);
+    const doubleAllowed=doubleRuleAllows(cards,profile.id,fromSplit);
     let hit=0,double=doubleAllowed?0:null;
     for(const branch of drawBranches(initial)){
       const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i),value=handTotal(nextRaw,nextAces);
@@ -262,7 +263,7 @@ const engine = (() => {
       return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
     }
     const stand=standEV(counts,raw,aces);
-    const doubleAllowed=canDouble(cards,profile.id,fromSplit);
+    const doubleAllowed=doubleRuleAllows(cards,profile.id,fromSplit);
     let hit=0,double=doubleAllowed?0:null,left=counts.reduce((a,b)=>a+b,0);
     for(let i=0;i<counts.length;i++)if(counts[i]){
       const p=counts[i]/left,cs=add(counts,i),r=raw+cardRaw(i),a=aces+cardAce(i),t=total(r,a);
