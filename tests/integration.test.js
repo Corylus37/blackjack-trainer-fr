@@ -42,6 +42,14 @@ E.createShoe=(random,decks)=>{shoeDeckCalls.push(decks);return [
 ];};
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : désactivé');
+window.BJFR_I18N.setLanguage('en');
+assert.ok(elements.get('level-label').textContent.startsWith('Level '),'Dynamic level labels refresh when switching to English');
+assert.ok(elements.get('daily-progress').textContent.endsWith('hands'),'Daily challenge labels refresh when switching to English');
+window.BJFR_I18N.setLanguage('es');
+assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic level labels refresh when switching to Spanish');
+assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
+window.BJFR_I18N.setLanguage('fr');
+assert.ok(elements.get('level-label').textContent.startsWith('Niveau '),'Dynamic level labels return to French');
  
 // A saved hand must not resume under a different split-ace rule.
 const splitAceMismatchStore=new Map([
