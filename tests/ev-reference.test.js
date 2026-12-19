@@ -465,7 +465,7 @@ function physicalHoleSplitContinuation(hands,index,scenarios,dealerUp,options){
   return best;
 }
 function physicalHoleSplitReference(pair,dealerUp,shoe,hidden,options){
-  const unseen=[...shoe,hidden],forbidden=dealerUp==='A'?['10','J','Q','K'].includes.bind(null):null;
+  const unseen=[...shoe,hidden];
   const isForbidden=card=>dealerUp==='A'?['10','J','Q','K'].includes(card.r):['10','J','Q','K'].includes(dealerUp)?card.r==='A':false;
   const allowed=unseen.map((card,index)=>({card,index})).filter(x=>!isForbidden(x.card));
   let ev=0;
