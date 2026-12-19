@@ -61,6 +61,8 @@
     'Termine la manche avant de changer le nombre de jeux.':'Termina la mano actual antes de cambiar el número de mazos.',
     'Nouvelle séquence':'Nueva secuencia'
   });
+  Object.assign(dictionaries.en,{'Total : ':'Total: ','Configuration : ':'Configuration: '});
+  Object.assign(dictionaries.es,{'Total : ':'Total: ','Configuration : ':'Configuración: '});
   const key='bjfr-language';
   const supported=['fr','en','es'];
   let language='fr';
