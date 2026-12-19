@@ -772,3 +772,17 @@ assert.equal(enhcSplitActual.action,'split','The finite-shoe 2,2 vs A case selec
 assert.ok(Math.abs(enhcSplitActual.values.split-enhcSplitReference.ev)<1e-10,'ENHC split EV must match independent physical-card enumeration');
 assert.ok(Math.abs(enhcSplitActual.insuranceProbability-enhcSplitReference.insuranceProbability)<1e-10,'ENHC split insurance probability must match independent physical-card enumeration');
 console.log('ENHC split insurance physical-reference test passed.');
+
+
+// Finite-shoe ENHC split-ace insurance regression: after two one-card split
+// hands are dealt from {2, 10, J, Q}, the next dealer card is ten-valued with
+// probability 3/4. The split EV itself is checked against physical-card recursion.
+const enhcAceInsuranceShoe=['2','10','J','Q'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i]}));
+const enhcAceInsurancePair=[{r:'A',s:'♠'},{r:'A',s:'♥'}];
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
+const enhcAceInsuranceActual=E.recommendComposition(enhcAceInsurancePair,'A',enhcAceInsuranceShoe,'france');
+const enhcAceInsuranceSplitEV=physicalAceSplitReference(enhcAceInsurancePair,'A',enhcAceInsuranceShoe,{oneCard:true,resplit:false,maxHands:4});
+assert.equal(enhcAceInsuranceActual.source,'split-composition','ENHC split-ace EV must be evaluated alongside the policy probability');
+assert.ok(Math.abs(enhcAceInsuranceActual.values.split-enhcAceInsuranceSplitEV)<1e-10,'ENHC split-ace EV must match independent physical-card enumeration');
+assert.ok(Math.abs(enhcAceInsuranceActual.insuranceProbability-0.75)<1e-12,'ENHC split-ace policy must propagate the exact 3/4 dealer-natural probability');
+console.log('ENHC split-ace insurance 3/4 finite-shoe regression passed.');
