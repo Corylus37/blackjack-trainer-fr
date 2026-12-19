@@ -27,7 +27,7 @@ const document={
   addEventListener(type,listener){if(type==='DOMContentLoaded')this.onReady=listener;},
   querySelector(){return null;}
 };
-const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{cut:true},{r:'2',s:'♠'},...Array.from({length:6},()=>({r:'10',s:'♠'}))],cutReached:false,runningCount:0,bet:10,round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'}],bet:10,done:false}],done:false},active:0,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
+const store=new Map([['bjfr-bankroll','1234.5'],['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{cut:true},{r:'2',s:'♠'},...Array.from({length:6},()=>({r:'10',s:'♠'}))],cutReached:false,runningCount:0,bet:10,round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'}],bet:10,done:false}],done:false},active:0,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
 const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
 const window={addEventListener(){}};
 const context={document,window,navigator:{language:'fr-FR',serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date,MutationObserver:class{observe(){} disconnect(){}},Node:{TEXT_NODE:3,ELEMENT_NODE:1},NodeFilter:{SHOW_TEXT:4}};
@@ -43,9 +43,13 @@ E.createShoe=(random,decks)=>{shoeDeckCalls.push(decks);return [
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : désactivé');
 window.BJFR_I18N.setLanguage('en');
+assert.ok(elements.get('bankroll').textContent.includes('1,234.5'),'Bankroll uses English thousands and decimal separators');
+assert.equal(elements.get('decks-left').textContent,'0.1','Deck estimate uses the English decimal separator');
 assert.ok(elements.get('level-label').textContent.startsWith('Level '),'Dynamic level labels refresh when switching to English');
 assert.ok(elements.get('daily-progress').textContent.endsWith('hands'),'Daily challenge labels refresh when switching to English');
 window.BJFR_I18N.setLanguage('es');
+assert.ok(elements.get('bankroll').textContent.endsWith(',5'),'Bankroll uses the Spanish decimal separator');
+assert.equal(elements.get('decks-left').textContent,'0,1','Deck estimate uses the Spanish decimal separator');
 assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic level labels refresh when switching to Spanish');
 assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
 window.BJFR_I18N.setLanguage('fr');
