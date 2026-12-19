@@ -376,7 +376,7 @@ E.createShoe=()=>[
 ];
 elements.get('new-shoe').click();elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 12','Initial ace pair must be dealt before the split decision');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +3.000'),'Initial split EV includes the forced future ace re-split');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +2.333'),'Initial split EV weights the chance of a forced future ace re-split');
 elements.get('split').click();
 assert.equal(elements.get('player-total').textContent,'Total : 12','The first split ace receives one card and remains locked as a pair');
 assert.equal(elements.get('split').disabled,false,'A locked pair of aces may be re-split when the rule is enabled');
