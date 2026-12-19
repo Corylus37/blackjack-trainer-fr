@@ -283,7 +283,7 @@ const engine = (() => {
     const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank),dealerAces=dealerRank==='A'?1:0;
     const initial=[];
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
-    const MAX_STATES=250000;
+    const MAX_STATES=1000000;
     let states=0,overflow=false;
     const playerMemo=new Map(),dealerMemo=new Map();
     // Posterior weights are determined by each hole-card category and remaining
@@ -489,7 +489,7 @@ const engine = (() => {
     const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank),dealerAces=dealerRank==='A'?1:0;
     const initial=[];
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
-    const MAX_STATES=250000;
+    const MAX_STATES=1000000;
     let states=0,overflow=false;
     const playerMemo=new Map(),dealerMemo=new Map();
     // The hole-card posterior is fixed by the hidden-card category and
@@ -717,7 +717,7 @@ const engine = (() => {
     const activeAcePair=activeInput.cards.every(c=>c.r==='A');
     if(activeAcePair&&!profile.resplitAces&&activeInput.locked)return {source:'table-split-unsupported'};
     if(tableHands.length>profile.maxSplitHands)return {source:'table-split-unsupported'};
-    const MAX_STATES=250000;
+    const MAX_STATES=1000000;
     let states=0,overflow=false;
     const playerMemo=new Map(),dealerOutcomeMemo=new Map();
     const cardRaw=i=>i===0?1:i===9?10:i+1;
@@ -1011,7 +1011,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=250000;
+      const MAX_STATES=1000000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
