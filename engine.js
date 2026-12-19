@@ -275,10 +275,12 @@ const engine = (() => {
       hit+=p*(t>21?-1:bestAfterDraw(cs,r,a));
       if(doubleAllowed)double+=p*(t>21?-2:2*standEV(cs,r,a));
     }
-    const values={stand,hit,double};
+    const surrender=profile.surrender&&allowSurrender&&!fromSplit&&cards.length===2&&!canSplit(cards,profile.id)?-0.5:null;
+    const values={stand,hit,double};if(surrender!==null)values.surrender=surrender;
     let action='stand';
     if(hit>values[action]+1e-10)action='hit';
     if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
+    if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';
     return {action,source:'composition',values};
   }
   return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};

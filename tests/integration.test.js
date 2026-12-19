@@ -289,7 +289,7 @@ assert.equal(store.get('bjfr-split-aces-one-card'),'true','The one-card-per-ace 
 console.log('Configurable split-ace draw restriction passed.');
 
 
-// Late surrender is available only on a hole-card table before any player action.
+// Late surrender is available on hole-card tables after peek and on ENHC when the dealer upcard is not an ace.
 elements.get('rules-profile').value='usS17';elements.get('rules-profile').change();
 elements.get('surrender-option').value='true';elements.get('surrender-option').change();
 assert.equal(store.get('bjfr-late-surrender'),'true','Late surrender persists locally');
@@ -314,8 +314,21 @@ assert.equal(elements.get('surrender').disabled,true,'A dealer natural discovere
 assert.equal(elements.get('deal').disabled,false,'The dealer-natural peek resolves the round before surrender');
 elements.get('rules-profile').value='france';elements.get('rules-profile').change();
 E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'9',s:'♠'},{r:'10',s:'♥'}];
+elements.get('new-shoe').click();
+const enhcBankrollBeforeDeal=Number(elements.get('bankroll').textContent.replace(/[^\\d.-]/g,''));
+elements.get('deal').click();
+assert.equal(elements.get('surrender').disabled,false,'ENHC surrender is available when the dealer upcard is not an ace');
+assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares ENHC surrender on an eligible non-pair hand');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0.500'),'ENHC surrender displays the exact half-bet EV');
+const enhcBankrollAfterDeal=Number(elements.get('bankroll').textContent.replace(/[^\\d.-]/g,''));
+const enhcInitialBet=enhcBankrollBeforeDeal-enhcBankrollAfterDeal;
+elements.get('surrender').click();
+assert.equal(Number(elements.get('bankroll').textContent.replace(/[^\\d.-]/g,'')),enhcBankrollAfterDeal+enhcInitialBet/2,'ENHC surrender returns half the original wager');
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'A',s:'♠'},{r:'8',s:'♥'}];
 elements.get('new-shoe').click();elements.get('deal').click();
-assert.equal(elements.get('surrender').disabled,true,'Late surrender is not offered in an ENHC profile');
+assert.equal(elements.get('surrender').disabled,true,'ENHC surrender is unavailable when the dealer upcard is an ace');
+elements.get('decline-insurance').click();
+assert.equal(elements.get('surrender').disabled,true,'Declining ENHC insurance does not enable surrender against a dealer ace');
 elements.get('stand').click();
 elements.get('surrender-option').value='false';elements.get('surrender-option').change();
-console.log('Late surrender eligibility, settlement and ENHC restriction passed.');
+console.log('Late surrender eligibility, settlement and ENHC upcard restriction passed.');

@@ -154,6 +154,21 @@
     'Blackjack naturel — EV nette : ':'Blackjack natural — EV neto: ',
     ' unité(s) de mise initiale.':' unidad(es) de apuesta inicial.'
   });
+  // ENHC surrender is optional under the French casino rules when the dealer does not show an ace.
+  Object.assign(dictionaries.en,{
+    'indisponible en ENHC.':'available only when the dealer does not show an ace.',
+    'autorisé après les deux premières cartes si le croupier ne montre pas d’As.':'available after the first two cards when the dealer does not show an ace.',
+    'autorisé après contrôle du blackjack du croupier.':'available after a dealer-blackjack peek.',
+    ' En ENHC, l’abandon est proposé uniquement si la carte visible du croupier n’est pas un As.':' With ENHC, surrender is offered only when the dealer’s upcard is not an ace.',
+    ' Abandon tardif sélectionné mais indisponible en ENHC : il nécessite une carte fermée avec peek.':' With ENHC, surrender is offered only when the dealer’s upcard is not an ace.'
+  });
+  Object.assign(dictionaries.es,{
+    'indisponible en ENHC.':'disponible solo cuando el crupier no muestra un as.',
+    'autorisé après les deux premières cartes si le croupier ne montre pas d’As.':'disponible después de las dos primeras cartas si el crupier no muestra un as.',
+    'autorisé après contrôle du blackjack du croupier.':'disponible después de comprobar que el crupier no tiene blackjack.',
+    ' En ENHC, l’abandon est proposé uniquement si la carte visible du croupier n’est pas un As.':' Con ENHC, la rendición solo se ofrece si la carta descubierta del crupier no es un as.',
+    ' Abandon tardif sélectionné mais indisponible en ENHC : il nécessite une carte fermée avec peek.':' Con ENHC, la rendición solo se ofrece si la carta descubierta del crupier no es un as.'
+  });
   const key='bjfr-language';
   const supported=['fr','en','es'];
   let language='fr';

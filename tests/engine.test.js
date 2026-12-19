@@ -195,3 +195,13 @@ for(const phrase of [
 ]) assert.ok(i18nSource.includes(phrase),`Missing international translation source phrase: ${phrase}`);
 assert.ok(i18nSource.includes('Natural blackjack — net EV: '),'English natural-blackjack EV translation must exist');
 assert.ok(i18nSource.includes('Blackjack natural — EV neto: '),'Spanish natural-blackjack EV translation must exist');
+
+
+// ENHC surrender is optional but legal when the dealer's visible card is not an ace.
+E.setSurrender(true);
+assert.equal(E.getProfile('france').surrender,true,'ENHC profile exposes the enabled surrender option');
+assert.equal(E.canSplit(c('10','6'),'france'),false,'The test hand is not a pair and is eligible for surrender EV');
+const enhcSurrender=E.recommendComposition(c('10','6'),'9',c('10','10'),'france',false,null,true);
+assert.equal(enhcSurrender.values.surrender,-0.5,'ENHC surrender EV is the exact half-bet loss');
+assert.equal(enhcSurrender.action,'surrender','ENHC surrender is selected when stand, hit and double are worse');
+E.setSurrender(false);

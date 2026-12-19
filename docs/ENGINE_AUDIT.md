@@ -49,9 +49,9 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 
 1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
 2. **Assurance distincte de l'EV de la main** : le mode avancé calcule exactement la probabilité et l'EV du pari d'assurance selon les cartes invisibles, carte fermée incluse pour les profils US. Il ne calcule pas l'EV conjointe de la main et de l'assurance ni une stratégie globale optimisant les deux décisions ensemble.
-3. **Abandon tardif partiellement pris en charge** : option disponible uniquement avec carte fermée et peek, sur la main initiale de deux cartes avant toute action. Elle restitue 50 % de la mise ; son EV de règlement est exactement −0,5 mise initiale. Le mode avancé la compare aux EV rester/tirer/doubler sur les mains non appariées. Pour les paires, la comparaison est volontairement omise car l'EV des splits n'est pas modélisée. Elle n'est pas disponible en ENHC.
+3. **Abandon facultatif** : disponible sur la main initiale de deux cartes avant toute action. En ENHC, il n'est proposé que si la carte visible du croupier n'est pas un As ; avec carte fermée, il intervient après un peek sans blackjack. Il restitue 50 % de la mise ; son EV de règlement est exactement −0,5 mise initiale. Le mode avancé la compare aux EV rester/tirer/doubler sur les mains non appariées. Pour les paires, la comparaison est volontairement omise car l'EV des splits n'est pas modélisée.
 4. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
-5. **Variantes non couvertes** : H17 sans carte fermée, restrictions de double autres que les modes pris en charge (deux premières cartes, totaux durs 9–11 ou 10–11), abandon anticipé et abandon en ENHC, paiements atypiques autres que 3:2 et 6:5, ainsi que combinaison libre de tous les paramètres ne sont pas encore proposés. La re-séparation des As est configurable, mais son EV complète n'est pas modélisée. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
+5. **Variantes non couvertes** : H17 sans carte fermée, restrictions de double autres que les modes pris en charge (deux premières cartes, totaux durs 9–11 ou 10–11), abandon anticipé, paiements atypiques autres que 3:2 et 6:5, ainsi que combinaison libre de tous les paramètres ne sont pas encore proposés. La re-séparation des As est configurable, mais son EV complète n'est pas modélisée. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
 6. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
 
 ## 6. Tests automatisés
@@ -70,7 +70,8 @@ La CI vérifie :
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
 - 21 en deux cartes après partage : gain normal à 1:1, sans prime de blackjack naturel ;
 - affichage spécifique du blackjack naturel sans valeurs artificielles de tirage ou de double ;
-- affichage des limites de l'EV des splits.
+- affichage des limites de l'EV des splits ;
+- abandon ENHC autorisé uniquement si la carte visible du croupier n'est pas un As, avec restitution exacte de 50 % de la mise.
 - arrêt automatique des mains séparées atteignant 21 et règlement à 1:1 ;
 - dénominateur du compte réel incluant la carte fermée après atteinte de la carte de coupe ;
 - rejet des sessions restaurées sans carte visible du croupier ou avec un état de carte de coupe incohérent ;
