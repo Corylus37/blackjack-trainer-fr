@@ -220,32 +220,33 @@
     const profile=E.getProfile(ruleProfile),payoutLabel=selectedBlackjackPayout===1.5?'3:2':'6:5';
     const translate=window.BJFR_I18N?.t||((value)=>value);
     const formatProfile=window.BJFR_I18N?.formatProfileMessage||((key,values)=>Object.entries(values).reduce((out,[name,value])=>out.replaceAll('{'+name+'}',String(value)),key));
+    const profileLabel=key=>formatProfile(key,{});
     const doubleModeLabels={'any-two':'Sur les deux premières cartes','hard-9-11':'Totaux durs 9–11','hard-10-11':'Totaux durs 10–11'};
     const yesNo=value=>translate(value?'Oui':'Non');
     const profileValues={
       decks:selectedDecks,
       soft17:profile.dealerSoft17==='stand'?'S17':'H17',
-      holeCard:translate(profile.holeCard?'profile.holeCard.peek':'profile.holeCard.enhc'),
-      splitMode:translate(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank'),
+      holeCard:profileLabel(profile.holeCard?'profile.holeCard.peek':'profile.holeCard.enhc'),
+      splitMode:profileLabel(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank'),
       payout:payoutLabel,
       das:yesNo(selectedDoubleAfterSplit),
       splitLimit:selectedMaxSplitHands,
       resplitAces:yesNo(selectedResplitAces),
-      splitAces:translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),
+      splitAces:profileLabel(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),
       doubleMode:translate(doubleModeLabels[selectedDoubleMode]),
       surrender:yesNo(selectedSurrender)
     };
     const profileKey='profile.description.'+ruleProfile;
     let profileText=formatProfile(profileKey,profileValues);
-    if(ruleProfile==='france'&&selectedDecks!==6)profileText+=' '+translate('profile.notice.customDecks');
-    if(ruleProfile==='france'&&selectedBlackjackPayout!==1.5)profileText+=' '+translate('profile.notice.frenchPayout');
-    if(ruleProfile==='france'&&!selectedDoubleAfterSplit)profileText+=' '+translate('profile.notice.frenchDAS');
-    if(ruleProfile==='france'&&selectedMaxSplitHands!==4)profileText+=' '+translate('profile.notice.frenchSplitLimit');
-    if(ruleProfile==='france'&&selectedResplitAces)profileText+=' '+translate('profile.notice.frenchResplitAces');
-    if(ruleProfile==='france'&&!selectedSplitAcesOneCard)profileText+=' '+translate('profile.notice.frenchSplitAces');
-    if(selectedSurrender&&profile.noHoleCard)profileText+=' '+translate('profile.notice.enhcSurrender');
-    const profileName=translate('profile.name.'+ruleProfile);
-    $('profile-badge').textContent=profileName+' · '+selectedDecks+(selectedDecks===1?' jeu · ':' jeux · ')+payoutLabel+' · DAS '+yesNo(selectedDoubleAfterSplit)+' · '+selectedMaxSplitHands+' mains · RAA '+yesNo(selectedResplitAces)+' · '+translate(doubleModeLabels[selectedDoubleMode])+' · '+translate(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable')+' · Abandon '+yesNo(selectedSurrender);
+    if(ruleProfile==='france'&&selectedDecks!==6)profileText+=' '+profileLabel('profile.notice.customDecks');
+    if(ruleProfile==='france'&&selectedBlackjackPayout!==1.5)profileText+=' '+profileLabel('profile.notice.frenchPayout');
+    if(ruleProfile==='france'&&!selectedDoubleAfterSplit)profileText+=' '+profileLabel('profile.notice.frenchDAS');
+    if(ruleProfile==='france'&&selectedMaxSplitHands!==4)profileText+=' '+profileLabel('profile.notice.frenchSplitLimit');
+    if(ruleProfile==='france'&&selectedResplitAces)profileText+=' '+profileLabel('profile.notice.frenchResplitAces');
+    if(ruleProfile==='france'&&!selectedSplitAcesOneCard)profileText+=' '+profileLabel('profile.notice.frenchSplitAces');
+    if(selectedSurrender&&profile.noHoleCard)profileText+=' '+profileLabel('profile.notice.enhcSurrender');
+    const profileName=profileLabel('profile.name.'+ruleProfile);
+    $('profile-badge').textContent=profileName+' · '+selectedDecks+(selectedDecks===1?' jeu · ':' jeux · ')+payoutLabel+' · DAS '+yesNo(selectedDoubleAfterSplit)+' · '+selectedMaxSplitHands+' mains · RAA '+yesNo(selectedResplitAces)+' · '+translate(doubleModeLabels[selectedDoubleMode])+' · '+profileLabel(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable')+' · Abandon '+yesNo(selectedSurrender);
     const academySummary=formatProfile('profile.academy.summary',{
       profile:profileName,...profileValues
     });
