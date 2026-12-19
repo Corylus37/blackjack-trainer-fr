@@ -14,11 +14,16 @@ const engine = (() => {
   const isNatural = hand => !hand.fromSplit && hand.cards.length === 2 && total(hand.cards) === 21;
   const rankValue = rank => rank === 'A' ? 11 : ['10','J','Q','K'].includes(rank) ? 10 : Number(rank);
   const PROFILES = {
-    france: {id:'france',name:'France — ENHC S17',decks:6,dealerSoft17:'stand',holeCard:false,noHoleCard:true,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false},
-    usS17: {id:'usS17',name:'États-Unis — S17',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:true},
-    usH17: {id:'usH17',name:'États-Unis — H17',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:true}
+    france: {id:'france',name:'France — ENHC S17',decks:6,dealerSoft17:'stand',holeCard:false,noHoleCard:true,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:true},
+    usS17: {id:'usS17',name:'États-Unis — S17',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false},
+    usH17: {id:'usH17',name:'États-Unis — H17',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false}
   };
   const getProfile = id => PROFILES[id] || PROFILES.france;
+  function canSplit(cards,profileId='france'){
+    if(!Array.isArray(cards)||cards.length!==2)return false;
+    const p=getProfile(profileId);
+    return p.splitByValue?rankValue(cards[0].r)===rankValue(cards[1].r):cards[0].r===cards[1].r;
+  }
   function shuffle(cards, random=Math.random) {
     for(let i=cards.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
     return cards;
@@ -38,7 +43,7 @@ const engine = (() => {
     if(!cards?.length || !dealerRank) return null;
     const up = dealerRank==='A'?11:rankValue(dealerRank);
     const vals=cards.map(c=>rankValue(c.r));
-    const pair=cards.length===2 && vals[0]===vals[1];
+    const pair=canSplit(cards,profileId);
     const t=total(cards), soft=isSoft(cards);
     const d=(a,b)=>up>=a&&up<=b;
     if(pair) {
@@ -155,7 +160,7 @@ const engine = (() => {
     if(cards.length===2&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;

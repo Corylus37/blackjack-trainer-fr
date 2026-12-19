@@ -61,3 +61,7 @@ assert.equal(E.recommend(c('A','8'),'6','usH17'),'double');
 assert.equal(E.dealerShouldHit(c('A','6'),'usS17'),false);
 assert.equal(E.dealerShouldHit(c('A','6'),'usH17'),true);
 assert.equal(E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K','A'),'usS17').source,'profile-chart-only');
+
+assert.equal(E.canSplit(c('10','J'),'france'),true,'French profile allows equal-value split');
+assert.equal(E.canSplit(c('10','J'),'usS17'),false,'US profile requires same rank');
+assert.equal(E.getProfile('usS17').resplitAces,false,'US simulator profile does not claim ace resplitting');

@@ -101,7 +101,7 @@
       $('hit').disabled=h.locked||E.total(h.cards)>=21;
       $('stand').disabled=h.locked;
       $('double').disabled=h.locked||h.cards.length!==2||bankroll<h.bet;
-      $('split').disabled=h.locked||h.cards.length!==2||E.rankValue(h.cards[0].r)!==E.rankValue(h.cards[1].r)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
+      $('split').disabled=h.locked||!E.canSplit(h.cards,ruleProfile)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
     }
     $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);
     $('decline-insurance').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken);
@@ -118,10 +118,12 @@
     $('strategy-detail').textContent=available?(advancedStrategy?(advice.source==='composition'?(advice.action!==advice.baseAction?'Conseil modifié : la composition du sabot favorise « '+actionNames[available]+' » plutôt que « '+actionNames[advice.baseAction]+' » en stratégie classique.':'Calcul exact selon les cartes restantes : « '+actionNames[available]+' ».'):advice.source==='profile-chart-only'?'Le profil sélectionné utilise son tableau de stratégie. Le calcul d’EV avancé avec carte fermée n’est pas encore disponible.':'Paire : décision issue de la stratégie de base. Les autres mains sont évaluées selon la composition restante.'):'Conseil calculé selon le profil sélectionné : '+E.getProfile(ruleProfile).name+'.'):'Six jeux · règles du profil sélectionné.';
     $('strategy-mode-toggle').textContent='Mode avancé : '+(advancedStrategy?'activé':'désactivé');
     const profile=E.getProfile(ruleProfile);
-    const profileTexts={france:'France : 6 jeux, S17, sans carte fermée (ENHC), double sur deux cartes, double après partage, sans abandon. Le croupier ne révèle sa seconde carte qu’après les décisions du joueur.',usS17:'États-Unis : 6 jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), double sur deux cartes, double après partage, sans abandon.',usH17:'États-Unis : 6 jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), double sur deux cartes, double après partage, sans abandon.'};
+    const profileTexts={france:'France : 6 jeux, S17, sans carte fermée (ENHC), double sur deux cartes, double après partage, sans abandon. Les cartes de même valeur peuvent être séparées ; la re-séparation des As est désactivée.',usS17:'États-Unis : 6 jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), double sur deux cartes, double après partage, sans abandon. Seules les cartes de même rang peuvent être séparées ; la re-séparation des As est désactivée.',usH17:'États-Unis : 6 jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), double sur deux cartes, double après partage, sans abandon. Seules les cartes de même rang peuvent être séparées ; la re-séparation des As est désactivée.'};
     $('rules-profile').value=ruleProfile;$('profile-description').textContent=profileTexts[ruleProfile];$('profile-badge').textContent=profile.name;
     $('academy-profile-description').textContent='Les exercices et les corrections suivent le profil sélectionné : '+profile.name+'.';
-    $('profile-rule-details').innerHTML='<article><b>'+profile.name+'</b><p>'+profileTexts[ruleProfile]+'</p><p>Blackjack naturel payé 3:2. Hi-Lo : les cartes visibles sont comptées ; une carte fermée n’entre dans le compte qu’au moment où elle est révélée.</p></article>';
+    const splitText=profile.splitByValue?'Les cartes de même valeur peuvent être séparées.':'Seules les cartes de même rang peuvent être séparées.';
+    const countText=profile.holeCard?'Blackjack naturel payé 3:2. Hi-Lo : la carte fermée n’est ajoutée au compte qu’au moment où elle est révélée.':'Blackjack naturel payé 3:2. Hi-Lo : seules les cartes révélées sont comptées.';
+    $('profile-rule-details').innerHTML='<article><b>'+profile.name+'</b><p>'+profileTexts[ruleProfile]+'</p><p>'+splitText+' La re-séparation des As est désactivée ; chaque As séparé reçoit une seule carte.</p><p>'+countText+'</p></article>';
     $('french-rule-list').hidden=ruleProfile!=='france';$('french-rule-note').hidden=ruleProfile!=='france';$('french-rule-link').hidden=ruleProfile!=='france';
     $('strategy-mode-toggle').setAttribute('aria-pressed',String(advancedStrategy));
     $('bet-value').textContent=bet;
@@ -185,7 +187,7 @@
     const c=draw();if(c)h.cards.push(c);h.done=true;showResult('Mise doublée : une seule carte supplémentaire.');advance();render();
   }
   function splitPair(){
-    const h=current();if(!h||h.done||h.cards.length!==2||E.rankValue(h.cards[0].r)!==E.rankValue(h.cards[1].r)||bankroll<h.bet)return;
+    const h=current();if(!h||h.done||!E.canSplit(h.cards,ruleProfile)||bankroll<h.bet)return;
     if(!confirmDealerPeek())return;
     const aces=h.cards[0].r==='A';if(aces&&round.hands.some(x=>x.fromAces))return;
     recordDecision('split',h);round.insuranceOffer=false;bankroll-=h.bet;

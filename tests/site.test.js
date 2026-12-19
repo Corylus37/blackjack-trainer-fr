@@ -37,3 +37,7 @@ assert.ok(app.includes('bjfr-rule-profile'),'Selected rules profile must persist
 assert.ok(app.includes('dealerHasNatural'),'Hole-card profiles must check dealer blackjack');
 assert.ok(app.includes('E.recommend(candidates,dealer.r,ruleProfile)'),'Academy must use selected profile');
 assert.ok(i18n.includes('United States: 6 decks, H17'),'Profile descriptions must be translated');
+
+const engine=fs.readFileSync('engine.js','utf8');
+assert.ok(engine.includes('function canSplit'),'Split eligibility must be profile-aware');
+assert.ok(app.includes('E.canSplit(h.cards,ruleProfile)'),'Table split button must follow selected split rules');
