@@ -352,7 +352,7 @@ const engine = (() => {
     }
     function splitBranch(hands,index,scenarios,initialSplit=false){
       const hand=hands[index],pairRank=hand.pairRank,left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
-      if(pairRank===null||(!initialSplit&&pairRank==='A'&&!profile.resplitAces)||hands.length>=profile.maxSplitHands||left<2)return null;
+      if(pairRank===null||(!initialSplit&&pairRank==='A'&&!profile.resplitAces)||hands.length>=profile.maxSplitHands||left<2){if(profile.maxSplitHands===3)console.log('DEBUG_SPLIT_GUARD',{pairRank,initialSplit,handsLength:hands.length,max:profile.maxSplitHands,left});return null;}
       let ev=0;
       for(const first of drawBranches(scenarios)){
         for(const second of drawBranches(first.scenarios)){
