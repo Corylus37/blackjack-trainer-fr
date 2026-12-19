@@ -136,7 +136,9 @@ E.createShoe=()=>[
 elements.get('rules-profile').value='france';elements.get('rules-profile').change();
 elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.ok(elements.get('profile-description').textContent.includes('Nombre de jeux personnalisé'),'Non-six-deck French-inspired configurations must be identified as custom');
+assert.equal(elements.get('french-rule-list').hidden,true,'French regulatory reference details must be hidden when the deck count is customized');
 elements.get('deck-count').value='6';elements.get('deck-count').change();
+assert.equal(elements.get('french-rule-list').hidden,false,'French reference details return when the six-deck reference configuration is restored');
 elements.get('reset-bankroll').click();
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé','Advanced EV mode remains enabled for the split-hand test');
 elements.get('deal').click();
