@@ -206,13 +206,6 @@ const engine = (() => {
     if(hit>values[action]+1e-10)action='hit';
     if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
     if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';
-    if(splitEligible){
-      const split=splitEVForPair();
-      if(split===null)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:splitStateLimitReached?'split-cap':'basic-pair'};
-      values.split=split;
-      if(split>values[action]+1e-10)action='split';
-      return {action,source:'split-composition',values};
-    }
     return {action,source:'composition',values};
   }
   // Exact finite-shoe EV for stand/hit/double. The remaining shoe excludes all exposed cards.
@@ -401,6 +394,13 @@ const engine = (() => {
     if(hit>values[action]+1e-10)action='hit';
     if(cards.length===2&&doubleAllowed&&double>values[action]+1e-10)action='double';
     if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';
+    if(splitEligible){
+      const split=splitEVForPair();
+      if(split===null)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:splitStateLimitReached?'split-cap':'basic-pair'};
+      values.split=split;
+      if(split>values[action]+1e-10)action='split';
+      return {action,source:'split-composition',values};
+    }
     return {action,source:'composition',values};
   }
   return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
