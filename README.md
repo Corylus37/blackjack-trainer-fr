@@ -28,8 +28,7 @@ Application web progressive gratuite pour apprendre le blackjack, s'entraîner �
 - Progression et solde conservés sur l'appareil via le stockage local du navigateur.
 - Aucun compte utilisateur, aucun suivi publicitaire, aucun paiement et aucune synchronisation cloud.
 - La progression, le solde et les préférences sont stockés localement dans le navigateur. Effacer les données du site peut les supprimer.
-- Le site est hébergé par GitHub Pages ; la feuille de style charge aussi des polices Google Fonts. Ces fournisseurs peuvent recevoir les données techniques habituelles d'une requête web (par exemple adresse IP et agent utilisateur). Ne pas présenter l'application comme totalement sans transmission de données.
-- Les polices distantes sont facultatives ; le navigateur utilise des polices de secours hors ligne.
+- Le site est hébergé par GitHub Pages. Les textes utilisent les polices système de l'appareil ; la feuille de style n'appelle pas de fournisseur de polices externe. L'hébergement peut néanmoins traiter des données techniques de connexion selon les conditions de GitHub.
 
 ## Règles françaises modélisées
 
