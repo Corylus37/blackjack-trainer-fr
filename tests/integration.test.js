@@ -18,6 +18,9 @@ const panels=['table','count','academy','learn'].map(name=>new FakeElement(name)
 const countButtons=[-1,0,1].map(value=>new FakeElement('',{value:String(value)}));
 const academyButtons=['hit','stand','double','split'].map(action=>new FakeElement('',{action}));
 const document={
+  documentElement:{lang:'fr'},
+  title:'',
+  body:new FakeElement('body'),
   getElementById:id=>elements.get(id)||new FakeElement(id),
   querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[],
   addEventListener(type,listener){if(type==='DOMContentLoaded')this.onReady=listener;},
