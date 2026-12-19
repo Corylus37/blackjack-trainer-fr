@@ -54,6 +54,18 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 5. **Variantes non couvertes** : H17 sans carte fermée, restrictions de double autres que les modes pris en charge (deux premières cartes, totaux durs 9–11 ou 10–11), abandon anticipé, paiements atypiques autres que 3:2 et 6:5, ainsi que combinaison libre de tous les paramètres ne sont pas encore proposés. La re-séparation des As est configurable et son EV est modélisée en ENHC S17 ; elle reste hors du solveur hole-card/H17. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
 6. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
 
+### Optimisations et mesures de plafond (19 décembre 2026)
+
+Le solveur ENHC de séparation canonicalise désormais le nombre de cartes du croupier en trois états : 1 carte, 2 cartes, puis 3 cartes ou plus. À partir de trois cartes, un blackjack naturel est impossible ; le nombre exact de cartes n'affecte donc plus la distribution future. Dans les branches où toutes les mains du joueur ont busté, le règlement principal est déjà fixé : le solveur évite la récursion complète du croupier et calcule exactement la probabilité d'assurance comme la proportion de cartes de valeur 10 restantes, uniquement lorsque la carte visible est un As. Cette optimisation ne change ni l'EV principale ni la politique d'action.
+
+Mesures observées sur le runner GitHub Actions pour le scénario de référence 8,8 contre 6 sur un sabot ENHC de six jeux (valeurs indicatives, non garanties sur d'autres machines) :
+- Plafond de 250 000 états : fallback explicite conservé ; environ 648 ms après les optimisations.
+- Essai temporaire à 300 000 états : toujours plafonné ; environ 824 ms.
+- Essai temporaire à 500 000 états : toujours plafonné ; environ 1 896 ms.
+- Une canonicalisation expérimentale supplémentaire des mains terminales a été écartée car elle ralentissait les benchmarks concernés.
+
+Le plafond de 250 000 états est donc conservé. Aucune EV partielle n'est retournée. Les essais à 300 000 et 500 000 états n'ont pas été fusionnés, car ils augmentaient le coût sans supprimer le fallback du scénario complet.
+
 ## 6. Tests automatisés
 
 La CI vérifie :
@@ -72,6 +84,7 @@ La CI vérifie :
 - dépassement explicite du même plafond pour une séparation hole-card/peek US S17 sur un sabot physiquement cohérent de six jeux, avec fallback `split-cap` et aucune EV partielle ;
 - benchmark de séparation US S17 hole-card sur six jeux avec la limite standard de quatre mains : le moteur reste borné et retourne le fallback explicite plutôt qu'une EV partielle lorsque le plafond est atteint ;
 - factorisation exacte de la distribution finale du croupier pour le solveur ENHC de partage ; un scénario de re-séparation à sabot fini précédemment plafonné est maintenant calculé exactement, tandis que le benchmark à six jeux conserve le fallback explicite ;
+- canonicalisation exacte des états du croupier en 1 carte / 2 cartes / 3+ cartes dans le solveur ENHC de partage ; sur les états où toutes les mains ont busté, calcul direct de la probabilité de blackjack comme part des cartes de valeur 10 restantes, sans distribution terminale du croupier ;
 - factorisation identique ajoutée au solveur de table ENHC en cours de manche, avec validation par les références physiques indépendantes ;
 - distributions du croupier également mutualisées pour les EV de composition à main unique ; les tests vérifient les compositions complètes à six jeux en ENHC et hole-card/peek ;
 - comparaison des EV ENHC à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
