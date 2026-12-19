@@ -117,8 +117,8 @@ for(const decks of [1,2,4,6,8]){
 assert.throws(()=>E.createShoe(Math.random,0),RangeError);
 for(const unsupported of [3,5,7,9]) assert.throws(()=>E.createShoe(Math.random,unsupported),RangeError,`Unsupported deck count ${unsupported} must be rejected by the engine`);
 assert.ok(fullShoeAdvice&&['hit','stand','double'].includes(fullShoeAdvice.action),'Full six-deck composition must be evaluated');
-assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'basic-pair');
-assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'france').source,'basic-pair','France-inspired same-value tens are a pair for the split rules');
+assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'split-cap','A re-split search that exceeds the state cap must not display partial EV');
+assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'france').source,'split-cap','French same-value tens enter the exact split solver and fall back explicitly at the state cap');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'composition','US same-rank split rules must not treat ten and jack as a pair');
 assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'basic-pair','US same-rank pairs must retain the split-chart recommendation');
 assert.equal(E.dealerShouldHit(c('A','6')),false);
@@ -229,11 +229,18 @@ E.setDoubleAfterSplit(true);
 assert.equal(E.recommendComposition(splitPair,'6',splitTens,'usS17').source,'basic-pair','Hole-card profiles remain outside Phase A');
 assert.equal(E.recommendComposition(splitPair,'6',splitTens,'usH17').source,'basic-pair','H17 profiles remain outside Phase A');
 E.setMaxSplitHands(4);
-assert.equal(E.recommendComposition(splitPair,'6',splitTens,'france').source,'basic-pair','More than two hands falls back to the reference chart');
+assert.equal(E.recommendComposition(splitPair,'6',splitTens,'france').source,'split-composition','Three- and four-hand limits are supported for non-ace ENHC S17 resplits');
+const resplitFixture=c('8','10','2','3','4','5','6');
+E.setMaxSplitHands(3);
+assert.equal(E.recommendComposition(splitPair,'6',resplitFixture,'france').source,'split-composition','A three-hand resplit state is evaluated exactly');
+const deterministicResplit=E.recommendComposition(splitPair,'6',c('8','10','10','10'),'france');
+assert.equal(deterministicResplit.source,'split-composition');
+assert.equal(deterministicResplit.values.split,2.5,'The exact initial split EV includes the beneficial future re-split branch');
 E.setMaxSplitHands(2);
 assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'basic-pair','Split aces remain outside Phase A');
+assert.equal(E.recommendComposition(c('8','8'),'6',resplitFixture,'france',true).source,'basic-pair','A live re-split decision remains unavailable until the complete in-round table state is supplied');
 E.setMaxSplitHands(4);
-console.log('Phase A shared-shoe split EV tests passed.');
+console.log('Phase A/B shared-shoe split EV tests passed.');
 
 
 // Full six-deck performance guard: the exact solver must either finish or

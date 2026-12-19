@@ -51,7 +51,7 @@ assert.equal(store.get('bjfr-advanced-strategy'),'true');
 elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 16');
 assert.equal(elements.get('strategy-ev-values').hidden,false,'pair EV limitation is displayed in advanced mode');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('EV du partage non calculée'));
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Calcul exact des splits arrêté')||elements.get('strategy-ev-values').textContent.includes('EV nette par mise initiale'),'Split advice must either show a completed exact EV or an explicit state-cap fallback, never a partial value');
 elements.get('split').click();
 assert.equal(elements.get('strategy-ev-values').hidden,false,'finite-shoe EV values remain available after the split');
 assert.ok(elements.get('strategy-ev-values').textContent.includes('EV nette par mise initiale'));

@@ -221,40 +221,59 @@ function physicalDealerJoint(hands,dealerCards,shoe){
   for(let i=0;i<shoe.length;i++)ev+=physicalDealerJoint(hands,[...dealerCards,shoe[i]],removeAt(shoe,i))/shoe.length;
   return ev;
 }
-function physicalSplitContinuation(hands,index,shoe,dealerUp,doubleMode='any-two',das=true){
+function physicalSplitContinuation(hands,index,shoe,dealerUp,doubleMode='any-two',das=true,maxHands=2){
   while(index<hands.length&&(hands[index].done||physicalHandTotal(hands[index].cards)>=21))index++;
   if(index>=hands.length)return physicalDealerJoint(hands,[{r:dealerUp}],shoe);
   const stood=hands.map(h=>({...h,cards:[...h.cards]}));stood[index].done=true;
-  let best=physicalSplitContinuation(stood,index+1,shoe,dealerUp,doubleMode,das);
+  let best=physicalSplitContinuation(stood,index+1,shoe,dealerUp,doubleMode,das,maxHands);
   if(shoe.length){
     let hit=0,doubled=0;
     for(let i=0;i<shoe.length;i++){
       const remaining=removeAt(shoe,i),cards=[...hands[index].cards,shoe[i]],bustOr21=physicalHandTotal(cards)>=21;
       const next=hands.map(h=>({...h,cards:[...h.cards]}));
       next[index]={...hands[index],cards,done:bustOr21};
-      hit+=physicalSplitContinuation(next,bustOr21?index+1:index,remaining,dealerUp,doubleMode,das)/shoe.length;
+      hit+=physicalSplitContinuation(next,bustOr21?index+1:index,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
       if(das&&physicalHandCanDouble(hands[index],doubleMode)){
         const doubledHands=hands.map(h=>({...h,cards:[...h.cards]}));
         doubledHands[index]={...hands[index],cards,bet:hands[index].bet*2,done:true};
-        doubled+=physicalSplitContinuation(doubledHands,index+1,remaining,dealerUp,doubleMode,das)/shoe.length;
+        doubled+=physicalSplitContinuation(doubledHands,index+1,remaining,dealerUp,doubleMode,das,maxHands)/shoe.length;
       }
     }
     best=Math.max(best,hit);
     if(das&&physicalHandCanDouble(hands[index],doubleMode))best=Math.max(best,doubled);
   }
+  const current=hands[index].cards;
+  const canResplit=current.length===2&&current[0].r!=='A'&&rawValue(current[0].r)===rawValue(current[1].r)&&hands.length<maxHands;
+  if(canResplit&&shoe.length>=2){
+    let resplit=0;
+    for(let first=0;first<shoe.length;first++){
+      const afterFirst=removeAt(shoe,first);
+      for(let second=0;second<afterFirst.length;second++){
+        const afterSecond=removeAt(afterFirst,second);
+        const firstCards=[current[0],shoe[first]],secondCards=[current[1],afterFirst[second]];
+        const firstHand={cards:firstCards,bet:hands[index].bet,done:physicalHandTotal(firstCards)>=21};
+        const secondHand={cards:secondCards,bet:hands[index].bet,done:physicalHandTotal(secondCards)>=21};
+        const next=hands.map(h=>({...h,cards:[...h.cards]}));
+        next.splice(index,1,firstHand,secondHand);
+        resplit+=physicalSplitContinuation(next,index,afterSecond,dealerUp,doubleMode,das,maxHands)/(shoe.length*afterFirst.length);
+      }
+    }
+    best=Math.max(best,resplit);
+  }
   return best;
 }
-function physicalSplitReference(pair,dealerUp,shoe,doubleMode='any-two',das=true){
+function physicalSplitReference(pair,dealerUp,shoe,doubleMode='any-two',das=true,maxHands=2){
   let ev=0;
   for(let first=0;first<shoe.length;first++){
     const afterFirst=removeAt(shoe,first),pFirst=1/shoe.length;
     for(let second=0;second<afterFirst.length;second++){
       const afterSecond=removeAt(afterFirst,second),pSecond=1/afterFirst.length;
+      const firstCards=[pair[0],shoe[first]],secondCards=[pair[1],afterFirst[second]];
       const hands=[
-        {cards:[pair[0],shoe[first]],bet:1,done:physicalHandTotal([pair[0],shoe[first]])>=21},
-        {cards:[pair[1],afterFirst[second]],bet:1,done:physicalHandTotal([pair[1],afterFirst[second]])>=21}
+        {cards:firstCards,bet:1,done:physicalHandTotal(firstCards)>=21},
+        {cards:secondCards,bet:1,done:physicalHandTotal(secondCards)>=21}
       ];
-      ev+=pFirst*pSecond*physicalSplitContinuation(hands,0,afterSecond,dealerUp,doubleMode,das);
+      ev+=pFirst*pSecond*physicalSplitContinuation(hands,0,afterSecond,dealerUp,doubleMode,das,maxHands);
     }
   }
   return ev;
@@ -264,11 +283,13 @@ const splitReferenceScenarios=[
   {name:'split 8s against ace with ENHC dealer natural risk',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'A',shoe:['10','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'hard-9-11',das:true},
   {name:'split 8s against ten with DAS disabled',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'10',shoe:['A','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:false},
   {name:'split mixed ten-value ranks under French equal-value rule',pair:[{r:'10',s:'♠'},{r:'J',s:'♥'}],dealer:'6',shoe:['10','J','Q','K','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true},
+  {name:'re-split 8s with three-hand limit',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['8','10','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true,maxHands:3},
+  {name:'beneficial deterministic future re-split',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['8','10','10','10'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i]})),mode:'any-two',das:true,maxHands:3},
   {name:'split 21 remains a regular 1:1 win',pair:[{r:'10',s:'♠'},{r:'10',s:'♥'}],dealer:'6',shoe:['A','A','10','10'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i]})),mode:'any-two',das:false}
 ];
 for(const scenario of splitReferenceScenarios){
-  E.setMaxSplitHands(2);E.setDoubleAfterSplit(scenario.das);E.setDoubleMode(scenario.mode);
-  const expected=physicalSplitReference(scenario.pair,scenario.dealer,scenario.shoe,scenario.mode,scenario.das);
+  E.setMaxSplitHands(scenario.maxHands||2);E.setDoubleAfterSplit(scenario.das);E.setDoubleMode(scenario.mode);
+  const expected=physicalSplitReference(scenario.pair,scenario.dealer,scenario.shoe,scenario.mode,scenario.das,scenario.maxHands||2);
   const actual=E.recommendComposition(scenario.pair,scenario.dealer,scenario.shoe,'france');
   assert.equal(actual.source,'split-composition',scenario.name+': supported pair must be evaluated');
   assert.ok(Math.abs(actual.values.split-expected)<1e-10,scenario.name+': shared-shoe split EV mismatch '+actual.values.split+' vs physical '+expected);

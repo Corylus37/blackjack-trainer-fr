@@ -1,6 +1,6 @@
 # Conception du solveur d'espérance des séparations
 
-**Statut au 19 décembre 2026 : Phase A intégrée ; les phases suivantes restent à développer. Aucun EV de split universel ou certifié n'est revendiqué.**
+**Statut au 19 décembre 2026 : Phase A intégrée ; Phase B1 (prise en compte des re-splits non As futurs dans l'EV d'une séparation initiale ENHC S17) implémentée et en validation CI. La Phase B2 (conseil de re-split en cours de manche à partir de l'état complet de la table) reste à développer. Aucun EV de split universel ou certifié n'est revendiqué.**
 
 ## Objectif
 
@@ -29,7 +29,8 @@ Remplacer progressivement le conseil de séparation issu uniquement du tableau d
 ## Ordre de livraison
 
 - **Phase A — intégrée** : ENHC S17, paires non As, deux mains maximum, sans re-séparation. Le solveur optimise rester/tirer/doubler sur les deux mains en partageant le même sabot et règle les deux mains contre un seul résultat du croupier. Le DAS et les restrictions de double configurées sont pris en compte. Une référence exhaustive séparée sur cartes physiques compare plusieurs sabots réduits. Un plafond de 250 000 états évite un blocage prolongé ; au-delà, l'interface conserve le tableau et n'affiche aucune EV partielle. Le test du sabot complet de six jeux atteint ce plafond : l'EV n'est donc pas toujours disponible en début de sabot.
-- **Phase B — prochaine étape** : solveur de table complet pour les re-splits non As. Il doit conserver dans un même état les mains déjà jouées, la main active, l'ordre de distribution, les mises, le nombre de mains et la composition commune du sabot. Une décision de re-split prise en cours de manche ne peut pas être calculée comme une EV isolée de la main : elle dépend des autres mains et du règlement final commun du croupier. La Phase A ne recalcule donc pas l'EV d'une paire rencontrée après le premier split.
+- **Phase B1 — implémentée, validation en cours** : lors du calcul de l'EV d'une séparation initiale, le solveur explore aussi les re-splits non As qui peuvent survenir ensuite, dans la limite configurée de deux, trois ou quatre mains. Chaque transition remplace la main active par deux mains ordonnées, distribue leurs cartes depuis le même sabot sans remise, conserve les mises et poursuit l'optimisation conjointe jusqu'au règlement unique du croupier. Une référence physique indépendante couvre un scénario de re-split effectif. Cette phase ne fournit pas encore de conseil de re-split en cours de manche : l'API actuelle ne reçoit pas les autres mains déjà jouées ni l'index de la main active ; dans ce cas, le tableau de référence est conservé sans EV isolée.
+- **Phase B2 — prochaine étape** : exposer un solveur de table recevant toutes les mains du tour, leurs cartes/mises/états (`done`, `fromSplit`, `splitAce`), l'ordre de jeu, la main active, la carte visible du croupier et le sabot restant. Il devra recalculer une décision de re-split en tenant compte des autres mains et du règlement commun du croupier. Les As restent exclus ; `resplitAces` ne doit pas être interprété comme pris en charge par le solveur.
 - **Phase C** : As séparés, carte unique, re-split d'As et traitement du 21 après split.
 - **Phase D** : modèles hole-card/peek S17 puis H17, avec la carte fermée latente et mise à jour bayésienne après chaque tirage du joueur.
 - **Phase E** : interactions avec l'assurance ; elle reste une décision distincte tant qu'une optimisation conjointe n'est pas implémentée.
@@ -50,4 +51,4 @@ Chaque phase doit ajouter des tests de moteur, d'intégration et de référence 
 
 ## Règle de publication
 
-Pour les configurations Phase A dont le calcul termine sous le plafond, l'interface peut afficher l'EV exacte de séparation dans le périmètre annoncé. Pour les re-splits en cours de manche, les As, les profils hole-card/H17, les autres configurations et tout dépassement du plafond, elle doit conserver le tableau de référence et ne jamais afficher d'EV partielle. Ne jamais annoncer une stratégie optimale pour une combinaison de règles non validée.
+Pour les configurations Phase A dont le calcul termine sous le plafond, l'interface peut afficher l'EV exacte de séparation dans le périmètre annoncé. Pour les décisions de re-split en cours de manche, les As, les profils hole-card/H17, les autres configurations et tout dépassement du plafond, elle doit conserver le tableau de référence et ne jamais afficher d'EV partielle. Ne jamais annoncer une stratégie optimale pour une combinaison de règles non validée.
