@@ -296,7 +296,7 @@ E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'6',s:'♣'},{r:'10',s:'�
 elements.get('new-shoe').click();
 const bankrollBeforeSurrender=Number(store.get('bjfr-bankroll'));
 const initialSurrenderBet=Number(elements.get('bet-value').textContent);
-elements.get('strategy-mode-toggle').click();
+
 elements.get('deal').click();
 assert.equal(elements.get('surrender').disabled,false,'Late surrender is available before acting on an original two-card hand');
 assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares late surrender on an eligible non-pair hand');
