@@ -12,7 +12,7 @@ Ce document identifie les références utilisées pour établir les premiers pro
 ## États-Unis — six jeux, hole card, peek, S17
 
 - Référence de base : Wizard of Odds, stratégie 4 à 8 jeux, tableaux S17/H17 : https://wizardofodds.com/games/blackjack/strategy/4-decks/
-- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As par défaut (option activable indépendamment). Les décisions de surrender du tableau source restent écartées des matrices de référence, car celles-ci décrivent le profil sans abandon par défaut. L'application propose un abandon tardif facultatif sur les profils à carte fermée. En mode avancé, son EV de règlement exacte (−0,5 mise initiale) est comparée aux autres actions pour les mains non appariées ; la comparaison est omise sur les paires, faute d'EV complète des splits.
+- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As par défaut (option activable indépendamment). Les décisions de surrender du tableau source restent écartées des matrices de référence, car celles-ci décrivent le profil sans abandon par défaut. L'application propose un abandon tardif facultatif sur les profils à carte fermée. En mode avancé, son EV de règlement exacte (−0,5 mise initiale) est comparée aux autres actions pour les mains non appariées. L'EV des splits est désormais comparée dans le périmètre Phase A : ENHC S17, deux mains maximum, sans re-séparation et hors As ; les autres configurations conservent le tableau de référence.
 
 ## États-Unis — six jeux, hole card, peek, H17
 
@@ -32,14 +32,14 @@ Pour le profil France ENHC S17, le moteur calcule les EV de rester, tirer et dou
 L'EV de l'assurance est calculée séparément à partir des cartes invisibles, carte fermée incluse pour les profils US. Elle évalue le pari d'assurance seul, pas l'EV conjointe de la main et de l'assurance.
 
 Limites :
-- EV du split non calculée ;
-- stratégie de split issue du tableau de référence ;
+- EV du split calculée uniquement en Phase A (ENHC S17, deux mains maximum, sans re-séparation et hors As) ;
+- stratégie de split issue du solveur fini-sabot dans ce périmètre, sinon du tableau de référence ;
 - aucun profil H17 sans carte fermée n'est actuellement fourni ;
 - aucun résultat n'a été validé par un audit externe indépendant.
 
 ## Paramètre indépendant : nombre de jeux
 
-Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) le traitement des As séparés (une carte par As par défaut ou mains jouables), et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV complète des splits et des re-splits d'As reste à modéliser. Le mode permettant de jouer les As séparés au-delà d'une carte est une règle de table configurable, mais ses décisions ne sont pas couvertes par une stratégie optimale validée.
+Le sabot de simulation accepte 1, 2, 4, 6 ou 8 jeux ; le paiement du blackjack (3:2 ou 6:5), les conditions du double (deux premières cartes, totaux durs 9–11 ou 10–11), le DAS (oui/non), le maximum de mains après partage (2, 3 ou 4) le traitement des As séparés (une carte par As par défaut ou mains jouables), et la re-séparation des As (désactivée par défaut, activable) peuvent aussi être choisis indépendamment. Ces paramètres sont indépendants du nom ou du pays associé à une configuration. Le tableau de stratégie de base reste une référence six jeux : modifier ces règles ne transforme pas automatiquement le tableau en stratégie optimale. L'EV des splits reste partielle : les profils hole-card, H17, les As, les re-splits et les configurations à trois ou quatre mains restent à modéliser. Le mode permettant de jouer les As séparés au-delà d'une carte est une règle de table configurable, mais ses décisions ne sont pas couvertes par une stratégie optimale validée.
 
 ## Autres profils à étudier
 

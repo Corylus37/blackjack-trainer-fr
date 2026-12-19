@@ -174,3 +174,44 @@ assert.equal(splitTwentyOne.values.stand,1,'A 21 after splitting wins one unit, 
 assert.notEqual(splitTwentyOne.values.stand,1.5,'A split 21 must never receive the natural blackjack premium');
 const naturalTwentyOne=E.recommendComposition(c('A','10'),'6',c('10','10'),'france',false);
 assert.equal(naturalTwentyOne.values.stand,1.5,'An unsplit natural blackjack retains its 3:2 payout');
+
+
+// Regression guard: dynamic profile and natural-blackjack EV copy must have EN/ES translations.
+const i18nSource=require('node:fs').readFileSync(require.resolve('../i18n.js'),'utf8');
+for(const phrase of [
+  ' jeu, S17, sans carte fermée (ENHC), ',
+  ' jeux, S17, sans carte fermée (ENHC), ',
+  ' jeu, S17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeu, H17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  'Les exercices suivent la configuration sélectionnée : ',
+  'Blackjack naturel — EV nette : ',
+  ' unité(s) de mise initiale.',
+  ' jeu · ',
+  ' jeux · ',
+  ' jeu · règles de la variante sélectionnée.',
+  ' jeux · règles de la variante sélectionnée.'
+]) assert.ok(i18nSource.includes(phrase),`Missing international translation source phrase: ${phrase}`);
+assert.ok(i18nSource.includes('Natural blackjack — net EV: '),'English natural-blackjack EV translation must exist');
+assert.ok(i18nSource.includes('Blackjack natural — EV neto: '),'Spanish natural-blackjack EV translation must exist');
+
+
+// Phase A split EV: exact shared-shoe ENHC S17 enumeration, two hands maximum, no aces.
+E.setMaxSplitHands(2);
+E.setResplitAces(false);
+E.setSplitAcesOneCard(true);
+E.setDoubleAfterSplit(true);
+E.setDoubleMode('any-two');
+const splitPair=c('8','8');
+const splitTens=c('10','J','Q','K','10','J');
+const splitAdvice=E.recommendComposition(splitPair,'6',splitTens,'france');
+assert.equal(splitAdvice.source,'split-composition','Supported ENHC S17 pairs receive a split EV calculation');
+assert.equal(splitAdvice.values.split,2,'Both split 18s win when the dealer busts on the remaining ten-value cards');
+assert.equal(splitAdvice.action,'split','The solver compares split EV against stand, hit and double');
+E.setMaxSplitHands(4);
+assert.equal(E.recommendComposition(splitPair,'6',splitTens,'france').source,'basic-pair','More than two hands falls back to the reference chart');
+E.setMaxSplitHands(2);
+assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'basic-pair','Split aces remain outside Phase A');
+E.setMaxSplitHands(4);
+console.log('Phase A shared-shoe split EV tests passed.');

@@ -103,9 +103,11 @@ elements.get('decline-insurance').click();
 elements.get('stand').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 19','H17 dealer must hit soft 17 after hole-card peek');
 console.log('H17 dealer soft-17 gameplay passed.');
+elements.get('deck-count').value='1';elements.get('deck-count').change();
+assert.ok(elements.get('profile-badge').textContent.includes('1 jeu ·'),'Profile badge uses the singular deck label');
 elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.equal(store.get('bjfr-deck-count'),'2','Deck count selection persists locally');
-assert.ok(elements.get('profile-badge').textContent.includes('2 jeu(x)'),'Profile badge reflects independently selected deck count independently of payout');
+assert.ok(elements.get('profile-badge').textContent.includes('2 jeux ·'),'Profile badge uses the plural deck label independently of payout');
 assert.ok(elements.get('table-hint').textContent.includes('Sabot de 2 jeux'),'Table hint must reflect the selected deck count');
 const originalShoeFactory=E.createShoe;
 let sequenceDeckCount=null;
@@ -317,3 +319,15 @@ assert.equal(elements.get('surrender').disabled,true,'Late surrender is not offe
 elements.get('stand').click();
 elements.get('surrender-option').value='false';elements.get('surrender-option').change();
 console.log('Late surrender eligibility, settlement and ENHC restriction passed.');
+
+
+// Phase A: exact split EV on an ENHC S17 table with two hands maximum.
+elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
+E.createShoe=()=>[{r:'10',s:'♣'},{r:'10',s:'♦'},{r:'10',s:'♥'},{r:'10',s:'♠'},{r:'8',s:'♣'},{r:'6',s:'♠'},{r:'8',s:'♦'}];
+elements.get('new-shoe').click();elements.get('deal').click();
+assert.ok(elements.get('strategy-advice').textContent.includes('SÉPARER'),'Advanced strategy recommends splitting when the exact shared-shoe EV is best');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer +2.000'),'The interface displays the exact joint EV of both split hands');
+elements.get('split').click();
+elements.get('stand').click();elements.get('stand').click();
+assert.equal(elements.get('deal').disabled,false,'Both split hands settle after the dealer completes the shared shoe');
+console.log('Phase A split EV UI and settlement integration passed.');

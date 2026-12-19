@@ -19,7 +19,7 @@
 
 - [ ] Validation indépendante des stratégies pour chaque profil, y compris les restrictions exactes de partage des As.
 - [ ] Comparer les tableaux avec des références publiées et des calculs indépendants.
-- [ ] Modéliser l'EV des splits.
+- [ ] Étendre l'EV des splits aux profils hole-card et H17, aux As, aux re-splits et aux configurations à trois ou quatre mains ; conserver des références indépendantes par cartes physiques.
 - [ ] Compléter la modélisation des règles ENHC et hole-card dans tous les calculs, notamment les interactions entre peek, assurance, doubles et splits.
 - [ ] Vérifier l'abandon tardif : disponibilité uniquement en hole-card/peek, main initiale de deux cartes, absence d'action préalable, restitution de 50 %, EV de −0,5 mise initiale comparée en mode avancé sur les mains non appariées et absence de comparaison sur les paires.
 - [ ] Vérifier les EV, les paiements 3:2/6:5, les variantes avec/sans DAS, les conditions du double (deux cartes, hard 9–11, hard 10–11), les limites de partage 2/3/4 mains, le traitement des As séparés (une carte par As ou mains jouables), la re-séparation des As avec/sans option, l'assurance, les résultats et les cas limites pour chaque profil.

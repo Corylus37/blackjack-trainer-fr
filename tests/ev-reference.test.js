@@ -190,3 +190,22 @@ assert.equal(late.values.surrender,-0.5,'Surrender EV must be an exact half-bet 
 assert.equal(late.action,'surrender','The exact EV selector must choose surrender for hard 16 versus dealer 10');
 E.setSurrender(false);
 console.log('Late-surrender EV matches its exact half-bet settlement value.');
+
+
+// Independent deterministic physical-card reference for the Phase A split branch.
+// Two 8s receive ten-valued cards (18 each); the dealer 6 draws two tens and busts.
+// Each split hand wins one initial-bet unit, so the joint split EV is exactly +2.
+E.setMaxSplitHands(2);
+E.setResplitAces(false);
+E.setDoubleAfterSplit(true);
+E.setDoubleMode('any-two');
+const splitReference=E.recommendComposition(
+  [{r:'8',s:'♠'},{r:'8',s:'♥'}],
+  '6',
+  [{r:'10',s:'♣'},{r:'J',s:'♦'},{r:'Q',s:'♥'},{r:'K',s:'♠'},{r:'10',s:'♦'},{r:'J',s:'♥'}],
+  'france'
+);
+assert.equal(splitReference.values.split,2,'Independent physical-card branch gives +2 units for the split');
+assert.equal(splitReference.action,'split','The finite-shoe selector chooses the independently verified split');
+E.setMaxSplitHands(4);
+console.log('Phase A split EV matches the deterministic physical-card reference.');

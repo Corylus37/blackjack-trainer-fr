@@ -22,6 +22,7 @@ assert.ok(html.includes('id="surrender-option"')&&html.includes('id="surrender"'
 assert.ok(app.includes('!profile.holeCard')&&app.includes('h.surrendered=true'),'Late surrender must be restricted to hole-card rules and settle explicitly');
 assert.ok(app.includes("if(playing&&!$('surrender').disabled)"),'The surrender EV disclaimer must only appear when the action is available');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('surrender!==null&&surrender>values[action]')&&app.includes('surrenderEV=Number.isFinite(advice.values.surrender)'),'The exact surrender EV must be compared and displayed in advanced mode');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function splitEVForPair()')&&app.includes("advice?.source==='split-composition'")&&app.includes('splitEV=Number.isFinite(advice.values.split)'),'The Phase A split EV solver must be wired into advanced advice and the EV display');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setSplitAcesOneCard'),'The engine must expose the split-ace draw rule');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setResplitAces')&&app.includes('selectedResplitAces'),'The engine and live split handler must enforce resplitting aces');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function setMaxSplitHands')&&app.includes('round.hands.length>=selectedMaxSplitHands'),'The engine and live action handler must enforce the split-hand limit');
@@ -30,7 +31,7 @@ assert.ok(app.includes('hand.bet*(1+E.getProfile(ruleProfile).blackjackPayout)')
 assert.ok(app.includes('E.getProfile(ruleProfile).holeCard?round.dealerHole:null'),'US finite-shoe EV must include the hidden dealer card as unseen composition');
 assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function insuranceEV'),'Engine must calculate insurance EV from unseen cards');
-assert.ok(sw.includes('blackjack-trainer-global-v18'),'Service worker cache must be versioned for the update');
+assert.ok(sw.includes('blackjack-trainer-global-v19'),'Service worker cache must be versioned for the update');
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
@@ -121,3 +122,14 @@ assert.ok(app.includes('EV de cette main appariée non calculée'),'Other pair a
 assert.ok(html.includes('id="table-hint"'),'Table shoe hint must have a dynamic target');
 assert.ok(app.includes("selectedDecks===1?'jeu':'jeux'"),'Table hint must use the selected deck count with correct French singular/plural');
 assert.ok(i18n.includes('for (const decks of [1,2,4,6,8])'),'Dynamic shoe hint must have translations for every supported deck count');
+
+
+// Screen-reader feedback and navigation state remain synchronized.
+for(const [id,panel] of [['table','table'],['count','count'],['academy','academy'],['learn','learn']]){
+  assert.ok(html.includes('data-tab="'+id+'" aria-controls="'+panel+'"'),'Navigation control must identify its controlled panel: '+id);
+  assert.ok(html.includes('data-tab="'+id+'" aria-controls="'+panel+'" aria-pressed='),'Navigation control must expose its pressed state: '+id);
+}
+assert.ok(app.includes("b.setAttribute('aria-pressed',String(selected))"),'Panel navigation must update the accessible selected state');
+assert.ok(html.includes('id="count-feedback" class="feedback" aria-live="polite" aria-atomic="true"'),'Hi-Lo feedback must be announced politely');
+assert.ok(html.includes('id="sequence-feedback" class="feedback" aria-live="polite" aria-atomic="true"'),'Sequence feedback must be announced politely');
+assert.ok(html.includes('id="strategy-advice" aria-live="polite" aria-atomic="true"'),'Strategy advice changes must be announced politely');
