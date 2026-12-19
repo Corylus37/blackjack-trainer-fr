@@ -65,7 +65,7 @@
     try{localStorage.setItem(key,language);}catch{}
     document.documentElement.lang=language;
     const selector=document.getElementById('language-select');if(selector&&selector.value!==language)selector.value=language;
-    document.title=language==='en'?'Blackjack Trainer — Learn & Practice':language==='es'?'Blackjack Trainer — Aprende y practica':'Blackjack Trainer FR';
+    document.title=language==='en'?'Blackjack Trainer — Learn & Practice':language==='es'?'Blackjack Trainer — Aprende y practica':'Blackjack Trainer';
     const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=language==='en'?'Blackjack simulator, strategy training and Hi-Lo card counting.':language==='es'?'Simulador de blackjack, estrategia y conteo Hi-Lo.':'Entraînement au blackjack, stratégie et comptage Hi-Lo.';
     translateTree(document.body);
   }

@@ -42,3 +42,6 @@ assert.ok(i18n.includes('United States: 6 decks, H17'),'Profile descriptions mus
 const engine=fs.readFileSync('engine.js','utf8');
 assert.ok(engine.includes('function canSplit'),'Split eligibility must be profile-aware');
 assert.ok(app.includes('E.canSplit(h.cards,ruleProfile)'),'Table split button must follow selected split rules');
+
+assert.ok(html.includes('<title>Blackjack Trainer</title>'),'Public page title should use the international brand');
+assert.ok(html.includes('ENTRAÎNEMENT MULTILINGUE'),'Public branding should not be FR-only');

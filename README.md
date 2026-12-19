@@ -1,8 +1,8 @@
 # Blackjack Trainer
 
-Internationalisation initiale : français, anglais et espagnol, avec mémorisation locale de la langue choisie. Les règles détaillées actuellement documentées restent celles du modèle français ; les règles locales d'autres pays ne sont pas encore simulées. Les traductions couvrent l'interface et les règles pédagogiques, mais une relecture humaine native reste nécessaire avant commercialisation.
+Internationalisation : français, anglais et espagnol, avec mémorisation locale de la langue choisie. Profils pédagogiques disponibles : France ENHC S17, États-Unis S17 et États-Unis H17. Ils ne couvrent pas toutes les variantes de casino et doivent être validés indépendamment. Les traductions nécessitent encore une relecture humaine native avant commercialisation.
 
-Application web progressive gratuite pour apprendre le blackjack français, s'entraîner à la stratégie de base et maîtriser le comptage Hi-Lo.
+Application web progressive gratuite pour apprendre le blackjack, s'entraîner à la stratégie de base et maîtriser le comptage Hi-Lo.
 
 **Application :** https://corylus37.github.io/blackjack-trainer-fr/
 
@@ -91,7 +91,7 @@ Les profils actuels sont des configurations pédagogiques précises, pas un cata
 La présente liste est une préparation interne et ne constitue pas un avis juridique.
 
 
-Documents de préparation interne : [brouillon de confidentialité](docs/PRIVACY_POLICY_DRAFT.md), [brouillon des conditions d'utilisation](docs/TERMS_DRAFT.md) et [préparation commerciale](docs/COMMERCIAL_READINESS.md). Ces documents ne sont pas publiables sans validation juridique.
+Documents de préparation interne : [références stratégiques](docs/STRATEGY_REFERENCES.md), [brouillon de confidentialité](docs/PRIVACY_POLICY_DRAFT.md), [brouillon des conditions d'utilisation](docs/TERMS_DRAFT.md) et [préparation commerciale](docs/COMMERCIAL_READINESS.md). Ces documents ne sont pas publiables sans validation juridique.
 
 
 Le mode EV avancé affiche désormais les EV nettes par mise initiale pour rester, tirer et doubler lorsque le calcul fini-sabot est disponible (profil France ENHC S17). Pour les paires, il signale explicitement que l'EV du split n'est pas calculée. Pour les profils américains à carte fermée, il reste sur le tableau stratégique adapté et n'affiche pas de valeur d'EV non modélisée.

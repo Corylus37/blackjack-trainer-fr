@@ -12,7 +12,7 @@
 
 ## 2. Objet du service
 
-Blackjack Trainer est un outil pédagogique de simulation et d'entraînement au blackjack. Les crédits et mises affichés sont fictifs. L'application ne permet pas de miser de l'argent réel, ne verse aucun gain et n'est pas un opérateur de jeux d'argent.
+Blackjack Trainer est un outil pédagogique de simulation et d'entraînement au blackjack. Les crédits et mises affichés sont fictifs. La version actuelle ne permet pas de miser de l'argent réel et ne verse aucun gain. Sa qualification réglementaire doit être confirmée par un conseil juridique avant toute extension commerciale ou intégration de fonctionnalités de jeu.
 
 ## 3. Profils et limites
 

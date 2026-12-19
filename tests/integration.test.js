@@ -80,3 +80,12 @@ elements.get('insure').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21','insurance peek reveals dealer blackjack');
 assert.equal(elements.get('bankroll').textContent.replace(/[\s\u202f]/g,''),'1000','insurance pays 2:1 on dealer blackjack while the main hand loses');
 console.log('US hole-card peek and insurance settlement passed.');
+
+E.createShoe=()=>[{r:'2',s:'♣'},{r:'6',s:'♦'},{r:'7',s:'♥'},{r:'A',s:'♠'},{r:'10',s:'♣'}];
+elements.get('rules-profile').value='usH17';elements.get('rules-profile').change();
+assert.equal(store.get('bjfr-rule-profile'),'usH17','Selected profile persists locally');
+elements.get('deal').click();
+elements.get('decline-insurance').click();
+elements.get('stand').click();
+assert.equal(elements.get('dealer-total').textContent,'Total : 19','H17 dealer must hit soft 17 after hole-card peek');
+console.log('H17 dealer soft-17 gameplay passed.');
