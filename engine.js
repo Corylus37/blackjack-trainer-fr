@@ -149,7 +149,7 @@ const engine = (() => {
     }
     let raw=0,aces=0;
     for(const c of cards){raw+=c.r==='A'?1:rankValue(c.r);if(c.r==='A')aces++;}
-    const playerNatural=cards.length===2&&total(cards)===21;
+    const playerNatural=cards.length===2&&total(raw,aces)===21;
     if(playerNatural){
       const natural=standEV(counts,raw,aces,true);
       return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
