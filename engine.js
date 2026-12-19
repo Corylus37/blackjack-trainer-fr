@@ -284,7 +284,7 @@ const engine = (() => {
     const initial=[];
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
     const MAX_STATES=250000;
-    let states=0,overflow=false;
+    let states=0,playerStateMisses=0,dealerStateMisses=0,overflow=false,statsLogged=false;
     const playerMemo=new Map(),dealerMemo=new Map();
     // Posterior weights are determined by each hole-card category and remaining
     // counts. Excluding their floating representation reuses equivalent states
@@ -331,7 +331,8 @@ const engine = (() => {
         for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
         const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;return null;}
+        dealerStateMisses++;
+        if(++states>MAX_STATES){overflow=true;if(!statsLogged){statsLogged=true;console.log('[split-stats] hole-card',JSON.stringify({states,playerStateMisses,dealerStateMisses,playerMemo:playerMemo.size,dealerMemo:dealerMemo.size}));}return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
           const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
         }
@@ -422,7 +423,8 @@ const engine = (() => {
       const pendingKey=hands.slice(index).map(h=>{const value=handTotal(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairRank!=='A'||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairRank!==null&&canResplit&&(h.pairRank!=='A'||profile.resplitAces)?h.pairRank:'',countKey=canDouble(h)||pair!==''?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
       const key=scenarioKey(scenarios)+'|'+index+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
-      if(++states>MAX_STATES){overflow=true;return null;}
+      playerStateMisses++;
+      if(++states>MAX_STATES){overflow=true;if(!statsLogged){statsLogged=true;console.log('[split-stats] hole-card',JSON.stringify({states,playerStateMisses,dealerStateMisses,playerMemo:playerMemo.size,dealerMemo:dealerMemo.size}));}return null;}
       const hand=hands[index],locked=!!hand.locked;
       let best=null;
       if(!locked){
@@ -1012,7 +1014,7 @@ const engine = (() => {
     let splitStateLimitReached=false;
     function splitEVForPair(){
       const MAX_STATES=250000;
-      let states=0,overflow=false;
+      let states=0,playerStateMisses=0,dealerStateMisses=0,overflow=false,statsLogged=false;
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
@@ -1041,7 +1043,8 @@ const engine = (() => {
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
         const key=cs.join(',')+'|'+dealerTotal+'|'+(soft?1:0)+'|'+Math.min(n,3);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        dealerStateMisses++;
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(!statsLogged){statsLogged=true;console.log('[split-stats] ENHC',JSON.stringify({states,playerStateMisses,dealerStateMisses,playerMemo:playerStates.size,dealerMemo:dealerOutcomeMemo.size}));}return null;}
         const distribution=new Float64Array(24);
         if(dealerTotal>21)distribution[1]=1;
         else if(n===2&&dealerTotal===21)distribution[0]=1;
@@ -1091,7 +1094,8 @@ const engine = (() => {
         const pendingKey=hands.slice(index).map(h=>{const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0,countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
         const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        playerStateMisses++;
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(!statsLogged){statsLogged=true;console.log('[split-stats] ENHC',JSON.stringify({states,playerStateMisses,dealerStateMisses,playerMemo:playerStates.size,dealerMemo:dealerOutcomeMemo.size}));}return null;}
         const hand=hands[index];
         const left=cardsLeft;
         const aceLocked=!!hand.locked;
