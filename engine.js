@@ -1031,7 +1031,7 @@ const engine = (() => {
     }
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,recommendTableComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,setDoubleAfterSplit,setMaxSplitHands,setResplitAces,setDoubleMode,canDouble,setSplitAcesOneCard,setSurrender,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,recommendTableComposition,recommendHoleCardTableComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
