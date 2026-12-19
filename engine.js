@@ -116,26 +116,26 @@ const engine = (() => {
     const cardAce=i=>i===0?1:0;
     const total=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
     const dealerMemo=new Map(), playerMemo=new Map();
-    function dealerEV(cs,raw,aces,n,playerTotal){
-      const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+playerTotal;
+    function dealerEV(cs,raw,aces,n,playerTotal,playerNatural){
+      const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+playerTotal+'|'+(playerNatural?1:0);
       if(dealerMemo.has(key))return dealerMemo.get(key);
       const t=total(raw,aces);
-      if(t>21){dealerMemo.set(key,1);return 1;}
+      if(t>21){const result=playerNatural?1.5:1;dealerMemo.set(key,result);return result;}
       if(t>=17){
-        const natural=n===2&&t===21;
-        const result=natural?-1:t>playerTotal?-1:t<playerTotal?1:0;
+        const dealerNatural=n===2&&t===21;
+        const result=playerNatural?(dealerNatural?0:1.5):(dealerNatural?-1:t>playerTotal?-1:t<playerTotal?1:0);
         dealerMemo.set(key,result);return result;
       }
       let ev=0,left=cs.reduce((a,b)=>a+b,0);
-      if(!left)return -1;
+      if(!left)return playerNatural?1.5:(total(raw,aces)>playerTotal?-1:total(raw,aces)<playerTotal?1:0);
       for(let i=0;i<cs.length;i++)if(cs[i]){
-        ev+=(cs[i]/left)*dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal);
+        ev+=(cs[i]/left)*dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal,playerNatural);
       }
       dealerMemo.set(key,ev);return ev;
     }
-    function standEV(cs,raw,aces){
+    function standEV(cs,raw,aces,playerNatural=false){
       const up=dealerRank==='A'?1:rankValue(dealerRank);
-      return dealerEV(cs,up,dealerRank==='A'?1:0,1,total(raw,aces));
+      return dealerEV(cs,up,dealerRank==='A'?1:0,1,total(raw,aces),playerNatural);
     }
     function bestAfterDraw(cs,raw,aces){
       const t=total(raw,aces);if(t>21)return -1;
@@ -149,6 +149,11 @@ const engine = (() => {
     }
     let raw=0,aces=0;
     for(const c of cards){raw+=c.r==='A'?1:rankValue(c.r);if(c.r==='A')aces++;}
+    const playerNatural=cards.length===2&&total(raw,aces)===21;
+    if(playerNatural){
+      const natural=standEV(counts,raw,aces,true);
+      return {action:'stand',source:'composition',values:{stand:natural,hit:null,double:null}};
+    }
     const stand=standEV(counts,raw,aces);
     let hit=0,double=0,left=counts.reduce((a,b)=>a+b,0);
     for(let i=0;i<counts.length;i++)if(counts[i]){
