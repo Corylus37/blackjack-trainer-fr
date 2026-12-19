@@ -1053,7 +1053,7 @@ const engine = (() => {
           else for(let i=0;i<cs.length;i++)if(cs[i]){
             const next=dealerOutcomeDistribution(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,cardsLeft-1);
             if(next===null)return null;
-            const probability=cs[i]/left;
+            const probability=cs[i]/cardsLeft;
             for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
           }
         }
