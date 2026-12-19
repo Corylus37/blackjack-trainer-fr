@@ -506,6 +506,35 @@ for(const scenario of holeSplitScenarios){
   assert.ok(Math.abs(actual.values.split-expected)<1e-10,scenario.name+': hole-card split EV mismatch '+actual.values.split+' vs physical '+expected);
 }
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
+const liveHoleAceHands=[
+  {cards:[{r:'A',s:'♣'},{r:'10',s:'♣'}],bet:1,done:true,fromSplit:true,fromAces:true},
+  {cards:[{r:'A',s:'♦'},{r:'A',s:'♥'}],bet:1,done:false,locked:true,fromSplit:true,fromAces:true}
+];
+const liveHoleAceShoe=[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}];
+const liveHoleAceHidden={r:'6',s:'♦'};
+for(const profile of ['usS17','usH17']){
+  const soft17=profile==='usH17'?'hit':'stand';
+  E.setMaxSplitHands(3);E.setResplitAces(true);E.setSplitAcesOneCard(true);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+  const expected=physicalHoleTableReference(liveHoleAceHands,1,'A',liveHoleAceShoe,liveHoleAceHidden,{oneCard:true,resplit:true,maxHands:3,das:true,doubleMode:'any-two',soft17});
+  const actual=E.recommendHoleCardTableComposition(liveHoleAceHands,1,'A',liveHoleAceShoe,liveHoleAceHidden,profile);
+  assert.equal(actual.source,'table-split-composition',profile+': live locked ace pairs must be solved with the latent hole card');
+  assert.equal(actual.action,'split',profile+': a locked ace pair must force a re-split');
+  assert.ok(Math.abs(actual.values.split-expected)<1e-10,profile+': live ace re-split EV must match physical-card posterior enumeration');
+}
+const liveHoleTenHands=[
+  {cards:[{r:'8',s:'♣'},{r:'10',s:'♣'}],bet:1,done:true,fromSplit:true},
+  {cards:[{r:'10',s:'♦'},{r:'10',s:'♥'}],bet:1,done:false,fromSplit:true}
+];
+const liveHoleTenShoe=[{r:'J',s:'♠'},{r:'Q',s:'♥'},{r:'K',s:'♦'},{r:'2',s:'♣'},{r:'3',s:'♠'}];
+const liveHoleTenHidden={r:'5',s:'♦'};
+E.setMaxSplitHands(3);E.setResplitAces(false);E.setSplitAcesOneCard(false);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const forcedTenReferenceHands=liveHoleTenHands.map(h=>({...h,cards:[...h.cards]}));forcedTenReferenceHands[1].locked=true;
+const liveHoleTenExpected=physicalHoleTableReference(forcedTenReferenceHands,1,'6',liveHoleTenShoe,liveHoleTenHidden,{oneCard:false,resplit:false,maxHands:3,das:true,doubleMode:'any-two',soft17:'stand'});
+const liveHoleTenActual=E.recommendHoleCardTableComposition(liveHoleTenHands,1,'6',liveHoleTenShoe,liveHoleTenHidden,'usS17');
+assert.equal(liveHoleTenActual.source,'table-split-composition','Live same-rank ten pairs receive hole-card table EV');
+assert.ok(Math.abs(liveHoleTenActual.values.split-liveHoleTenExpected)<1e-10,'US same-rank splitting must not mistake J/Q/K for a pair of tens');
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
+
 const splitReferenceScenarios=[
   {name:'split 8s against six, dealer busts frequently',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['10','J','Q','K','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true},
   {name:'split 8s against ace with ENHC dealer natural risk',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'A',shoe:['10','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'hard-9-11',das:true},
