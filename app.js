@@ -153,6 +153,7 @@
     $('wins-value').textContent=progress.wins;
     $('losses-value').textContent=progress.losses;
   }
+  window.BJFR_I18N?.subscribe?.(updateProgress);
   function updateStats(){
     $('running-count').textContent=runningCount>0?'+'+runningCount:runningCount;
     const decks=Math.max(.25,cardsLeft()/52);
