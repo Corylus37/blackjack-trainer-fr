@@ -562,19 +562,19 @@ const engine = (() => {
       playerMemo.set(key,best);return best;
     }
     function rootAction(action){
-      const hand=hands[activeIndex],left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
-      if(action==='stand'){if(hand.locked)return null;const next=hands.slice();next[activeIndex]={...hand,done:true};return solveHands(next,activeIndex+1,scenarios);}
+      const hand=hands[activeIndex],left=initial[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      if(action==='stand'){if(hand.locked)return null;const next=hands.slice();next[activeIndex]={...hand,done:true};return solveHands(next,activeIndex+1,initial);}
       if(action==='split'){
         if(hand.pairRank===null||(hand.pairRank==='A'&&!profile.resplitAces)||hands.length>=profile.maxSplitHands||left<2)return null;
-        return splitBranch(hands,activeIndex,scenarios);
+        return splitBranch(hands,activeIndex,initial);
       }
       if(action==='hit'||action==='double'){
         if(hand.locked||(action==='double'&&!canDouble(hand))||!left)return null;
         let ev=0;
-        for(const branch of drawBranches(scenarios)){
+        for(const branch of drawBranches(initial)){
           const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
           const nextHands=hands.slice();nextHands[activeIndex]={...hand,raw,aces,count:hand.count+1,bet:action==='double'?hand.bet*2:hand.bet,done:action==='double'||value>=21,pairRank:null,locked:false};
-          const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.scenarios);
+          const result=solveHands(nextHands,action==='hit'&&value<21?activeIndex:activeIndex+1,branch.initial);
           if(result===null)return null;
           ev+=branch.probability*result;
         }
