@@ -235,8 +235,9 @@ E.setMaxSplitHands(3);
 assert.equal(E.recommendComposition(splitPair,'6',resplitFixture,'france').source,'split-composition','A three-hand resplit state is evaluated exactly');
 E.setMaxSplitHands(2);
 assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'basic-pair','Split aces remain outside Phase A');
+assert.equal(E.recommendComposition(c('8','8'),'6',resplitFixture,'france',true).source,'basic-pair','A live re-split decision remains unavailable until the complete in-round table state is supplied');
 E.setMaxSplitHands(4);
-console.log('Phase A shared-shoe split EV tests passed.');
+console.log('Phase A/B shared-shoe split EV tests passed.');
 
 
 // Full six-deck performance guard: the exact solver must either finish or
