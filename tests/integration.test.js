@@ -97,3 +97,19 @@ assert.ok(elements.get('profile-badge').textContent.endsWith('2 jeu(x)'),'Profil
 assert.ok(elements.get('table-hint').textContent.includes('Sabot de 2 jeux'),'Table hint must reflect the selected deck count');
 elements.get('deck-count').value='3';elements.get('deck-count').change();
 assert.equal(elements.get('deck-count').value,'2','Unsupported deck counts cannot be selected through the interface');
+
+// A split 10 + ace is a regular 21, not a natural blackjack in the live EV advisor.
+E.createShoe=()=>[
+  {r:'10',s:'♣'},{r:'10',s:'♦'},{r:'2',s:'♥'},{r:'A',s:'♠'},
+  {r:'10',s:'♥'},{r:'6',s:'♦'},{r:'10',s:'♠'}
+];
+elements.get('rules-profile').value='france';elements.get('rules-profile').change();
+elements.get('deck-count').value='6';elements.get('deck-count').change();
+assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé','Advanced EV mode remains enabled for the split-hand test');
+elements.get('deal').click();
+assert.equal(elements.get('player-total').textContent,'Total : 20','Deterministic pair of tens is dealt');
+elements.get('split').click();
+assert.equal(elements.get('player-total').textContent,'Total : 21','First split hand receives an ace');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Rester +1.000'),'Split 21 is valued as an ordinary even-money win');
+assert.ok(!elements.get('strategy-ev-values').textContent.includes('Blackjack naturel'),'Split 21 must not be labelled as a natural blackjack');
+console.log('Split 21 live EV advisor correctly uses even-money settlement.');

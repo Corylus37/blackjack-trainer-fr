@@ -12,7 +12,7 @@ Application web progressive gratuite pour apprendre le blackjack, s'entraîner �
 - Distribution et déroulement selon l'article 55-4 de l'arrêté français applicable.
 - Tirer, rester, doubler, séparer, assurance et refus de l'assurance.
 - Mises et solde entièrement fictifs, réinitialisables à tout moment.
-- Blackjack naturel payé 3:2 ; assurance payée 2:1 si le croupier obtient un blackjack.
+- Blackjack naturel payé 3:2 ; un 21 obtenu après partage n'est pas un blackjack naturel et reste payé à égalité (1:1), conformément à l'article 55-4 ; assurance payée 2:1 si le croupier obtient un blackjack.
 - Comptage Hi-Lo des cartes effectivement révélées et estimation du compte réel.
 - Conseiller classique de stratégie de base et mode avancé activable à la demande. Le mode avancé calcule les espérances exactes de tirer, rester ou doubler à partir des cartes restantes du sabot (paires : stratégie de base).
 - Académie interactive de décisions avec correction immédiate et progression en XP.
