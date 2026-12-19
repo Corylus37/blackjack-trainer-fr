@@ -18,13 +18,21 @@ const panels=['table','count','academy','learn'].map(name=>new FakeElement(name)
 const countButtons=[-1,0,1].map(value=>new FakeElement('',{value:String(value)}));
 const academyButtons=['hit','stand','double','split'].map(action=>new FakeElement('',{action}));
 const document={
+  documentElement:{lang:'fr'},
+  title:'',
+  body:new FakeElement('body'),
+  createTreeWalker:()=>({nextNode:()=>null}),
   getElementById:id=>elements.get(id)||new FakeElement(id),
-  querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[]
+  querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[],
+  addEventListener(type,listener){if(type==='DOMContentLoaded')this.onReady=listener;},
+  querySelector(){return null;}
 };
 const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,round:{dealer:[],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'}],bet:10,done:false}],done:false},active:0,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
 const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
 const window={addEventListener(){}};
-const context={document,window,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date};
+const context={document,window,navigator:{language:'fr-FR',serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date,MutationObserver:class{observe(){} disconnect(){}},Node:{TEXT_NODE:3,ELEMENT_NODE:1},NodeFilter:{SHOW_TEXT:4}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),context);
+document.onReady?.();
 vm.runInNewContext(fs.readFileSync('engine.js','utf8'),context);
 const E=window.BJEngine;
 const shoeDeckCalls=[];
@@ -80,9 +88,11 @@ assert.equal(store.get('bjfr-deck-count'),'3','Unsupported legacy deck preferenc
 assert.ok(elements.get('profile-description').textContent.includes('ENHC'));
 
 E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣'}];
+window.BJFR_I18N.setLanguage('en');
 elements.get('rules-profile').value='usS17';
 elements.get('rules-profile').change();
-assert.ok(elements.get('profile-badge').textContent.includes('US-style — configuration S17'),'The profile label must describe a US-style configuration, not a national standard');
+assert.ok(elements.get('profile-badge').textContent.includes('US-style example — S17 · hole card')&&elements.get('profile-badge').textContent.includes('decks'),'The profile badge must be translated into English and show the US-style S17 rules and deck count');
+window.BJFR_I18N.setLanguage('fr');
 elements.get('deal').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 21','US peek must reveal and settle dealer blackjack immediately');
 assert.equal(elements.get('deal').disabled,false,'round ends immediately after dealer blackjack peek');

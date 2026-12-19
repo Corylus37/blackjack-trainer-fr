@@ -218,21 +218,48 @@
     if(playing&&!$('surrender').disabled){if(!advancedStrategy)$('strategy-detail').textContent+=' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare lorsque cette main initiale y est admissible.';else if(advice?.source==='profile-chart-only')$('strategy-detail').textContent+=' La carte fermée n’est pas disponible dans cet état ; seul le conseil du tableau de référence est affiché.';}
     $('strategy-mode-toggle').textContent='Mode avancé : '+(advancedStrategy?'activé':'désactivé');
     const profile=E.getProfile(ruleProfile),payoutLabel=selectedBlackjackPayout===1.5?'3:2':'6:5';
-    const payoutNotice=ruleProfile==='france'&&selectedBlackjackPayout!==1.5?' Paiement 6:5 non conforme au profil français de référence.':'';
-    const profileTexts={france:'Configuration inspirée du cadre français : '+selectedDecks+(selectedDecks===1?' jeu, S17, sans carte fermée (ENHC), double selon la règle sélectionnée, abandon tardif selon la règle sélectionnée.':' jeux, S17, sans carte fermée (ENHC), double selon la règle sélectionnée, abandon tardif selon la règle sélectionnée.')+' Les cartes de même valeur peuvent être séparées. '+(selectedDecks===6?'':'Nombre de jeux personnalisé : le cadre réglementaire français de référence prévoit six jeux. ')+'Ce n’est pas un profil exhaustif de toutes les tables françaises.',usS17:'Configuration de type américain : '+selectedDecks+(selectedDecks===1?' jeu, S17, carte fermée avec vérification du blackjack du croupier (peek), double selon la règle sélectionnée, abandon tardif selon la règle sélectionnée.':' jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), double selon la règle sélectionnée, abandon tardif selon la règle sélectionnée.')+' Seules les cartes de même rang peuvent être séparées. Ce n’est pas une règle nationale unique.',usH17:'Configuration de type américain : '+selectedDecks+(selectedDecks===1?' jeu, H17, carte fermée avec vérification du blackjack du croupier (peek), double selon la règle sélectionnée, abandon tardif selon la règle sélectionnée.':' jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), double selon la règle sélectionnée, abandon tardif selon la règle sélectionnée.')+' Seules les cartes de même rang peuvent être séparées. Ce n’est pas une règle nationale unique.'};
-    const splitAcesLabel=selectedSplitAcesOneCard?'une seule carte par As':'mains jouables après séparation';
-    const dasLabel=selectedDoubleAfterSplit?'oui':'non',splitLimitLabel=selectedMaxSplitHands+' mains',resplitAcesLabel=selectedResplitAces?'oui':'non',doubleModeLabels={'any-two':'Sur les deux premières cartes','hard-9-11':'Totaux durs 9–11','hard-10-11':'Totaux durs 10–11'},doubleModeLabel=doubleModeLabels[selectedDoubleMode];
-    const dasNotice=ruleProfile==='france'&&!selectedDoubleAfterSplit?' DAS désactivé ne correspond pas au profil français de référence.':'';
-    const splitLimitNotice=ruleProfile==='france'&&selectedMaxSplitHands!==4?' La limite de partage diffère du profil français de référence.':'';
-    const resplitNotice=ruleProfile==='france'&&selectedResplitAces?' Re-séparation des As activée : cela diffère du profil français de référence.':'';
-    const splitAcesNotice=ruleProfile==='france'&&!selectedSplitAcesOneCard?' Les As séparés peuvent être joués normalement : cela diffère du profil français de référence.':'';
-    const surrenderLabel=selectedSurrender?'oui':'non',surrenderNotice=selectedSurrender&&profile.noHoleCard?' En ENHC, l’abandon est proposé uniquement si la carte visible du croupier n’est pas un As.':'';
-    const profileText=profileTexts[ruleProfile]+' Paiement du blackjack : '+payoutLabel+'.'+payoutNotice+' Double après partage (DAS) : '+dasLabel+'.'+dasNotice+' Maximum de mains après partage : '+splitLimitLabel+'.'+splitLimitNotice+' Re-séparation des As : '+resplitAcesLabel+'.'+resplitNotice+ ' Traitement des As séparés : '+splitAcesLabel+'.'+splitAcesNotice+' Conditions du double : '+doubleModeLabel+'. Abandon tardif : '+surrenderLabel+'.'+surrenderNotice;
-    $('rules-profile').value=ruleProfile;$('deck-count').value=String(selectedDecks);$('blackjack-payout').value=String(selectedBlackjackPayout);$('profile-description').textContent=profileText;$('profile-badge').textContent=profile.name+' · '+selectedDecks+(selectedDecks===1?' jeu · ':' jeux · ')+payoutLabel+' · DAS '+dasLabel+' · '+splitLimitLabel+' · RAA '+resplitAcesLabel+' · '+doubleModeLabel+' · '+splitAcesLabel+' · Abandon '+surrenderLabel;
-    $('academy-profile-description').textContent='Les exercices suivent la configuration sélectionnée : '+profile.name+', '+selectedDecks+(selectedDecks===1?' jeu. Paiement du blackjack : ':' jeux. Paiement du blackjack : ')+payoutLabel+'. Double après partage (DAS) : '+dasLabel+'. Maximum de mains après partage : '+splitLimitLabel+'. Re-séparation des As : '+resplitAcesLabel+'. Conditions du double : '+doubleModeLabel+'. Traitement des As séparés : '+splitAcesLabel+'. Abandon tardif : '+surrenderLabel+'. Le tableau classique reste une référence six jeux ; sur la table, le mode EV par composition tient compte des cartes restantes et calcule aussi le partage dans les profils et situations pris en charge. Au-delà du périmètre modélisé ou du plafond de 250 000 états, aucune EV partielle n’est affichée.';
-    const splitText=profile.splitByValue?'Les cartes de même valeur peuvent être séparées.':'Seules les cartes de même rang peuvent être séparées.';
-    const countText='Blackjack naturel payé '+payoutLabel+'. '+(profile.holeCard?'Hi-Lo : la carte fermée n’est ajoutée au compte qu’au moment où elle est révélée.':'Hi-Lo : seules les cartes révélées sont comptées.');
-    $('profile-rule-details').innerHTML='<article><b>'+profile.name+'</b><p>'+profileText+'</p><p>'+splitText+' '+(selectedResplitAces?'La re-séparation des As est autorisée.':'La re-séparation des As est désactivée.')+' '+(selectedSplitAcesOneCard?'Chaque As séparé reçoit une seule carte.':'Les As séparés peuvent être joués après la distribution.')+' Abandon tardif : '+(selectedSurrender?(profile.noHoleCard?'autorisé après les deux premières cartes si le croupier ne montre pas d’As.':'autorisé après contrôle du blackjack du croupier.'):'désactivé.')+'</p><p>'+countText+'</p></article>';
+    const translate=window.BJFR_I18N?.t||((value)=>value);
+    const formatProfile=window.BJFR_I18N?.formatProfileMessage||((key,values)=>Object.entries(values).reduce((out,[name,value])=>out.replaceAll('{'+name+'}',String(value)),key));
+    const profileLabel=key=>formatProfile(key,{});
+    const doubleModeLabels={'any-two':'Sur les deux premières cartes','hard-9-11':'Totaux durs 9–11','hard-10-11':'Totaux durs 10–11'};
+    const yesNo=value=>translate(value?'Oui':'Non');
+    const profileValues={
+      decks:selectedDecks,
+      soft17:profile.dealerSoft17==='stand'?'S17':'H17',
+      holeCard:profileLabel(profile.noHoleCard?'profile.holeCard.enhc':'profile.holeCard.peek'),
+      splitMode:profileLabel(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank'),
+      payout:payoutLabel,
+      das:yesNo(selectedDoubleAfterSplit),
+      splitLimit:selectedMaxSplitHands,
+      resplitAces:yesNo(selectedResplitAces),
+      splitAces:profileLabel(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),
+      doubleMode:translate(doubleModeLabels[selectedDoubleMode]),
+      surrender:yesNo(selectedSurrender)
+    };
+    const profileKey='profile.description.'+ruleProfile;
+    let profileText=formatProfile(profileKey,profileValues);
+    if(ruleProfile==='france'&&selectedDecks!==6)profileText+=' '+profileLabel('profile.notice.customDecks');
+    if(ruleProfile==='france'&&selectedBlackjackPayout!==1.5)profileText+=' '+profileLabel('profile.notice.frenchPayout');
+    if(ruleProfile==='france'&&!selectedDoubleAfterSplit)profileText+=' '+profileLabel('profile.notice.frenchDAS');
+    if(ruleProfile==='france'&&selectedMaxSplitHands!==4)profileText+=' '+profileLabel('profile.notice.frenchSplitLimit');
+    if(ruleProfile==='france'&&selectedResplitAces)profileText+=' '+profileLabel('profile.notice.frenchResplitAces');
+    if(ruleProfile==='france'&&!selectedSplitAcesOneCard)profileText+=' '+profileLabel('profile.notice.frenchSplitAces');
+    if(selectedSurrender&&profile.noHoleCard)profileText+=' '+profileLabel('profile.notice.enhcSurrender');
+    const profileName=profileLabel('profile.name.'+ruleProfile);
+    $('profile-badge').textContent=formatProfile('profile.badge',{profile:profileName,decks:selectedDecks,deckUnit:profileLabel(selectedDecks===1?'profile.deckUnit.one':'profile.deckUnit.many'),payout:payoutLabel,das:yesNo(selectedDoubleAfterSplit),splitLimit:selectedMaxSplitHands,resplitAces:yesNo(selectedResplitAces),doubleMode:profileLabel({'any-two':'profile.doubleMode.anyTwo','hard-9-11':'profile.doubleMode.hard9to11','hard-10-11':'profile.doubleMode.hard10to11'}[selectedDoubleMode]),splitAces:profileLabel(selectedSplitAcesOneCard?'profile.splitAces.oneCard':'profile.splitAces.playable'),surrender:yesNo(selectedSurrender)});
+    const academySummary=formatProfile('profile.academy.summary',{
+      profile:profileName,...profileValues
+    });
+    $('academy-profile-description').textContent=academySummary;
+    const splitText=formatProfile(profile.splitByValue?'profile.split.sameValue':'profile.split.sameRank',{});
+    const countKey=profile.holeCard?'profile.count.holeCard':'profile.count.exposedOnly';
+    const countText=formatProfile(countKey,{payout:payoutLabel});
+    const resplitText=formatProfile(selectedResplitAces?'profile.resplit.enabled':'profile.resplit.disabled',{});
+    const splitAcesText=formatProfile(selectedSplitAcesOneCard?'profile.splitAces.oneCard.sentence':'profile.splitAces.playable.sentence',{});
+    const surrenderText=formatProfile(!selectedSurrender?'profile.surrender.disabled':profile.noHoleCard?'profile.surrender.enhc':'profile.surrender.peek',{});
+    $('profile-rule-details').innerHTML='<article><b>'+profileName+'</b><p>'+profileText+'</p><p>'+splitText+' '+resplitText+' '+splitAcesText+' '+surrenderText+'</p><p>'+countText+'</p></article>';
+    $('rules-profile').value=ruleProfile;$('deck-count').value=String(selectedDecks);$('blackjack-payout').value=String(selectedBlackjackPayout);
+    $('profile-description').textContent=profileText;
     const frenchRulesActive=ruleProfile==='france'&&selectedBlackjackPayout===1.5&&selectedDoubleAfterSplit&&selectedMaxSplitHands===4&&!selectedResplitAces&&selectedDoubleMode==='any-two'&&selectedSplitAcesOneCard&&!selectedSurrender;$('french-rule-list').hidden=!frenchRulesActive;$('french-rule-note').hidden=!frenchRulesActive;$('french-rule-link').hidden=!frenchRulesActive;
     $('strategy-mode-toggle').setAttribute('aria-pressed',String(advancedStrategy));
     $('bet-value').textContent=bet;

@@ -76,6 +76,46 @@ for(const language of ['en','es']){
   assert.ok(!window.BJFR_I18N.t(hiddenCardMessage).includes('La carte fermée'),'Hole-card fallback must be translated in '+language);
   const surrenderMessage=' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare lorsque cette main initiale y est admissible.';
   assert.ok(!window.BJFR_I18N.t(surrenderMessage).includes('abandon tardif'),'Late-surrender eligibility note must be translated in '+language);
+  const yes=window.BJFR_I18N.t('Oui'),no=window.BJFR_I18N.t('Non');
+  const profileLabel=key=>window.BJFR_I18N.formatProfileMessage(key,{});
+  const profileValues=(decks,soft17,hole,splitMode,overrides={})=>({
+    decks,soft17,
+    holeCard:profileLabel(hole),
+    splitMode:profileLabel(splitMode),
+    payout:'3:2',das:yes,splitLimit:'4',resplitAces:no,
+    splitAces:profileLabel('profile.splitAces.oneCard'),
+    doubleMode:window.BJFR_I18N.t('Sur les deux premières cartes'),
+    surrender:no,...overrides
+  });
+  const frFrance=window.BJFR_I18N.formatProfileMessage('profile.description.france',profileValues(6,'S17','profile.holeCard.enhc','profile.split.sameValue'));
+  const frUS=window.BJFR_I18N.formatProfileMessage('profile.description.usS17',profileValues(6,'S17','profile.holeCard.peek','profile.split.sameRank'));
+  const frH17=window.BJFR_I18N.formatProfileMessage('profile.description.usH17',profileValues(8,'H17','profile.holeCard.peek','profile.split.sameRank'));
+  if(language==='en')assert.ok(frFrance.includes('French-framework example')&&frFrance.includes('6 deck(s)')&&frFrance.includes('S17')&&frFrance.includes('no dealer hole card'),'English ENHC profile description must render its translated template and selected rules: '+JSON.stringify({frFrance,profileValues:profileValues(6,'S17','profile.holeCard.enhc','profile.split.sameValue')}));
+  else assert.ok(frFrance.includes('Ejemplo inspirado en el marco francés')&&frFrance.includes('6 mazo(s)')&&frFrance.includes('S17')&&frFrance.includes('sin carta oculta'),'Spanish ENHC profile description must render its translated template and selected rules');
+  if(language==='en')assert.ok(frUS.includes('US-style example')&&frUS.includes('peek')&&frUS.includes('same rank'),'English US S17 profile must describe hole card and rank-based splitting');
+  else assert.ok(frUS.includes('Ejemplo de tipo estadounidense')&&frUS.includes('peek')&&frUS.includes('mismo rango'),'Spanish US S17 profile must describe hole card and rank-based splitting');
+  assert.ok(frH17.includes('H17')&&frH17.includes(language==='en'?'8 deck(s)':'8 mazo(s)'),'US H17 profile must retain H17 and an independently selected deck count');
+  assert.ok(!frUS.includes('(ENHC)')&&!frFrance.includes('(peek)'),'ENHC and hole-card descriptions must never be conflated');
+  const personalizedFrance=window.BJFR_I18N.formatProfileMessage('profile.description.france',profileValues(4,'S17','profile.holeCard.enhc','profile.split.sameValue',{
+    payout:'6:5',das:no,splitLimit:'2',resplitAces:yes,
+    splitAces:profileLabel('profile.splitAces.playable'),
+    doubleMode:window.BJFR_I18N.t('Totaux durs 9–11'),surrender:yes
+  }));
+  assert.ok(personalizedFrance.includes('4')&&personalizedFrance.includes('6:5')&&personalizedFrance.includes(language==='en'?'2 split hands':'2 manos tras dividir'),'Personalized French profile must reflect the selected independent settings');
+  const academy=window.BJFR_I18N.formatProfileMessage('profile.academy.summary',{
+    profile:profileLabel('profile.name.usH17'),...profileValues(8,'H17','profile.holeCard.peek','profile.split.sameRank',{
+      payout:'6:5',das:no,splitLimit:'3',resplitAces:yes,
+      doubleMode:window.BJFR_I18N.t('Totaux durs 10–11'),
+      splitAces:profileLabel('profile.splitAces.playable'),surrender:yes
+    })
+  });
+  assert.ok(academy.includes('H17')&&academy.includes('6:5')&&academy.includes('3')&&academy.includes('10–11'),'Academy summary must render customized settings in '+language);
+  const profileMessages=[frFrance,frUS,frH17,personalizedFrance,academy];
+  for(const message of profileMessages){
+    assert.ok(!message.includes('{')&&!message.includes('}'),'Profile message must not expose an unsubstituted parameter in '+language+': '+message);
+    if(language==='en')assert.ok(!/[àâçéèêëîïôûùüÿœ]/i.test(message),'English profile message must not leak French accents: '+message);
+    if(language==='es')assert.ok(!message.includes('Configuration')&&!message.includes('Paiement du blackjack'),'Spanish profile message must not retain French source fragments: '+message);
+  }
 }
 const css=fs.readFileSync('styles.css','utf8');
 assert.ok(sw.includes('./i18n.js'),'Offline cache must include the language layer');
@@ -105,7 +145,7 @@ assert.ok(html.includes('Aucune certification de casino n’est revendiquée.'),
 assert.ok(i18n.includes('Educational tool with play credits only.'),'Responsible-use notice must be translated into English');
 assert.ok(i18n.includes('Herramienta educativa con créditos ficticios.'),'Responsible-use notice must be translated into Spanish');
 assert.ok(i18n.includes('attributeSources'),'Language switching must preserve original attribute text');
-assert.ok(app.includes("ruleProfile='france'")&&app.includes('profileTexts'),'Selectable strategy profiles and their rule descriptions must be implemented');
+assert.ok(app.includes("ruleProfile='france'")&&app.includes("'profile.description.'+ruleProfile")&&i18n.includes('profileTemplates')&&i18n.includes('formatProfileMessage'),'Selectable strategy profiles must use the localized rule templates and formatter');
 
 assert.ok(html.includes('id="rules-profile"'),'Rules profile selector must exist');
 assert.ok(html.includes('id="deck-count"'),'Deck count must be configurable independently from the rule profile');
