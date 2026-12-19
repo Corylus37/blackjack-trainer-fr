@@ -144,3 +144,5 @@ assert.ok(fs.readFileSync('engine.js','utf8').includes('function splitEVForPair(
 assert.ok(app.includes("advice?.source==='split-composition'")&&app.includes('splitEV=Number.isFinite(advice.values.split)'),'Advanced advice must display the split EV');
 assert.ok(i18n.includes(' · Séparer ')&&i18n.includes(' · Split ')&&i18n.includes(' · Dividir '),'Split EV action labels must be translated in FR/EN/ES');
 assert.ok(sw.includes('blackjack-trainer-global-v19'),'The service-worker cache must be refreshed for the split solver update');
+
+assert.ok(app.includes("advice?.source==='split-cap'")&&app.includes('aucune EV partielle affichée'),'The interface must explain a state-cap fallback without exposing partial EV');
