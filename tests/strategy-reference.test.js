@@ -44,7 +44,7 @@ for(const [total,actions] of Object.entries(enhcSoft))checkRow('france',softHand
 const enhcPairs={
   '2':'PPPPPPHHHH','3':'PPPPPPHHHH','4':'HHHHPPHHHH',
   '5':'DDDDDDDDHH','6':'PPPPPHHHHH','7':'PPPPPPHHHH',
-  '8':'PPPPPPPPPH','9':'PPPPPP SPPSS'.replace(/ /g,''),
+  '8':'PPPPPPPPHH','9':'PPPPPSPPSS',
   '10':S,'A':'PPPPPPPPPH'
 };
 for(const [rank,actions] of Object.entries(enhcPairs))checkRow('france',pairHand(rank),row(actions),'ENHC pair '+rank);
@@ -76,7 +76,7 @@ for(const [total,actions] of Object.entries(usSoft)){
   checkRow('usS17',softHand(Number(total)),row(actions),'US S17 soft '+total);
   let h17=actions;
   if(total==='18')h17='DDDDDS SHHH'.replace(/ /g,'');
-  if(total==='19')h17='SSSSSDSSSS';
+  if(total==='19')h17='SSSSDSSSSS';
   checkRow('usH17',softHand(Number(total)),row(h17),'US H17 soft '+total);
 }
 const usPairs={
