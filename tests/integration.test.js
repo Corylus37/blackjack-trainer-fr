@@ -398,7 +398,7 @@ elements.get('reset-bankroll').click();
 E.createShoe=()=>[
   {r:'10',s:'♣'},{r:'4',s:'♥'},{r:'3',s:'♦'},{r:'2',s:'♠'},{r:'A',s:'♣'},
   {r:'5',s:'♠'},{r:'8',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♠'}
-].reverse();
+];
 elements.get('new-shoe').click();elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 16','The hole-card test begins with a pair of eights');
 assert.ok(elements.get('strategy-detail').textContent.includes('peek'),'Hole-card split advice must identify the peek-conditioned calculation');
