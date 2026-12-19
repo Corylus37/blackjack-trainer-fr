@@ -120,7 +120,7 @@ assert.ok(fullShoeAdvice&&['hit','stand','double'].includes(fullShoeAdvice.actio
 assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'split-cap','A re-split search that exceeds the state cap must not display partial EV');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'france').source,'split-cap','French same-value tens enter the exact split solver and fall back explicitly at the state cap');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'composition','US same-rank split rules must not treat ten and jack as a pair');
-assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'basic-pair','US same-rank pairs must retain the split-chart recommendation');
+assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'split-cap','A US split search that reaches the state cap must retain the chart without partial EV');
 assert.equal(E.dealerShouldHit(c('A','6')),false);
 assert.equal(E.dealerShouldHit(c('10','7')),false);
 assert.equal(E.nextActiveIndex([{done:false},{done:true}],1),0);
@@ -149,6 +149,16 @@ assert.equal(E.dealerShouldHit(c('A','6'),'usH17'),true);
 assert.equal(E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K','A'),'usS17').source,'profile-chart-only','US composition EV requires the hidden card to be included explicitly');
 const usComposition=E.recommendComposition(c('10','6'),'10',c('2','3','4','5','6','7','8','9','10','J','Q','K'), 'usS17',false,{r:'5',s:'♦'});
 assert.equal(usComposition.source,'composition','US finite-shoe EV is available when the hidden card is supplied as unseen');
+E.setMaxSplitHands(2);E.setSplitAcesOneCard(true);E.setResplitAces(false);
+const usAceSplit=E.recommendComposition(c('A','A'),'A',[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],'usS17',false,{r:'6',s:'♣'});
+assert.equal(usAceSplit.source,'split-composition','US S17 ace pairs receive split EV when the hole card is supplied');
+assert.ok(Number.isFinite(usAceSplit.values.split),'US S17 ace split EV must be finite');
+const h17AceSplit=E.recommendComposition(c('A','A'),'A',[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],'usH17',false,{r:'6',s:'♣'});
+assert.equal(h17AceSplit.source,'split-composition','US H17 ace pairs receive split EV when the hole card is supplied');
+assert.ok(Number.isFinite(h17AceSplit.values.split),'US H17 ace split EV must be finite');
+assert.equal(E.recommendComposition(c('A','A'),'A',[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],'usS17').source,'basic-pair','US split EV remains unavailable without the hidden hole card');
+E.setMaxSplitHands(4);
+
 for(const value of Object.values(usComposition.values))assert.ok(Number.isFinite(value),'US EV values must be finite');
 
 assert.equal(E.canSplit(c('10','J'),'france'),true,'French profile allows equal-value split');

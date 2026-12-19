@@ -208,6 +208,178 @@ const engine = (() => {
     if(surrender!==null&&surrender>values[action]+1e-10)action='surrender';
     return {action,source:'composition',values};
   }
+  // Exact joint split EV for hole-card games. The dealer hole card remains
+  // latent to the player; every player draw updates the posterior over hole
+  // card scenarios before the next decision.
+  function recommendHoleCardSplitEV(cards,dealerRank,remainingCards,hiddenCard,profile){
+    if(!hiddenCard||!RANKS.includes(hiddenCard.r)||!Array.isArray(remainingCards))return null;
+    const unseen=[...remainingCards,hiddenCard];
+    if(unseen.some(card=>!card||!RANKS.includes(card.r)))return null;
+    const counts=Array(10).fill(0);
+    for(const card of unseen)counts[card.r==='A'?0:Math.min(9,rankValue(card.r)-1)]++;
+    const forbidden=dealerRank==='A'?9:rankValue(dealerRank)===10?0:-1;
+    const allowedTotal=counts.reduce((sum,n,i)=>sum+(i===forbidden?0:n),0);
+    if(allowedTotal<3)return null;
+    const dec=(source,index)=>{const next=source.slice();next[index]--;return next;};
+    const cardRaw=i=>i===0?1:i===9?10:i+1;
+    const cardAce=i=>i===0?1:0;
+    const rankRaw=r=>r==='A'?1:rankValue(r);
+    const handTotal=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
+    const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank),dealerAces=dealerRank==='A'?1:0;
+    const initial=[];
+    for(let i=0;i<counts.length;i++)if(i!==forbidden&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
+    const MAX_STATES=250000;
+    let states=0,overflow=false;
+    const playerMemo=new Map(),dealerMemo=new Map();
+    const scenarioKey=scenarios=>scenarios.map(s=>s.holeIndex+':'+s.counts.join(',')+':'+s.weight.toPrecision(14)).join(';');
+    function drawBranches(scenarios){
+      const probabilities=Array(10).fill(0);
+      for(const scenario of scenarios){
+        const left=scenario.counts.reduce((sum,n)=>sum+n,0);
+        if(!left)continue;
+        for(let i=0;i<10;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/left;
+      }
+      const branches=[];
+      for(let i=0;i<10;i++)if(probabilities[i]>0){
+        const next=[];
+        for(const scenario of scenarios){
+          const left=scenario.counts.reduce((sum,n)=>sum+n,0);
+          if(!left||!scenario.counts[i])continue;
+          const joint=scenario.weight*scenario.counts[i]/left;
+          next.push({...scenario,counts:dec(scenario.counts,i),weight:joint/probabilities[i]});
+        }
+        branches.push({index:i,probability:probabilities[i],scenarios:next});
+      }
+      return branches;
+    }
+    function payout(hands,dealerTotal,dealerBust,dealerNatural){
+      let result=0;
+      for(const hand of hands){
+        const player=handTotal(hand.raw,hand.aces);
+        if(player>21||dealerNatural||(!dealerBust&&player<dealerTotal))result-=hand.bet;
+        else if(dealerBust||player>dealerTotal)result+=hand.bet;
+      }
+      return result;
+    }
+    function dealerScenarioEV(cs,holeIndex,hands){
+      const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
+      function recurse(shoe,playerHands,dRaw,dAces,n){
+        const finals=playerHands.map(h=>handTotal(h.raw,h.aces)+':'+h.bet).join(';');
+        const key=shoe.join(',')+'|'+holeIndex+'|'+dRaw+'|'+dAces+'|'+n+'|'+finals;
+        if(dealerMemo.has(key))return dealerMemo.get(key);
+        if(++states>MAX_STATES){overflow=true;return null;}
+        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
+          const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
+        }
+        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
+        if(value>21){const result=payout(playerHands,value,true,false);dealerMemo.set(key,result);return result;}
+        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
+        if(!mustHit){
+          const natural=n===2&&value===21;
+          const result=payout(playerHands,value,false,natural);dealerMemo.set(key,result);return result;
+        }
+        const left=shoe.reduce((sum,n)=>sum+n,0);
+        if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
+        let ev=0;
+        for(let i=0;i<shoe.length;i++)if(shoe[i]){
+          const next=recurse(dec(shoe,i),playerHands,dRaw+cardRaw(i),dAces+cardAce(i),n+1);
+          if(next===null)return null;
+          ev+=(shoe[i]/left)*next;
+        }
+        dealerMemo.set(key,ev);return ev;
+      }
+      return recurse(cs,hands,raw,aces,2);
+    }
+    function dealerJointEV(scenarios,hands){
+      let ev=0;
+      for(const scenario of scenarios){
+        const value=dealerScenarioEV(scenario.counts,scenario.holeIndex,hands);
+        if(value===null)return null;
+        ev+=scenario.weight*value;
+      }
+      return ev;
+    }
+    function canDouble(hand){
+      if(hand.count!==2||!profile.doubleAfterSplit||hand.locked)return false;
+      if(profile.doubleMode==='any-two')return true;
+      const soft=hand.aces>0&&hand.raw+10<=21;
+      if(soft)return false;
+      if(profile.doubleMode==='hard-9-11')return hand.raw>=9&&hand.raw<=11;
+      if(profile.doubleMode==='hard-10-11')return hand.raw>=10&&hand.raw<=11;
+      return false;
+    }
+    function makeChild(baseRank,drawIndex,bet,resultingHandsCount){
+      const aceSplit=baseRank===1,raw=baseRank+cardRaw(drawIndex),aces=(aceSplit?1:0)+cardAce(drawIndex);
+      const pair=cardRaw(drawIndex)===baseRank,locked=aceSplit&&profile.splitAcesOneCard;
+      const canResplit=aceSplit&&pair&&profile.resplitAces&&resultingHandsCount<profile.maxSplitHands;
+      const value=handTotal(raw,aces);
+      return {raw,aces,count:2,bet,done:locked?!canResplit:value>=21,locked,pairValue:pair?baseRank:null};
+    }
+    function splitBranch(hands,index,scenarios,initialSplit=false){
+      const hand=hands[index],baseRank=hand.pairValue,left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      if(baseRank===null||(!initialSplit&&baseRank===1&&!profile.resplitAces)||hands.length>=profile.maxSplitHands||left<2)return null;
+      let ev=0;
+      for(const first of drawBranches(scenarios)){
+        for(const second of drawBranches(first.scenarios)){
+          const resultingHandsCount=hands.length+1;
+          const firstHand=makeChild(baseRank,first.index,hand.bet,resultingHandsCount);
+          const secondHand=makeChild(baseRank,second.index,hand.bet,resultingHandsCount);
+          const nextHands=hands.slice();nextHands.splice(index,1,firstHand,secondHand);
+          const value=solveHands(nextHands,index,second.scenarios);
+          if(value===null)return null;
+          ev+=first.probability*second.probability*value;
+        }
+      }
+      return ev;
+    }
+    function solveHands(hands,activeIndex,scenarios){
+      let index=activeIndex;
+      while(index<hands.length&&(hands[index].done||handTotal(hands[index].raw,hands[index].aces)>=21))index++;
+      if(index>=hands.length)return dealerJointEV(scenarios,hands);
+      const key=scenarioKey(scenarios)+'|'+index+'|'+hands.map(h=>[h.raw,h.aces,h.count,h.bet,h.done?1:0,h.pairValue??0,h.locked?1:0].join(':')).join(';');
+      if(playerMemo.has(key))return playerMemo.get(key);
+      if(++states>MAX_STATES){overflow=true;return null;}
+      const hand=hands[index],locked=!!hand.locked;
+      let best=null;
+      if(!locked){
+        const stood=hands.slice();stood[index]={...hand,done:true};
+        best=solveHands(stood,index+1,scenarios);
+        if(best===null)return null;
+      }
+      const left=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      if(left&&!locked){
+        let hit=0,double=0;const doubleAllowed=canDouble(hand);
+        for(const branch of drawBranches(scenarios)){
+          const raw=hand.raw+cardRaw(branch.index),aces=hand.aces+cardAce(branch.index),value=handTotal(raw,aces);
+          const drawn={...hand,raw,aces,count:hand.count+1,done:value>=21,pairValue:null,locked:false};
+          const hitHands=hands.slice();hitHands[index]=drawn;
+          const hitValue=solveHands(hitHands,drawn.done?index+1:index,branch.scenarios);
+          if(hitValue===null)return null;
+          hit+=branch.probability*hitValue;
+          if(doubleAllowed){
+            const doubleHands=hands.slice();doubleHands[index]={...drawn,bet:hand.bet*2,done:true};
+            const doubleValue=solveHands(doubleHands,index+1,branch.scenarios);
+            if(doubleValue===null)return null;
+            double+=branch.probability*doubleValue;
+          }
+        }
+        best=Math.max(best,hit);
+        if(doubleAllowed)best=Math.max(best,double);
+      }
+      const acePair=hand.pairValue===1;
+      const mayResplit=hand.count===2&&hand.pairValue!==null&&(!acePair||profile.resplitAces)&&hands.length<profile.maxSplitHands;
+      if(mayResplit){
+        const split=splitBranch(hands,index,scenarios,false);
+        if(split===null)return null;
+        best=best===null?split:Math.max(best,split);
+      }
+      playerMemo.set(key,best);return best;
+    }
+    const baseRank=rankRaw(cards[0].r);
+    const initialHand={raw:rankRaw(cards[0].r)+rankRaw(cards[1].r),aces:(cards[0].r==='A'?1:0)+(cards[1].r==='A'?1:0),count:2,bet:1,done:false,pairValue:baseRank,locked:false};
+    const split=splitBranch([initialHand],0,initial,true);
+    return {ev:overflow?null:split,cap:overflow};
+  }
   // Exact live-table EV for a non-ace re-split decision. All current hands
   // are optimized jointly against one dealer outcome and one shared finite shoe.
   function recommendTableComposition(tableHands,activeIndex,dealerRank,remainingCards,profileId='france'){
@@ -410,10 +582,20 @@ const engine = (() => {
     // Ace branches respect one-card-only and re-split-ace settings.
     const pair=canSplit(cards,profileId);
     const acePair=cards.length===2&&cards.every(c=>c.r==='A');
-    const splitEligible=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2;
+    const splitEligibleENHC=pair&&profile.noHoleCard&&profile.dealerSoft17==='stand'&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2;
+    const splitEligibleHole=pair&&profile.holeCard&&profile.maxSplitHands>=2&&!fromSplit&&cards.length===2&&!!hiddenCard;
+    const splitEligible=splitEligibleENHC||splitEligibleHole;
     const playableSplitAcePair=fromSplit&&acePair&&!profile.splitAcesOneCard&&!profile.resplitAces;
     if(pair&&!splitEligible&&!playableSplitAcePair)return {action:recommend(cards,dealerRank,profileId,fromSplit),source:'basic-pair'};
-    if(profile.holeCard)return recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender);
+    if(profile.holeCard){
+      const base=recommendHoleCardComposition(cards,dealerRank,remainingCards,hiddenCard,profile,fromSplit,allowSurrender);
+      if(!splitEligibleHole||!base||base.source!=='composition')return base;
+      const splitResult=recommendHoleCardSplitEV(cards,dealerRank,remainingCards,hiddenCard,profile);
+      if(!splitResult||splitResult.ev===null)return {action:base.action,source:splitResult?.cap?'split-cap':'basic-pair'};
+      const values={...base.values,split:splitResult.ev};
+      const action=splitResult.ev>values[base.action]+1e-10?'split':base.action;
+      return {action,source:'split-composition',values};
+    }
     // Ten value groups are sufficient: all ten-valued ranks have identical blackjack EV.
     const counts=Array(10).fill(0);
     for(const c of remainingCards){

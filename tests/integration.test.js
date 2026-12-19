@@ -390,5 +390,23 @@ assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands.length,3,'The 
 elements.get('resplit-aces').value='false';elements.get('resplit-aces').change();
 elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
 console.log('Phase C ace split, one-card rule and live re-split integration passed.');
+ 
+// Phase D1: hole-card split EV conditions on a successful peek and latent hole-card distribution.
+elements.get('rules-profile').value='usS17';elements.get('rules-profile').change();
+elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
+elements.get('reset-bankroll').click();
+E.createShoe=()=>[
+  {r:'10',s:'♣'},{r:'4',s:'♥'},{r:'3',s:'♦'},{r:'2',s:'♠'},{r:'A',s:'♣'},
+  {r:'5',s:'♠'},{r:'8',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♠'}
+];
+elements.get('new-shoe').click();elements.get('deal').click();
+assert.equal(elements.get('player-total').textContent,'Total : 16','The hole-card test begins with a pair of eights');
+assert.ok(elements.get('strategy-detail').textContent.includes('peek'),'Hole-card split advice must identify the peek-conditioned calculation');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer '),'The US S17 table displays exact initial split EV when the hidden card is supplied');
+elements.get('split').click();elements.get('stand').click();elements.get('stand').click();
+assert.equal(elements.get('deal').disabled,false,'The hole-card split round settles after revealing the same latent dealer card');
+elements.get('rules-profile').value='france';elements.get('rules-profile').change();
+console.log('Phase D1 hole-card split EV integration passed.');
+
 
 
