@@ -352,7 +352,7 @@ E.createShoe=()=>[
   {r:'8',s:'♠'},{r:'6',s:'♦'},{r:'8',s:'♥'},
   {r:'8',s:'♣'},{r:'10',s:'♠'},
   {r:'10',s:'♦'},{r:'2',s:'♣'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'5',s:'♠'},{r:'6',s:'♣'},{r:'7',s:'♦'},{r:'9',s:'♥'},{r:'A',s:'♠'}
-];
+].reverse();
 elements.get('new-shoe').click();elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 16','The deterministic initial hand must be a pair of eights');
 assert.equal(elements.get('split').disabled,false,'The bankroll and three-hand limit must allow the initial split');
