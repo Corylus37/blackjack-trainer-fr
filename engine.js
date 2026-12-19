@@ -270,7 +270,7 @@ const engine = (() => {
       best=Math.max(best,hit);playerMemo.set(key,best);return best;
     }
     function splitEVForPair(){
-      const MAX_STATES=250000;
+      const MAX_STATES=50000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerStates=new Map();
       const rankFromGroup=i=>i===0?'A':i===9?'10':String(i+1);
