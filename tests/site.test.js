@@ -137,3 +137,10 @@ assert.ok(html.includes('id="strategy-advice" aria-live="polite" aria-atomic="tr
 // Fonts must use local system stacks rather than third-party font requests.
 assert.ok(!/fonts\\.googleapis\\.com|fonts\\.gstatic\\.com/.test(html+css),'The page and styles must not request remote Google Fonts assets');
 assert.ok(css.includes('--font-sans:system-ui')&&css.includes('--font-mono:ui-monospace'),'System font stacks must be defined for sans-serif and monospaced text');
+
+
+// Phase A split EV is exposed only for the explicitly supported ENHC S17 rules.
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function splitEVForPair()'),'The exact shared-shoe split solver must exist');
+assert.ok(app.includes("advice?.source==='split-composition'")&&app.includes('splitEV=Number.isFinite(advice.values.split)'),'Advanced advice must display the split EV');
+assert.ok(i18n.includes(' · Séparer ')&&i18n.includes(' · Split ')&&i18n.includes(' · Dividir '),'Split EV action labels must be translated in FR/EN/ES');
+assert.ok(sw.includes('blackjack-trainer-global-v19'),'The service-worker cache must be refreshed for the split solver update');
