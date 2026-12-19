@@ -70,6 +70,7 @@ La CI vérifie :
 - EV de composition complète sur un sabot de six jeux en hole-card/peek, après retrait des cartes connues du joueur, de la carte visible et de la carte fermée ;
 - dépassement explicite du plafond de 250 000 états pour une séparation ENHC sur un sabot physiquement cohérent de six jeux, avec fallback `split-cap` et aucune EV partielle ;
 - dépassement explicite du même plafond pour une séparation hole-card/peek US S17 sur un sabot physiquement cohérent de six jeux, avec fallback `split-cap` et aucune EV partielle ;
+- benchmark de séparation US S17 hole-card sur six jeux avec la limite standard de quatre mains : le moteur reste borné et retourne le fallback explicite plutôt qu'une EV partielle lorsque le plafond est atteint ;
 - comparaison des EV ENHC à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
 - comparaison des EV US avec carte fermée et peek réussi à une référence indépendante sur 13 rangs physiques, en S17 et H17 ;
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;

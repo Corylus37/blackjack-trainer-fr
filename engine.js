@@ -187,12 +187,20 @@ const engine = (() => {
       }
       return branches;
     }
+    // All scenarios share one multiset of player draws. Given the fixed initial
+    // unseen counts, it is recoverable from any scenario's hole-card group and
+    // remaining counts; key on that multiset instead of serializing every posterior.
+    const posteriorDrawKey=scenarios=>{
+      const first=scenarios[0];
+      if(!first)return '';
+      const holeIndex=first.holeAces?0:Math.min(9,first.holeRaw-1);
+      const draws=counts.map((n,i)=>n-(i===holeIndex?1:0)-first.counts[i]).join(',');
+      return draws+'|'+scenarios.map(s=>s.holeRaw+':'+s.holeAces).join(';');
+    };
     function bestAfterDraw(scenarios,raw,aces){
       const value=handTotal(raw,aces);if(value>21)return -1;
-      // The hidden card remains latent, but its value affects dealer outcomes and must be part of the memoized state.
-      // With fixed initial unseen counts, posterior weights are determined by
-      // the hidden-card value and remaining counts; omit floating weights from the key.
-      const key=raw+'|'+aces+'|'+scenarios.map(s=>s.holeRaw+':'+s.holeAces+':'+s.counts.join(',')).join(';');
+      // The draw multiset fully determines the latent hole-card posterior.
+      const key=raw+'|'+aces+'|'+posteriorDrawKey(scenarios);
       if(playerMemo.has(key))return playerMemo.get(key);
       let best=standEV(scenarios,raw,aces),hit=0;
       for(const branch of drawBranches(scenarios)){const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i);hit+=branch.probability*(handTotal(nextRaw,nextAces)>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));}
@@ -259,7 +267,13 @@ const engine = (() => {
     // Posterior weights are determined by each hole-card category and remaining
     // counts. Excluding their floating representation reuses equivalent states
     // reached through different draw orders without rounding or approximating EV.
-    const scenarioKey=scenarios=>scenarios.map(s=>s.holeIndex+':'+s.counts.join(',')).join(';');
+    // The scenario set and posterior are determined by the common player draw vector.
+    const scenarioKey=scenarios=>{
+      const first=scenarios[0];
+      if(!first)return '';
+      const draws=counts.map((n,i)=>n-(i===first.holeIndex?1:0)-first.counts[i]).join(',');
+      return draws+'|'+scenarios.map(s=>s.holeIndex).join(',');
+    };
     function drawBranches(scenarios){
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
@@ -454,7 +468,12 @@ const engine = (() => {
     const playerMemo=new Map(),dealerMemo=new Map();
     // The hole-card posterior is fixed by the hidden-card category and
     // remaining counts; omit floating weights from this memoization key.
-    const scenarioKey=scenarios=>scenarios.map(s=>s.holeIndex+':'+s.counts.join(',')).join(';');
+    // The scenario set and posterior are determined by the common player draw vector.
+    const scenarioKey=scenarios=>{
+      const first=scenarios[0];
+      if(!first)return '';
+      return counts.map((n,i)=>n-(i===first.holeIndex?1:0)-first.counts[i]).join(',');
+    };
     function drawBranches(scenarios){
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
