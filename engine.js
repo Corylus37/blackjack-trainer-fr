@@ -156,7 +156,7 @@ const engine = (() => {
     for(let i=0;i<counts.length;i++)if(i!==forbidden&&counts[i])initial.push({counts:dec(counts,i),holeRaw:cardRaw(i),holeAces:cardAce(i),weight:counts[i]/allowedTotal});
     const dealerMemo=new Map(),playerMemo=new Map();
     function dealerEV(cs,raw,aces,n,playerTotal){
-      const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0)+'|'+n+'|'+playerTotal;
+      const key=cs.join(',')+'|'+handTotal(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+n+'|'+playerTotal;
       if(dealerMemo.has(key))return dealerMemo.get(key);
       const value=handTotal(raw,aces),soft=aces>0&&raw+10<=21;
       if(value>21){dealerMemo.set(key,1);return 1;}
@@ -200,7 +200,7 @@ const engine = (() => {
     function bestAfterDraw(scenarios,raw,aces){
       const value=handTotal(raw,aces);if(value>21)return -1;
       // The draw multiset fully determines the latent hole-card posterior.
-      const key=raw+'|'+(aces>0?1:0)+'|'+posteriorDrawKey(scenarios);
+      const key=handTotal(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+posteriorDrawKey(scenarios);
       if(playerMemo.has(key))return playerMemo.get(key);
       let best=standEV(scenarios,raw,aces),hit=0;
       for(const branch of drawBranches(scenarios)){const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i);hit+=branch.probability*(handTotal(nextRaw,nextAces)>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));}
@@ -310,7 +310,7 @@ const engine = (() => {
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=Array(10).fill(0);
         for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
-        const key=dealerCounts.join(',')+'|'+dRaw+'|'+(dAces>0?1:0)+'|'+n+'|'+finals;
+        const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
@@ -394,7 +394,7 @@ const engine = (() => {
       // Completed hands no longer make decisions: only their final total and wager
       // affect settlement. Sort that prefix to merge equivalent hand-order paths.
       const completedKey=hands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=hands.slice(index).map(h=>[h.raw,h.aces>0?1:0,h.count,h.bet,h.done?1:0,h.pairRank??'',h.locked?1:0].join(':')).join(';');
+      const pendingKey=hands.slice(index).map(h=>[handTotal(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,h.count,h.bet,h.done?1:0,h.pairRank??'',h.locked?1:0].join(':')).join(';');
       const key=scenarioKey(scenarios)+'|'+index+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
@@ -509,7 +509,7 @@ const engine = (() => {
       function recurse(shoe,playerHands,dRaw,dAces,n){
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
-        const key=dealerCounts.join(',')+'|'+dRaw+'|'+(dAces>0?1:0)+'|'+n+'|'+finals;
+        const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+n+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
@@ -605,7 +605,7 @@ const engine = (() => {
       if(index>=allHands.length)return dealerJointEV(scenarios,allHands);
       // The completed prefix is settlement-only; preserve its multiset, not order.
       const completedKey=allHands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=allHands.slice(index).map(h=>[h.raw,h.aces>0?1:0,h.count,h.bet,h.done?1:0,h.pairRank??'',h.locked?1:0].join(':')).join(';');
+      const pendingKey=allHands.slice(index).map(h=>[handTotal(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,h.count,h.bet,h.done?1:0,h.pairRank??'',h.locked?1:0].join(':')).join(';');
       const key=scenarioKey(scenarios)+'|'+index+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
@@ -741,7 +741,7 @@ const engine = (() => {
     }
     function dealerEV(cs,raw,aces,n,finalHands){
       const finals=finalHands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0)+'|'+n+'|'+finals;
+      const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+n+'|'+finals;
       if(dealerMemo.has(key))return dealerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
       const value=total(raw,aces);
@@ -764,7 +764,7 @@ const engine = (() => {
       if(cursor>=allHands.length)return dealerEV(cs,dealerRaw,dealerAces,1,allHands);
       // Completed hands are interchangeable once their decisions are over.
       const completedKey=allHands.slice(0,cursor).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-      const pendingKey=allHands.slice(cursor).map(h=>[h.raw,h.aces>0?1:0,h.count,h.bet,h.done?1:0,h.pairValue??0,h.locked?1:0].join(':')).join(';');
+      const pendingKey=allHands.slice(cursor).map(h=>[total(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,h.count,h.bet,h.done?1:0,h.pairValue??0,h.locked?1:0].join(':')).join(';');
       const key=cs.join(',')+'|'+cursor+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
@@ -913,7 +913,7 @@ const engine = (() => {
     const total=(raw,aces)=>raw+(aces>0&&raw+10<=21?10:0);
     const dealerMemo=new Map(), playerMemo=new Map();
     function dealerEV(cs,raw,aces,n,playerTotal,playerNatural){
-      const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0)+'|'+n+'|'+playerTotal+'|'+(playerNatural?1:0);
+      const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+n+'|'+playerTotal+'|'+(playerNatural?1:0);
       if(dealerMemo.has(key))return dealerMemo.get(key);
       const t=total(raw,aces);
       if(t>21){const result=playerNatural?profile.blackjackPayout:1;dealerMemo.set(key,result);return result;}
@@ -935,7 +935,7 @@ const engine = (() => {
     }
     function bestAfterDraw(cs,raw,aces){
       const t=total(raw,aces);if(t>21)return -1;
-      const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0);
+      const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0);
       if(playerMemo.has(key))return playerMemo.get(key);
       let best=standEV(cs,raw,aces),left=cs.reduce((a,b)=>a+b,0),hit=0;
       if(left)for(let i=0;i<cs.length;i++)if(cs[i]){
@@ -973,7 +973,7 @@ const engine = (() => {
       }
       function dealerJointEV(cs,raw,aces,n,hands){
         const terminalHands=hands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const key=cs.join(',')+'|'+raw+'|'+(aces>0?1:0)+'|'+n+'|'+terminalHands;
+        const key=cs.join(',')+'|'+total(raw,aces)+'|'+(aces>0&&raw+10<=21?1:0)+'|'+n+'|'+terminalHands;
         if(dealerStates.has(key))return dealerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         if(hands.every(h=>total(h.raw,h.aces)>21)){
@@ -1005,7 +1005,7 @@ const engine = (() => {
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
         const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const pendingKey=hands.slice(index).map(h=>[h.raw,h.aces>0?1:0,h.count,h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
+        const pendingKey=hands.slice(index).map(h=>[total(h.raw,h.aces),h.aces>0&&h.raw+10<=21?1:0,h.count,h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
         const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
