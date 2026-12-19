@@ -87,9 +87,14 @@
       ...(round?.dealerHole?[round.dealerHole]:[]),
       ...(round?.hands||[]).flatMap(hand=>hand.cards)
     ];
-    const physicalCards=new Set(knownCards.map(card=>card.r+'|'+card.s));
-    if(physicalCards.size!==knownCards.length)return false;
     const decks=session.decks??6;
+    const cardCopies=new Map();
+    for(const card of knownCards){
+      const identity=card.r+'|'+card.s;
+      const copies=(cardCopies.get(identity)||0)+1;
+      if(copies>decks)return false;
+      cardCopies.set(identity,copies);
+    }
     if(knownCards.length>decks*52-5)return false;
     return true;
   }
