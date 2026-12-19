@@ -1,6 +1,6 @@
 # Conception du solveur d'espérance des séparations
 
-**Statut au 19 décembre 2026 : Phases A, B1, B2 et C intégrées en ENHC S17 ; Phases D1/D2 intégrées en hole-card/peek S17 et H17. Les références physiques indépendantes, l'intégration et la CI valident le périmètre testé. Aucun EV universel ou certifié n'est revendiqué. Aucun EV universel ou certifié n'est revendiqué.**
+**Statut au 19 décembre 2026 : Phases A, B1, B2 et C intégrées en ENHC S17 ; Phases D1/D2 intégrées en hole-card/peek S17 et H17. Les références physiques indépendantes, l'intégration et la CI valident le périmètre testé. Aucun EV universel ou certifié n'est revendiqué.**
 
 ## Objectif
 
@@ -52,4 +52,4 @@ Chaque phase doit ajouter des tests de moteur, d'intégration et de référence 
 
 ## Règle de publication
 
-Pour les configurations Phase A dont le calcul termine sous le plafond, l'interface peut afficher l'EV exacte de séparation dans le périmètre annoncé. Pour les autres configurations non modélisées et tout dépassement du plafond, elle doit conserver le tableau de référence et ne jamais afficher d'EV partielle. Les phases D1/D2 couvrent maintenant les décisions initiales et en cours de manche hole-card/peek S17 et H17. Les As sont désormais couverts en ENHC S17, selon les réglages de tirage et de re-séparation. Les décisions de re-split en cours de manche ne peuvent afficher l'EV que si le solveur de table complet termine dans son périmètre ENHC S17. Ne jamais annoncer une stratégie optimale pour une combinaison de règles non validée.
+Pour les configurations modélisées dont le calcul termine sous le plafond, l'interface peut afficher l'EV exacte de séparation dans le périmètre annoncé : ENHC S17 (Phases A à C, As compris) et hole-card/peek S17/H17 (Phases D1/D2, avec treize rangs distincts pour les règles américaines par rang). Pour les autres configurations non modélisées et tout dépassement du plafond, elle doit conserver le tableau de référence et ne jamais afficher d'EV partielle. Ne jamais annoncer une stratégie optimale pour une combinaison de règles non validée.
