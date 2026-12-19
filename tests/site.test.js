@@ -30,7 +30,7 @@ assert.ok(app.includes('hand.bet*(1+E.getProfile(ruleProfile).blackjackPayout)')
 assert.ok(app.includes('E.getProfile(ruleProfile).holeCard?round.dealerHole:null'),'US finite-shoe EV must include the hidden dealer card as unseen composition');
 assert.ok(app.includes('E.insuranceEV(unseen'),'Advanced mode must expose finite-shoe insurance EV when an ace is showing');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function insuranceEV'),'Engine must calculate insurance EV from unseen cards');
-assert.ok(sw.includes('blackjack-trainer-global-v17'),'Service worker cache must be versioned for the update');
+assert.ok(sw.includes('blackjack-trainer-global-v18'),'Service worker cache must be versioned for the update');
 assert.ok(sw.includes('./engine.js'),'Offline cache must include the engine');
 assert.ok(manifest.name&&manifest.start_url&&manifest.display==='standalone','PWA manifest must be complete');
 for(const tab of ['table','count','academy','learn']) assert.ok(html.includes('id="'+tab+'"'),'Missing '+tab+' panel');
@@ -73,6 +73,8 @@ assert.ok(html.includes('id="player-total" class="total" aria-live="polite"')&&h
 assert.ok(html.includes('class="skip-link" href="#main-content"'),'A keyboard skip link must be available');
 assert.ok(i18n.includes("'Aller au contenu principal':'Skip to main content'")&&i18n.includes("'Aller au contenu principal':'Ir al contenido principal'"),'The keyboard skip link must be translated in all supported languages');
 assert.ok(css.includes('.skip-link:focus'),'The keyboard skip link must become visible on focus');
+assert.ok(css.includes('.action-grid{grid-template-columns:repeat(4,minmax(0,1fr))')&&css.includes('min-height:46px'),'Table actions must use balanced rows and accessible touch targets');
+assert.ok(css.includes('grid-template-columns:repeat(3,minmax(0,1fr))'),'Table actions must reflow to three columns on narrow screens');
 assert.ok(html.includes('<main id="main-content">'),'Main content must have a skip-link target');
 assert.ok(html.includes('<nav class="tabs" aria-label="Navigation principale">'),'Primary navigation must have an accessible label');
 assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'),'Animations must respect reduced-motion preferences');
