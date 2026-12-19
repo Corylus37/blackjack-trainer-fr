@@ -160,6 +160,32 @@ unfinishedSurrenderContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),unfinishedSurrenderContext);
 assert.equal(unfinishedSurrenderElements.get('player-total').textContent,'','An unfinished surrendered hand must not be restored as a playable hand');
 assert.equal(unfinishedSurrenderElements.get('deal').disabled,false,'A malformed surrender state must be discarded and a fresh shoe initialized');
+ 
+// The live game clamps a wager to the remaining bankroll, which may be below one unit.
+const fractionalBankrollStore=new Map([
+  ['bjfr-bankroll','0.5'],
+  ['bjfr-deck-count','6'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'},{r:'3',s:'♥'}],cutReached:false,runningCount:0,bet:0.5,active:0,
+    profileId:'france',decks:6,blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',
+    maxSplitHands:4,resplitAces:false,splitAcesOneCard:true,surrender:false,round:null
+  })]
+]);
+const fractionalBankrollStorage={getItem:key=>fractionalBankrollStore.has(key)?fractionalBankrollStore.get(key):null,setItem:(key,value)=>fractionalBankrollStore.set(key,String(value)),removeItem:key=>fractionalBankrollStore.delete(key)};
+const fractionalBankrollElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const fractionalBankrollDocument={...document,getElementById:id=>fractionalBankrollElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const fractionalBankrollWindow={addEventListener(){}};
+const fractionalBankrollContext={...context,document:fractionalBankrollDocument,window:fractionalBankrollWindow,localStorage:fractionalBankrollStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),fractionalBankrollContext);
+fractionalBankrollDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),fractionalBankrollContext);
+fractionalBankrollContext.window.BJEngine.createShoe=()=>[{r:'4',s:'♣'},{r:'5',s:'♦'},{r:'6',s:'♥'},{r:'7',s:'♠'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),fractionalBankrollContext);
+const fractionalSaved=JSON.parse(fractionalBankrollStore.get('bjfr-session-v1'));
+assert.equal(fractionalSaved.bet,0.5,'A positive fractional wager below one unit must remain restorable');
+assert.equal(fractionalSaved.shoe.length,3,'A valid low-bankroll session must retain its saved shoe instead of replacing it');
+assert.equal(fractionalBankrollElements.get('bankroll').textContent,'0,5','A fractional virtual bankroll must render correctly');
+
 
 
 
