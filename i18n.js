@@ -287,7 +287,7 @@
     const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=language==='en'?'Blackjack simulator, strategy training and Hi-Lo card counting.':language==='es'?'Simulador de blackjack, estrategia y conteo Hi-Lo.':'Entraînement au blackjack, stratégie et comptage Hi-Lo.';
     translateTree(document.body);
   }
-  const profileTemplateFallback={
+  const profileTemplates={
     fr:{
       'profile.description.france':'Configuration inspirée du cadre français : {decks} jeu(x), {soft17}, {holeCard}, double selon les conditions sélectionnées et abandon tardif selon la règle sélectionnée. {splitMode} Paiement du blackjack naturel : {payout} ; DAS {das} ; maximum de {splitLimit} mains après partage ; re-séparation des As : {resplitAces} ; traitement des As séparés : {splitAces} ; conditions du double : {doubleMode} ; abandon tardif : {surrender}. Ce n’est pas un profil exhaustif de toutes les tables françaises.',
       'profile.description.usS17':'Exemple de configuration de type américain : {decks} jeu(x), S17, {holeCard}, double selon les conditions sélectionnées et abandon tardif selon la règle sélectionnée. {splitMode} Paiement du blackjack naturel : {payout} ; DAS {das} ; maximum de {splitLimit} mains après partage ; re-séparation des As : {resplitAces} ; traitement des As séparés : {splitAces} ; conditions du double : {doubleMode} ; abandon tardif : {surrender}. Ce n’est pas une règle nationale unique.',
@@ -305,8 +305,11 @@
     }
   };
   const formatProfileMessage=(key,values={})=>{
-    const template=profileTemplateFallback[language]?.[key]||profileMessages[language]?.[key]||key;
-    return template.replace(/\\{([a-zA-Z]+)\\}/g,(match,name)=>Object.prototype.hasOwnProperty.call(values,name)?String(values[name]):match);
+    const template=profileTemplates[language]?.[key];
+    if(!template)return key;
+    return template.replace(/\\{([a-zA-Z]+)\\}/g,(token,name)=>
+      Object.prototype.hasOwnProperty.call(values,name)?String(values[name]):token
+    );
   };
   window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply};
   document.addEventListener('DOMContentLoaded',()=>{
