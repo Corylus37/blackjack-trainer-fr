@@ -35,6 +35,16 @@ assert.equal(E.setResplitAces(true),true,'Resplitting aces is independently conf
 assert.equal(E.getProfile('usH17').resplitAces,true,'Resplitting aces is independent from the selected profile');
 E.setResplitAces(false);
 assert.throws(()=>E.setResplitAces('true'),TypeError,'Resplitting aces must be a boolean setting');
+E.setMaxSplitHands(2);E.setResplitAces(true);
+assert.equal(E.canResplitAces(c('A','A'),1,'france',2),true,'A split-ace pair may be resplit when a hand slot and two cards remain');
+assert.equal(E.canResplitAces(c('A','A'),2,'france',2),false,'A split-ace pair cannot be resplit at the hand limit');
+E.setMaxSplitHands(3);
+assert.equal(E.canResplitAces(c('A','A'),2,'france',2),true,'A split-ace pair may use the final available hand slot');
+assert.equal(E.canResplitAces(c('A','A'),2,'france',1),false,'A split-ace pair cannot be resplit without two drawable cards');
+assert.equal(E.canResplitAces(c('8','8'),1,'france',2),false,'Only a pair of aces qualifies for ace resplitting');
+assert.equal(E.canResplitAces(c('A'),1,'france',2),false,'An incomplete hand cannot be resplit');
+E.setMaxSplitHands(4);E.setResplitAces(false);
+assert.equal(E.canResplitAces(c('A','A'),1,'france',2),false,'The ace-resplit switch must be respected');
 assert.equal(E.getProfile('france').doubleMode,'any-two','Any two first cards is the default double rule');
 assert.equal(E.setDoubleMode('hard-9-11'),'hard-9-11','The hard 9-11 double rule is configurable');
 assert.equal(E.canDouble(c('5','4'),'france'),true,'Hard 9 may double under the 9-11 rule');
