@@ -354,7 +354,7 @@ assert.equal(negativeAceAdvice.source,'table-split-composition');
 assert.equal(negativeAceAdvice.values.split,-3,'A forced ace re-split must preserve a negative EV when the dealer makes a natural');
 E.setResplitAces(true);E.setMaxSplitHands(4);
 const exhaustedAceTable=[
-  {cards:c('10','6'),bet:10,done:false,fromSplit:true},
+  {cards:c('8','8'),bet:10,done:false,fromSplit:true},
   {cards:c('A','A'),bet:10,done:false,locked:true,fromSplit:true,fromAces:true}
 ];
 const exhaustedAceAdvice=E.recommendTableComposition(exhaustedAceTable,0,'6',c('10','10'),'france');
