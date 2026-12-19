@@ -61,3 +61,5 @@ assert.ok(html.includes('ENTRAÎNEMENT MULTILINGUE'),'Public branding should not
 
 assert.ok(html.includes('aria-describedby="profile-description"'),'Profile selector must describe the selected rules accessibly');
 assert.ok(html.includes('id="profile-rule-details" class="rule-list" aria-live="polite"'),'Profile rules changes must be announced to assistive technology');
+
+assert.ok(app.includes("advice.values.hit===null"),'Natural blackjack EV must not format unavailable hit/double values');
