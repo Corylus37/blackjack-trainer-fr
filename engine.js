@@ -185,7 +185,8 @@ const engine = (() => {
     }
     function bestAfterDraw(scenarios,raw,aces){
       const value=handTotal(raw,aces);if(value>21)return -1;
-      const key=raw+'|'+aces+'|'+scenarios.map(s=>s.counts.join(',')+':'+s.weight.toPrecision(14)).join(';');
+      // The hidden card remains latent, but its value affects dealer outcomes and must be part of the memoized state.
+      const key=raw+'|'+aces+'|'+scenarios.map(s=>s.holeRaw+':'+s.holeAces+':'+s.counts.join(',')+':'+s.weight.toPrecision(14)).join(';');
       if(playerMemo.has(key))return playerMemo.get(key);
       let best=standEV(scenarios,raw,aces),hit=0;
       for(const branch of drawBranches(scenarios)){const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i);hit+=branch.probability*(handTotal(nextRaw,nextAces)>21?-1:bestAfterDraw(branch.scenarios,nextRaw,nextAces));}
