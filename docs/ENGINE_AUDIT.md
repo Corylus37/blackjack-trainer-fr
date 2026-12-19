@@ -87,6 +87,7 @@ La CI vérifie :
 - canonicalisation exacte des états du croupier en 1 carte / 2 cartes / 3+ cartes dans le solveur ENHC de partage ; sur les états où toutes les mains ont busté, calcul direct de la probabilité de blackjack comme part des cartes de valeur 10 restantes, sans distribution terminale du croupier ;
 - factorisation identique ajoutée au solveur de table ENHC en cours de manche, avec validation par les références physiques indépendantes ;
 - les solveurs de table ENHC et hole-card complètent désormais dynamiquement une main d'As verrouillée lorsqu'un tirage antérieur laisse moins de deux cartes, ou lorsque la limite de mains/règle de re-séparation ne permet plus d'action ; les deux profils sont couverts par des tests de régression ;
+- les solveurs de séparation initiaux ENHC et hole-card/peek complètent également une main d'As verrouillée si les re-splits précédents atteignent la limite globale de mains ou laissent moins de deux cartes ; des cas S17 sont comparés à l'énumération indépendante des cartes physiques ;
 - distributions du croupier également mutualisées pour les EV de composition à main unique ; les tests vérifient les compositions complètes à six jeux en ENHC et hole-card/peek ;
 - comparaison des EV ENHC à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
 - comparaison des EV US avec carte fermée et peek réussi à une référence indépendante sur 13 rangs physiques, en S17 et H17 ;

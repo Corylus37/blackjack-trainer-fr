@@ -406,7 +406,13 @@ const engine = (() => {
     }
     function solveHands(hands,activeIndex,scenarios){
       let index=activeIndex;
-      while(index<hands.length&&(hands[index].done||handTotal(hands[index].raw,hands[index].aces)>=21))index++;
+      const availableForResplit=scenarios[0]?.counts.reduce((sum,n)=>sum+n,0)||0;
+      while(index<hands.length){
+        const hand=hands[index];
+        const lockedAceCannotResplit=hand.locked&&(hand.pairRank!=='A'||!profile.resplitAces||hands.length>=profile.maxSplitHands||availableForResplit<2);
+        if(hand.done||handTotal(hand.raw,hand.aces)>=21||lockedAceCannotResplit)index++;
+        else break;
+      }
       if(index>=hands.length)return dealerJointEV(scenarios,hands);
       // Completed hands no longer make decisions: only their final total and wager
       // affect settlement. Sort that prefix to merge equivalent hand-order paths.
@@ -1077,7 +1083,13 @@ const engine = (() => {
       }
       function solveHands(hands,activeIndex,cs){
         let index=activeIndex;
-        while(index<hands.length&&(hands[index].done||total(hands[index].raw,hands[index].aces)>=21))index++;
+        const availableForResplit=cs.reduce((sum,n)=>sum+n,0);
+        while(index<hands.length){
+          const hand=hands[index];
+          const lockedAceCannotResplit=hand.locked&&(hand.pairValue!==1||!profile.resplitAces||hands.length>=profile.maxSplitHands||availableForResplit<2);
+          if(hand.done||total(hand.raw,hand.aces)>=21||lockedAceCannotResplit)index++;
+          else break;
+        }
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
         const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');

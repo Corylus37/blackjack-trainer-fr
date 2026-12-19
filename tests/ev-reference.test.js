@@ -568,7 +568,9 @@ const holeSplitScenarios=[
   {name:'US H17 split aces, one card, dealer soft 17',profile:'usH17',hand:[{r:'A',s:'♠'},{r:'A',s:'♥'}],dealer:'A',hidden:{r:'6',s:'♣'},shoe:[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'hit'}},
   {name:'US S17 split eights, peek excludes ace hole card',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'10',hidden:{r:'5',s:'♠'},shoe:[{r:'A',s:'♣'},{r:'2',s:'♠'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'10',s:'♣'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}},
   {name:'US S17 split eights, exact-rank re-split',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',hidden:{r:'5',s:'♣'},shoe:[{r:'8',s:'♦'},{r:'10',s:'♠'},{r:'10',s:'♥'},{r:'10',s:'♦'}],options:{oneCard:true,resplit:false,maxHands:3,das:true,doubleMode:'any-two',soft17:'stand'}},
-  {name:'US S17 split eights, non-pair ten ranks are value-equivalent',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',hidden:{r:'K',s:'♣'},shoe:[{r:'10',s:'♠'},{r:'J',s:'♥'},{r:'Q',s:'♦'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}}
+  {name:'US S17 split eights, non-pair ten ranks are value-equivalent',profile:'usS17',hand:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',hidden:{r:'K',s:'♣'},shoe:[{r:'10',s:'♠'},{r:'J',s:'♥'},{r:'Q',s:'♦'}],options:{oneCard:true,resplit:false,maxHands:2,das:true,doubleMode:'any-two',soft17:'stand'}},
+  {name:'US S17 split aces: complete the later locked hand when an earlier resplit fills the table limit',profile:'usS17',hand:[{r:'A',s:'♠'},{r:'A',s:'♥'}],dealer:'6',hidden:{r:'7',s:'♣'},shoe:[{r:'A',s:'♦'},{r:'A',s:'♣'},{r:'A',s:'♠'},{r:'2',s:'♦'},{r:'3',s:'♥'},{r:'4',s:'♣'}],options:{oneCard:true,resplit:true,maxHands:4,das:true,doubleMode:'any-two',soft17:'stand'}},
+  {name:'US S17 split aces: complete the later locked hand when an earlier resplit leaves one card',profile:'usS17',hand:[{r:'A',s:'♠'},{r:'A',s:'♥'}],dealer:'6',hidden:{r:'7',s:'♣'},shoe:[{r:'A',s:'♦'},{r:'A',s:'♣'},{r:'A',s:'♠'},{r:'2',s:'♦'},{r:'3',s:'♥'}],options:{oneCard:true,resplit:true,maxHands:4,das:true,doubleMode:'any-two',soft17:'stand'}}
 ];
 for(const scenario of holeSplitScenarios){
   E.setMaxSplitHands(scenario.options.maxHands);E.setDoubleAfterSplit(scenario.options.das);E.setDoubleMode(scenario.options.doubleMode);
@@ -664,6 +666,8 @@ const aceSplitCases=[
   {name:'one card after split aces, no resplit',shoe:['10','J','Q','K'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i]})),options:{oneCard:true,resplit:false,maxHands:4}},
   {name:'one card after split aces with ace resplit',shoe:acePhysicalShoe,options:{oneCard:true,resplit:true,maxHands:3}},
   {name:'ace resplit disabled by two-hand cap',shoe:acePhysicalShoe,options:{oneCard:true,resplit:true,maxHands:2}},
+  {name:'one locked ace hand completes when an earlier resplit fills the four-hand limit',shoe:[{r:'A',s:'♦'},{r:'A',s:'♣'},{r:'A',s:'♠'},{r:'2',s:'♦'},{r:'3',s:'♥'},{r:'4',s:'♣'}],options:{oneCard:true,resplit:true,maxHands:4}},
+  {name:'one locked ace hand completes when an earlier resplit leaves one card',shoe:[{r:'A',s:'♦'},{r:'A',s:'♣'},{r:'A',s:'♠'},{r:'2',s:'♦'},{r:'3',s:'♥'}],options:{oneCard:true,resplit:true,maxHands:4}},
   {name:'playable split aces without one-card restriction',shoe:['2','10','3','J','4','Q'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),options:{oneCard:false,resplit:false,maxHands:4}}
 ];
 for(const scenario of aceSplitCases){
