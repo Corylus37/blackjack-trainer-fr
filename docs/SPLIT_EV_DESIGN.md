@@ -1,6 +1,6 @@
 # Conception du solveur d'espérance des séparations
 
-**Statut : spécification technique, aucun EV de split complet n'est encore revendiqué.**
+**Statut au 19 décembre 2026 : Phase A intégrée ; les phases suivantes restent à développer. Aucun EV de split universel ou certifié n'est revendiqué.**
 
 ## Objectif
 
@@ -28,12 +28,11 @@ Remplacer progressivement le conseil de séparation issu uniquement du tableau d
 
 ## Ordre de livraison
 
-- Phase A : solveur ENHC S17 sans re-split, puis tests déterministes sur sabots minuscules.
-- Phase B : doubles après split et comparaison indépendante par énumération physique des cartes.
-- Phase C : re-splits, limite de mains et règle de séparation par valeur/rang.
-- Phase D : As séparés, carte unique, re-split d'As et cas de 21 après split.
-- Phase E : modèles hole-card/peek S17 puis H17, avec la carte fermée latente et mise à jour bayésienne après chaque tirage du joueur.
-- Phase F : intégration de l'assurance et tests de cohérence des interactions ; l'assurance reste une décision distincte tant qu'une optimisation conjointe n'est pas implémentée.
+- **Phase A — intégrée** : ENHC S17, paires non As, deux mains maximum, sans re-séparation. Le solveur optimise rester/tirer/doubler sur les deux mains en partageant le même sabot et règle les deux mains contre un seul résultat du croupier. Le DAS et les restrictions de double configurées sont pris en compte. Une référence exhaustive séparée sur cartes physiques compare plusieurs sabots réduits. Un plafond de 250 000 états évite un blocage prolongé ; au-delà, l'interface conserve le tableau et n'affiche aucune EV partielle. Le test du sabot complet de six jeux atteint ce plafond : l'EV n'est donc pas toujours disponible en début de sabot.
+- **Phase B — prochaine étape** : solveur de table complet pour les re-splits non As. Il doit conserver dans un même état les mains déjà jouées, la main active, l'ordre de distribution, les mises, le nombre de mains et la composition commune du sabot. Une décision de re-split prise en cours de manche ne peut pas être calculée comme une EV isolée de la main : elle dépend des autres mains et du règlement final commun du croupier. La Phase A ne recalcule donc pas l'EV d'une paire rencontrée après le premier split.
+- **Phase C** : As séparés, carte unique, re-split d'As et traitement du 21 après split.
+- **Phase D** : modèles hole-card/peek S17 puis H17, avec la carte fermée latente et mise à jour bayésienne après chaque tirage du joueur.
+- **Phase E** : interactions avec l'assurance ; elle reste une décision distincte tant qu'une optimisation conjointe n'est pas implémentée.
 
 Chaque phase doit ajouter des tests de moteur, d'intégration et de référence indépendante avant d'être activée dans l'interface.
 
@@ -51,4 +50,4 @@ Chaque phase doit ajouter des tests de moteur, d'intégration et de référence 
 
 ## Règle de publication
 
-Tant qu'une phase n'est pas testée et intégrée, l'interface doit conserver le libellé explicite indiquant que les splits utilisent le tableau de référence et que leur EV complète n'est pas calculée. Ne jamais annoncer une stratégie optimale pour une combinaison de règles non validée.
+Pour les configurations Phase A dont le calcul termine sous le plafond, l'interface peut afficher l'EV exacte de séparation dans le périmètre annoncé. Pour les re-splits en cours de manche, les As, les profils hole-card/H17, les autres configurations et tout dépassement du plafond, elle doit conserver le tableau de référence et ne jamais afficher d'EV partielle. Ne jamais annoncer une stratégie optimale pour une combinaison de règles non validée.
