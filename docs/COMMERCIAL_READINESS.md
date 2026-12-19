@@ -21,7 +21,7 @@
 - [ ] Comparer les tableaux avec des références publiées et des calculs indépendants.
 - [ ] Modéliser l'EV des splits.
 - [ ] Compléter la modélisation des règles ENHC et hole-card dans tous les calculs, notamment les interactions entre peek, assurance, doubles et splits.
-- [ ] Vérifier l'abandon tardif : disponibilité uniquement en hole-card/peek, main initiale de deux cartes, absence d'action préalable, restitution de 50 %, EV de −0,5 mise initiale comparée en mode avancé sur les mains non appariées et absence de comparaison sur les paires.
+- [x] Vérifier l'abandon facultatif : en ENHC uniquement si la carte visible du croupier n'est pas un As ; en hole-card après peek sans blackjack ; main initiale de deux cartes avant toute action ; restitution de 50 % ; EV exacte de −0,5 mise initiale comparée en mode avancé sur les mains non appariées ; comparaison omise sur les paires faute d'EV complète des splits.
 - [ ] Vérifier les EV, les paiements 3:2/6:5, les variantes avec/sans DAS, les conditions du double (deux cartes, hard 9–11, hard 10–11), les limites de partage 2/3/4 mains, le traitement des As séparés (une carte par As ou mains jouables), la re-séparation des As avec/sans option, l'assurance, les résultats et les cas limites pour chaque profil.
 - [ ] Ajouter des jeux de tests de référence indépendants et des tests probabilistes.
 - [ ] Faire examiner les profils par un spécialiste du blackjack.
