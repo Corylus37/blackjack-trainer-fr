@@ -48,12 +48,11 @@ Une seconde implémentation de référence énumère les cartes physiques restan
 ## 5. Limites mathématiques identifiées
 
 1. **EV des splits absente** : la décision de séparation vient du tableau stratégique ; les branches complètes des mains séparées ne sont pas comparées mathématiquement.
-2. **EV avec carte fermée** : le mode avancé calcule désormais les EV de rester, tirer et doubler pour les profils US lorsque la carte fermée est fournie comme carte invisible. Le calcul intègre la carte cachée comme variable latente, met à jour sa distribution conditionnelle après chaque carte tirée par le joueur et exclut les cartes donnant un blackjack au croupier après un peek réussi. Il respecte S17/H17. Les paires restent renvoyées vers le tableau stratégique ; l'EV des splits n'est pas calculée.
-3. **Assurance** : le mode avancé calcule désormais sa probabilité exacte et son EV pour la composition finie des cartes invisibles. Le calcul inclut explicitement la carte fermée encore cachée dans les profils US et utilise la carte suivante du sabot en ENHC. L'EV est affichée en unités de mise initiale (l'assurance représentant la moitié de cette mise). Cela évalue uniquement le pari d'assurance ; cela ne calcule pas l'EV complète de la main ni une stratégie optimale globale avec assurance.
-4. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
-5. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
-6. **Variantes non couvertes** : H17 sans carte fermée, règles européennes à double limité à 9–11, re-séparation des As, limites de doubles, abandon, paiements atypiques (dont 6:5) et combinaison libre des règles ne sont pas encore proposés. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
-7. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
+2. **Assurance distincte de l'EV de la main** : le mode avancé calcule exactement la probabilité et l'EV du pari d'assurance selon les cartes invisibles, carte fermée incluse pour les profils US. Il ne calcule pas l'EV conjointe de la main et de l'assurance ni une stratégie globale optimisant les deux décisions ensemble.
+3. **Pas d'abandon** : les profils actuels ne proposent pas l'abandon ; les décisions associées ne sont donc pas calculées.
+4. **Pas d'indices de comptage** : le Hi-Lo et le compte réel sont pédagogiques ; aucun système complet d'indices de variation de stratégie n'est revendiqué.
+5. **Variantes non couvertes** : H17 sans carte fermée, règles européennes à double limité à 9–11, re-séparation des As, limites de doubles, abandon, paiements atypiques (dont 6:5) et combinaison libre des règles ne sont pas encore proposés. Le nombre de jeux est configurable, mais cela ne rend pas les tableaux de stratégie optimaux pour chaque nombre de jeux.
+6. **Pas de validation externe** : les tests actuels sont écrits dans le dépôt et ne remplacent pas une implémentation indépendante ou une revue par un spécialiste.
 
 ## 6. Tests automatisés
 
@@ -81,11 +80,10 @@ Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont 
 
 ## 7. Travaux techniques recommandés ensuite
 
-1. Construire un solveur indépendant pour les EV des splits.
-2. Ajouter un calcul exact des EV avec hole-card et peek, conditionné à l'absence de blackjack du croupier.
-3. Recalculer les tableaux France avec la règle exacte de non-re-séparation des As.
-4. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète.
-5. Comparer les résultats à un second moteur ou à des tables de référence indépendantes.
-6. Compléter les tests probabilistes, tests de propriété et scénarios limites.
+1. Construire un solveur indépendant pour les EV des splits, avec des limites de partage explicitement modélisées.
+2. Recalculer et valider les tableaux France avec la règle exacte de non-re-séparation des As.
+3. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète de toutes leurs interactions.
+4. Comparer les résultats à un second moteur ou à des tables de référence indépendantes.
+5. Compléter les tests probabilistes, tests de propriété et scénarios limites.
 
 Référence réglementaire du traitement du 21 après partage : [arrêté du 14 mai 2007, article 55-4 (Légifrance)](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044167422). Références stratégiques détaillées : voir [STRATEGY_REFERENCES.md](STRATEGY_REFERENCES.md).
