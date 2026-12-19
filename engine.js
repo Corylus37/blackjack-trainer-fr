@@ -333,7 +333,7 @@ const engine = (() => {
         const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         dealerDepthMisses[Math.min(n,19)]++;
-        if(++states>MAX_STATES){overflow=true;if(!statsLogged){statsLogged=true;console.log('[split-depth] hole-card',JSON.stringify(dealerDepthMisses));}return null;}
+        if(++states>MAX_STATES){overflow=true;if(!depthLogged){depthLogged=true;console.log('[split-depth] hole-card',JSON.stringify(dealerDepthMisses));}return null;}
         if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
           const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
         }
