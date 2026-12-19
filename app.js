@@ -46,7 +46,7 @@
   const money=n=>Math.round(n).toLocaleString('fr-FR');
   const current=()=>round?.hands[active];
   const cardsLeft=()=>{
-    if(cutReached)return shoe.filter(c=>!c.cut).length;
+    if(cutReached)return shoe.filter(c=>!c.cut).length+(round?.dealerHole?1:0);
     const marker=shoe.findIndex(c=>c.cut);
     return (marker>=0?shoe.length-marker-1:shoe.length)+(round?.dealerHole?1:0);
   };
