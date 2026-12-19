@@ -207,3 +207,20 @@ assert.ok(contrastRatio('#d5e4d8','#14543e')>=4.5,'Table felt labels must remain
 assert.ok(contrastRatio('#a73532','#fffef8')>=4.5,'Red card suits must remain readable');
 assert.ok(fs.readFileSync('docs/ACCESSIBILITY_AUDIT.md','utf8').includes('ne démontrent pas la conformité complète à WCAG 2.2 AA'),'Accessibility documentation must state the limits of static checks');
 console.log('Static accessibility guardrails: labels, keyboard focus, reduced motion and selected palette contrast passed.');
+
+ 
+// Legal drafts must reflect the implemented engine scope and remain clearly marked as drafts.
+const legalDraft=fs.readFileSync('docs/LEGAL_DRAFTS.md','utf8');
+const privacyEN=fs.readFileSync('docs/PRIVACY_POLICY_DRAFT_EN.md','utf8');
+const privacyES=fs.readFileSync('docs/PRIVACY_POLICY_DRAFT_ES.md','utf8');
+const termsEN=fs.readFileSync('docs/TERMS_OF_USE_DRAFT_EN.md','utf8');
+const termsES=fs.readFileSync('docs/TERMS_OF_USE_DRAFT_ES.md','utf8');
+assert.ok(legalDraft.includes('ENHC S17')&&legalDraft.includes('carte fermée avec peek S17/H17')&&legalDraft.includes('250 000 états'),'French legal draft must describe the current supported split EV scope and state cap');
+assert.ok(!legalDraft.includes("l'EV complète des décisions de partage n'est pas encore calculée"),'French terms must not retain the obsolete no-split-EV statement');
+for(const [name,document] of [['English privacy',privacyEN],['Spanish privacy',privacyES],['English terms',termsEN],['Spanish terms',termsES]]){
+  assert.ok(/not ready for publication|no está listo para publicarse/i.test(document),'Translated legal draft must remain clearly marked as unpublished: '+name);
+}
+assert.ok(privacyEN.includes('local storage')&&privacyES.includes('almacenamiento local'),'Privacy translations must explain local browser storage');
+assert.ok(termsEN.includes('same-rank splitting rules')&&termsES.includes('división por rango exacto'),'Terms translations must describe the supported same-rank rule boundary');
+assert.ok(legalDraft.includes('PRIVACY_POLICY_DRAFT_EN.md')&&legalDraft.includes('TERMS_OF_USE_DRAFT_ES.md'),'French legal master must link the English and Spanish working translations');
+console.log('Legal draft scope and multilingual draft safeguards passed.');
