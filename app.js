@@ -14,8 +14,8 @@
   let ruleProfile='france';
   try { const saved=localStorage.getItem('bjfr-rule-profile'); if(E.PROFILES[saved])ruleProfile=saved; } catch {}
   let selectedDecks=6;
-  try { const DECK_OPTIONS=[1,2,4,6,8];
-  try { const saved=Number(localStorage.getItem('bjfr-deck-count')); if(DECK_OPTIONS.includes(saved))selectedDecks=saved; } catch {} } catch {}
+  const DECK_OPTIONS=[1,2,4,6,8];
+  try { const saved=Number(localStorage.getItem('bjfr-deck-count')); if(DECK_OPTIONS.includes(saved))selectedDecks=saved; } catch {}
   let advancedStrategy=false;
   try { advancedStrategy=localStorage.getItem('bjfr-advanced-strategy')==='true'; } catch {}
   let savedSession=null;
