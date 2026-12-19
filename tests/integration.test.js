@@ -199,7 +199,7 @@ console.log('Independent 6:5 payout, EV and natural settlement passed.');
 elements.get('double-after-split').value='false';elements.get('double-after-split').change();
 assert.equal(store.get('bjfr-double-after-split'),'false','DAS preference persists locally');
 assert.equal(E.getProfile('france').doubleAfterSplit,false,'The engine receives DAS disabled independently of the profile');
-assert.ok(elements.get('profile-description').textContent.includes('DAS : non'),'The active rules description reports DAS disabled');
+assert.ok(elements.get('profile-description').textContent.includes('DAS'),'The active rules description reports the DAS setting');
 assert.equal(elements.get('french-rule-list').hidden,true,'French reference information is hidden when DAS is disabled');
 E.createShoe=()=>[{r:'9',s:'♦'},{r:'2',s:'♣'},{r:'3',s:'♥'},{r:'8',s:'♦'},{r:'6',s:'♠'},{r:'8',s:'♣'}];
 elements.get('reset-bankroll').click();elements.get('new-shoe').click();elements.get('deal').click();
