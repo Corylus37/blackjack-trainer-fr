@@ -323,9 +323,9 @@ const engine = (() => {
       }
       return result;
     }
-    function dealerScenarioEV(cs,holeIndex,hands){
+    function dealerScenarioEV(cs,holeIndex,hands,cardsLeft){
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
-      function recurse(shoe,playerHands,dRaw,dAces,n){
+      function recurse(shoe,playerHands,dRaw,dAces,n,cardsLeft){
         const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const dealerCounts=Array(10).fill(0);
         for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
@@ -342,7 +342,7 @@ const engine = (() => {
           const natural=n===2&&value===21;
           const result=payout(playerHands,value,false,natural);dealerMemo.set(key,result);return result;
         }
-        const left=shoe.reduce((sum,n)=>sum+n,0);
+        const left=cardsLeft;
         if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
         let ev=0;
         // Once player decisions are terminal, 10/J/Q/K are interchangeable
@@ -355,18 +355,18 @@ const engine = (() => {
             if(representative<0)representative=i;
           }
           if(!amount)continue;
-          const next=recurse(dec(shoe,representative),playerHands,dRaw+raw,dAces+(raw===1?1:0),n+1);
+          const next=recurse(dec(shoe,representative),playerHands,dRaw+raw,dAces+(raw===1?1:0),n+1,cardsLeft-1);
           if(next===null)return null;
           ev+=(amount/left)*next;
         }
         dealerMemo.set(key,ev);return ev;
       }
-      return recurse(cs,hands,raw,aces,2);
+      return recurse(cs,hands,raw,aces,2,cardsLeft);
     }
-    function dealerJointEV(scenarios,hands){
+    function dealerJointEV(scenarios,hands,cardsLeft){
       let ev=0;
       for(const scenario of scenarios){
-        const value=dealerScenarioEV(scenario.counts,scenario.holeIndex,hands);
+        const value=dealerScenarioEV(scenario.counts,scenario.holeIndex,hands,cardsLeft);
         if(value===null)return null;
         ev+=scenario.weight*value;
       }
@@ -415,7 +415,7 @@ const engine = (() => {
         if(hand.done||handTotal(hand.raw,hand.aces)>=21||lockedAceCannotResplit)index++;
         else break;
       }
-      if(index>=hands.length)return dealerJointEV(scenarios,hands);
+      if(index>=hands.length)return dealerJointEV(scenarios,hands,cardsLeft);
       // Completed hands no longer make decisions: only their final total and wager
       // affect settlement. Sort that prefix to merge equivalent hand-order paths.
       const completedKey=hands.slice(0,index).map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
