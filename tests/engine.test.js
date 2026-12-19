@@ -205,3 +205,25 @@ const enhcSurrender=E.recommendComposition(c('10','6'),'9',c('10','10'),'france'
 assert.equal(enhcSurrender.values.surrender,-0.5,'ENHC surrender EV is the exact half-bet loss');
 assert.equal(enhcSurrender.action,'surrender','ENHC surrender is selected when stand, hit and double are worse');
 E.setSurrender(false);
+
+
+// Phase A split EV: exact shared-shoe ENHC S17 enumeration, two hands max, no aces.
+E.setMaxSplitHands(2);
+E.setResplitAces(false);
+E.setSplitAcesOneCard(true);
+E.setDoubleAfterSplit(true);
+E.setDoubleMode('any-two');
+const splitPair=c('8','8');
+const splitTens=c('10','J','Q','K','10','J');
+const splitAdvice=E.recommendComposition(splitPair,'6',splitTens,'france');
+assert.equal(splitAdvice.source,'split-composition','Supported ENHC S17 pairs receive a split EV calculation');
+assert.equal(splitAdvice.values.split,2,'Both split 18s win when the dealer busts on the remaining ten-value cards');
+assert.equal(splitAdvice.action,'split','The solver compares split EV against stand, hit and double');
+assert.equal(E.recommendComposition(splitPair,'6',splitTens,'usS17').source,'basic-pair','Hole-card profiles remain outside Phase A');
+assert.equal(E.recommendComposition(splitPair,'6',splitTens,'usH17').source,'basic-pair','H17 profiles remain outside Phase A');
+E.setMaxSplitHands(4);
+assert.equal(E.recommendComposition(splitPair,'6',splitTens,'france').source,'basic-pair','More than two hands falls back to the reference chart');
+E.setMaxSplitHands(2);
+assert.equal(E.recommendComposition(c('A','A'),'6',splitTens,'france').source,'basic-pair','Split aces remain outside Phase A');
+E.setMaxSplitHands(4);
+console.log('Phase A shared-shoe split EV tests passed.');
