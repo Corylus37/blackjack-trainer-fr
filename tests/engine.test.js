@@ -78,3 +78,10 @@ assert.equal(deterministic.action,'stand','Deterministic finite-shoe EV should c
 assert.equal(deterministic.values.stand,1,'Dealer must bust with the only two remaining ten-value cards');
 assert.equal(deterministic.values.hit,-1,'Hitting draws a ten and busts');
 assert.equal(deterministic.values.double,-2,'Doubling draws a ten and loses two units');
+
+// Natural blackjack must push against dealer natural and retain the 3:2 payout otherwise.
+const naturalPush=E.recommendComposition(c('A','K'),'10',c('A','A'),'france');
+assert.equal(naturalPush.action,'stand');
+assert.equal(naturalPush.values.stand,0,'Player natural pushes when dealer also has a natural');
+const naturalWin=E.recommendComposition(c('A','K'),'6',c('10','10','10'),'france');
+assert.equal(naturalWin.values.stand,1.5,'Player natural receives 3:2 when dealer busts');
