@@ -287,7 +287,28 @@
     const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=language==='en'?'Blackjack simulator, strategy training and Hi-Lo card counting.':language==='es'?'Simulador de blackjack, estrategia y conteo Hi-Lo.':'Entraînement au blackjack, stratégie et comptage Hi-Lo.';
     translateTree(document.body);
   }
-  window.BJFR_I18N={get language(){return language;},t:translate,setLanguage:apply};
+  const profileTemplateFallback={
+    fr:{
+      'profile.description.france':'Configuration inspirée du cadre français : {decks} jeu(x), {soft17}, {holeCard}, double selon les conditions sélectionnées et abandon tardif selon la règle sélectionnée. {splitMode} Paiement du blackjack naturel : {payout} ; DAS {das} ; maximum de {splitLimit} mains après partage ; re-séparation des As : {resplitAces} ; traitement des As séparés : {splitAces} ; conditions du double : {doubleMode} ; abandon tardif : {surrender}. Ce n’est pas un profil exhaustif de toutes les tables françaises.',
+      'profile.description.usS17':'Exemple de configuration de type américain : {decks} jeu(x), S17, {holeCard}, double selon les conditions sélectionnées et abandon tardif selon la règle sélectionnée. {splitMode} Paiement du blackjack naturel : {payout} ; DAS {das} ; maximum de {splitLimit} mains après partage ; re-séparation des As : {resplitAces} ; traitement des As séparés : {splitAces} ; conditions du double : {doubleMode} ; abandon tardif : {surrender}. Ce n’est pas une règle nationale unique.',
+      'profile.description.usH17':'Exemple de configuration de type américain : {decks} jeu(x), H17, {holeCard}, double selon les conditions sélectionnées et abandon tardif selon la règle sélectionnée. {splitMode} Paiement du blackjack naturel : {payout} ; DAS {das} ; maximum de {splitLimit} mains après partage ; re-séparation des As : {resplitAces} ; traitement des As séparés : {splitAces} ; conditions du double : {doubleMode} ; abandon tardif : {surrender}. Ce n’est pas une règle nationale unique.'
+    },
+    en:{
+      'profile.description.france':'French-framework example: {decks} deck(s), {soft17}, {holeCard}, double under the selected conditions, late surrender under the selected rule. {splitMode} Natural blackjack payout: {payout}; DAS {das}; maximum {splitLimit} split hands; resplit aces {resplitAces}; split-ace treatment: {splitAces}; double conditions: {doubleMode}; late surrender: {surrender}. This is not an exhaustive profile of every French table.',
+      'profile.description.usS17':'US-style example: {decks} deck(s), S17, {holeCard}, double under the selected conditions, late surrender under the selected rule. {splitMode} Natural blackjack payout: {payout}; DAS {das}; maximum {splitLimit} split hands; resplit aces {resplitAces}; split-ace treatment: {splitAces}; double conditions: {doubleMode}; late surrender: {surrender}. This is not a single national standard.',
+      'profile.description.usH17':'US-style example: {decks} deck(s), H17, {holeCard}, double under the selected conditions, late surrender under the selected rule. {splitMode} Natural blackjack payout: {payout}; DAS {das}; maximum {splitLimit} split hands; resplit aces {resplitAces}; split-ace treatment: {splitAces}; double conditions: {doubleMode}; late surrender: {surrender}. This is not a single national standard.'
+    },
+    es:{
+      'profile.description.france':'Ejemplo inspirado en el marco francés: {decks} mazo(s), S17, {holeCard}, doblar según las condiciones seleccionadas y rendición tardía según la regla seleccionada. {splitMode} Pago del blackjack natural: {payout}; DAS {das}; máximo de {splitLimit} manos tras dividir; volver a dividir ases {resplitAces}; tratamiento de los ases divididos: {splitAces}; condiciones para doblar: {doubleMode}; rendición tardía: {surrender}. No es un perfil exhaustivo de todas las mesas francesas.',
+      'profile.description.usS17':'Ejemplo de tipo estadounidense: {decks} mazo(s), S17, {holeCard}, doblar según las condiciones seleccionadas y rendición tardía según la regla seleccionada. {splitMode} Pago del blackjack natural: {payout}; DAS {das}; máximo de {splitLimit} manos tras dividir; volver a dividir ases {resplitAces}; tratamiento de los ases divididos: {splitAces}; condiciones para doblar: {doubleMode}; rendición tardía: {surrender}. No representa una regla nacional única.',
+      'profile.description.usH17':'Ejemplo de tipo estadounidense: {decks} mazo(s), H17, {holeCard}, doblar según las condiciones seleccionadas y rendición tardía según la regla seleccionada. {splitMode} Pago del blackjack natural: {payout}; DAS {das}; máximo de {splitLimit} manos tras dividir; volver a dividir ases {resplitAces}; tratamiento de los ases divididos: {splitAces}; condiciones para doblar: {doubleMode}; rendición tardía: {surrender}. No representa una regla nacional única.'
+    }
+  };
+  const formatProfileMessage=(key,values={})=>{
+    const template=profileTemplateFallback[language]?.[key]||profileMessages[language]?.[key]||key;
+    return template.replace(/\\{([a-zA-Z]+)\\}/g,(match,name)=>Object.prototype.hasOwnProperty.call(values,name)?String(values[name]):match);
+  };
+  window.BJFR_I18N={get language(){return language;},t:translate,formatProfileMessage,setLanguage:apply};
   document.addEventListener('DOMContentLoaded',()=>{
     const selector=document.getElementById('language-select');
     if(selector)selector.addEventListener('change',()=>apply(selector.value));
