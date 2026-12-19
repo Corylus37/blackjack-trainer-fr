@@ -89,10 +89,10 @@ for(const language of ['en','es']){
   const frFrance=profileText('france',6,'S17','profile.holeCard.enhc','profile.split.sameValue',shared);
   const frUS=profileText('usS17',6,'S17','profile.holeCard.peek','profile.split.sameRank',shared);
   const frH17=profileText('usH17',8,'H17','profile.holeCard.peek','profile.split.sameRank',shared);
-  assert.ok(frFrance.includes('sans carte fermée (ENHC)')&&frFrance.includes('6 jeu(x)'),'French ENHC profile description must render all selected parameters');
-  assert.ok(frUS.includes('carte fermée du croupier')&&frUS.includes('peek')&&frUS.includes('même rang'),'US S17 profile must accurately describe hole card, peek and rank-based splitting');
+  assert.ok(frFrance.includes('sans carte fermée du croupier (ENHC)')&&frFrance.includes('6 jeu(x)'),'French ENHC profile description must render all selected parameters');
+  assert.ok(frUS.includes('carte fermée du croupier avec vérification du blackjack (peek)')&&frUS.includes('même rang'),'US S17 profile must accurately describe hole card, peek and rank-based splitting');
   assert.ok(frH17.includes('H17')&&frH17.includes('8 jeu(x)'),'US H17 profile must retain H17 and an independently selected deck count');
-  assert.ok(!frUS.includes('sans carte fermée')&&!frFrance.includes('carte fermée du croupier'),'ENHC and hole-card descriptions must never be conflated');
+  assert.ok(!frUS.includes('sans carte fermée du croupier')&&!frFrance.includes('carte fermée du croupier avec vérification'),'ENHC and hole-card descriptions must never be conflated');
   const personalizedFrance=profileText('france',4,'S17','profile.holeCard.enhc','profile.split.sameValue',{...shared,payout:'6:5',das:no,splitLimit:'2',resplitAces:yes,splitAces:window.BJFR_I18N.t('profile.splitAces.playable'),doubleMode:window.BJFR_I18N.t('Totaux durs 9–11'),surrender:yes},['profile.notice.customDecks','profile.notice.frenchPayout','profile.notice.frenchDAS','profile.notice.frenchSplitLimit','profile.notice.frenchResplitAces','profile.notice.frenchSplitAces','profile.notice.enhcSurrender']);
   assert.ok(personalizedFrance.includes('4 jeu(x)')&&personalizedFrance.includes('6:5')&&personalizedFrance.includes('2 mains'),'Personalized French profile must reflect the selected independent settings');
   assert.ok(personalizedFrance.includes('six jeux')&&personalizedFrance.includes('diffère du profil français'),'Personalized French rules must disclose deviations from the reference profile');
