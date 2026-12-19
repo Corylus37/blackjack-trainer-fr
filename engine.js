@@ -985,7 +985,7 @@ const engine = (() => {
         hit+=probability*next.ev;
         hitInsurance+=probability*next.insuranceProbability;
       }
-      if(hit>best.ev+1e-10)best={ev:hit,insuranceProbability:hitInsurance};
+      if(hit>best.ev)best={ev:hit,insuranceProbability:hitInsurance};
       playerMemo.set(key,best);return best;
     }
     let splitStateLimitReached=false;
