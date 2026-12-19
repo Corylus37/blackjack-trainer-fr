@@ -76,8 +76,10 @@
     $('level-label').textContent='Niveau '+level+' · '+(level<3?'Apprenti':level<6?'Joueur attentif':level<10?'Stratège':'Maître du sabot');
     $('streak-value').textContent=progress.streak;
     $('hands-value').textContent=progress.hands;
-    $('daily-progress').textContent=Math.min(progress.dailyHands,5)+' / 5 mains';
-    $('daily-bar').style.width=Math.min(100,progress.dailyHands/5*100)+'%';
+    const dailyCompleted=Math.min(progress.dailyHands,5);
+    $('daily-progress').textContent=dailyCompleted+' / 5 mains';
+    $('daily-bar').style.width=(dailyCompleted/5*100)+'%';
+    $('daily-bar').setAttribute('aria-valuenow',String(dailyCompleted));
     $('count-correct').textContent=progress.countOK;
     $('count-errors').textContent=progress.countBad;
     const attempts=progress.countOK+progress.countBad;

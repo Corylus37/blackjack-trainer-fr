@@ -65,6 +65,8 @@
   Object.assign(dictionaries.es,{'Total : ':'Total: ','Configuration : ':'Configuración: '});
   Object.assign(dictionaries.en,{'Langue':'Language','Ta progression':'Your progress','Navigation principale':'Main navigation','Ajuster la mise':'Adjust bet','Diminuer la mise':'Decrease bet','Augmenter la mise':'Increase bet','Moins un':'Minus one','Zéro':'Zero','Plus un':'Plus one'});
   Object.assign(dictionaries.es,{'Langue':'Idioma','Ta progression':'Tu progreso','Navigation principale':'Navegación principal','Ajuster la mise':'Ajustar la apuesta','Diminuer la mise':'Reducir la apuesta','Augmenter la mise':'Aumentar la apuesta','Moins un':'Menos uno','Zéro':'Cero','Plus un':'Más uno'});
+  Object.assign(dictionaries.en,{'Cartes du croupier':"Dealer's cards",'Tes cartes':'Your cards','Progression du défi quotidien':'Daily challenge progress'});
+  Object.assign(dictionaries.es,{'Cartes du croupier':'Cartas del crupier','Tes cartes':'Tus cartas','Progression du défi quotidien':'Progreso del desafío diario'});
   const key='bjfr-language';
   const supported=['fr','en','es'];
   let language='fr';

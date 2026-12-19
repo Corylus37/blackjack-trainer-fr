@@ -47,6 +47,8 @@ assert.ok(html.includes('aria-label="Diminuer la mise"')&&html.includes('aria-la
 assert.ok(html.includes('<label for="bet-value">Mise virtuelle</label>')&&html.includes('<output id="bet-value"'),'The virtual bet value must be programmatically labelled');
 assert.ok(html.includes('aria-label="Moins un"')&&html.includes('aria-label="Plus un"'),'Hi-Lo answer controls must have descriptive accessible names');
 assert.ok(html.includes('aria-hidden="true">♠</span>'),'The decorative brand suit must be hidden from assistive technology');
+assert.ok(html.includes('role="progressbar"')&&html.includes('aria-valuemin="0"')&&html.includes('aria-valuemax="5"'),'The daily challenge progress must expose accessible progress values');
+assert.ok(html.includes('id="player-total" class="total" aria-live="polite"')&&html.includes('id="dealer-total" class="total" aria-live="polite"'),'Player and dealer totals must be announced to assistive technology');
 
 assert.ok(html.includes('class="skip-link" href="#main-content"'),'A keyboard skip link must be available');
 assert.ok(i18n.includes("'Aller au contenu principal':'Skip to main content'")&&i18n.includes("'Aller au contenu principal':'Ir al contenido principal'"),'The keyboard skip link must be translated in all supported languages');
