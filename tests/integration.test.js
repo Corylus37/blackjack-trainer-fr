@@ -161,6 +161,30 @@ vm.runInNewContext(fs.readFileSync('app.js','utf8'),unfinishedSurrenderContext);
 assert.equal(unfinishedSurrenderElements.get('player-total').textContent,'','An unfinished surrendered hand must not be restored as a playable hand');
 assert.equal(unfinishedSurrenderElements.get('deal').disabled,false,'A malformed surrender state must be discarded and a fresh shoe initialized');
  
+// A locked split-ace hand that did not receive another ace must already be complete.
+const inconsistentAceLockStore=new Map([
+  ['bjfr-rule-profile','france'],['bjfr-resplit-aces','true'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,active:0,
+    profileId:'france',decks:6,blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',
+    maxSplitHands:4,resplitAces:true,splitAcesOneCard:true,surrender:false,
+    round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[{cards:[{r:'A',s:'♠'},{r:'6',s:'♣'}],bet:10,done:false,locked:true,fromSplit:true,fromAces:true}],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false}
+  })]
+]);
+const inconsistentAceLockStorage={getItem:key=>inconsistentAceLockStore.has(key)?inconsistentAceLockStore.get(key):null,setItem:(key,value)=>inconsistentAceLockStore.set(key,String(value)),removeItem:key=>inconsistentAceLockStore.delete(key)};
+const inconsistentAceLockElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const inconsistentAceLockDocument={...document,getElementById:id=>inconsistentAceLockElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const inconsistentAceLockWindow={addEventListener(){}};
+const inconsistentAceLockContext={...context,document:inconsistentAceLockDocument,window:inconsistentAceLockWindow,localStorage:inconsistentAceLockStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),inconsistentAceLockContext);
+inconsistentAceLockDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),inconsistentAceLockContext);
+inconsistentAceLockContext.window.BJEngine.createShoe=()=>[{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'},{r:'5',s:'♥'}];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),inconsistentAceLockContext);
+assert.equal(inconsistentAceLockElements.get('player-total').textContent,'','A locked split-ace hand without a resplittable ace pair must not be restored as active');
+assert.equal(inconsistentAceLockElements.get('deal').disabled,false,'An inconsistent locked split-ace state must be discarded');
+
+ 
 // The live game clamps a wager to the remaining bankroll, which may be below one unit.
 const fractionalBankrollStore=new Map([
   ['bjfr-bankroll','0.5'],
