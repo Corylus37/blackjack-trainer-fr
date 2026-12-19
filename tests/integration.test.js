@@ -691,6 +691,10 @@ assert.equal(enhcInsuranceEVElements.get('insure').disabled,false,'ENHC insuranc
 assert.equal(enhcInsuranceEVElements.get('strategy-ev-values').hidden,false,'Advanced mode explains the ENHC insurance EV limitation');
 assert.ok(enhcInsuranceEVElements.get('strategy-ev-values').textContent.includes('EV exacte indisponible en ENHC'),'ENHC must not display an immediate-next-card probability as exact insurance EV');
 assert.ok(!enhcInsuranceEVElements.get('strategy-ev-values').textContent.includes('probabilité de blackjack du croupier'),'ENHC must not display a misleading exact probability');
+const enhcInsuranceWarning='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
+assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceWarning),"Insurance — exact EV unavailable with ENHC: the dealer's second card is drawn after the player's decisions; player draws can change the probability.",'The ENHC EV limitation must be translated into English');
+enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('es');
+assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceWarning),'Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.','The ENHC EV limitation must be translated into Spanish');
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
 enhcInsuranceEVElements.get('strategy-mode-toggle').click();
 assert.equal(enhcInsuranceEVElements.get('strategy-mode-toggle').textContent,'Advanced mode: off','Language switch remains functional after ENHC insurance warning');
