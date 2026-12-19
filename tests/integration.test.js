@@ -132,3 +132,28 @@ assert.equal(elements.get('player-total').textContent,'Total : 21','First split 
 assert.ok(elements.get('strategy-ev-values').textContent.includes('Rester +1.000'),'Split 21 is valued as an ordinary even-money win');
 assert.ok(!elements.get('strategy-ev-values').textContent.includes('Blackjack naturel'),'Split 21 must not be labelled as a natural blackjack');
 console.log('Split 21 live EV advisor correctly uses even-money settlement.');
+
+// A restored shoe must still contain its cut card unless that card was already reached.
+const elements2=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const tabs2=['table','count','academy','learn'].map(name=>new FakeElement('',{'tab':name}));
+const panels2=['table','count','academy','learn'].map(name=>new FakeElement(name));
+const countButtons2=[-1,0,1].map(value=>new FakeElement('',{value:String(value)}));
+const academyButtons2=['hit','stand','double','split'].map(action=>new FakeElement('',{action}));
+const document2={
+  getElementById:id=>elements2.get(id)||new FakeElement(id),
+  querySelectorAll:selector=>selector==='.tab'?tabs2:selector==='.panel'?panels2:selector==='.count-options button'?countButtons2:selector==='.academy-options button'?academyButtons2:[]
+};
+const store2=new Map([['bjfr-session-v1',JSON.stringify({shoe:[{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,round:null,active:0,profileId:'france',decks:6})]]);
+const localStorage2={getItem:key=>store2.has(key)?store2.get(key):null,setItem:(key,value)=>store2.set(key,String(value))};
+const window2={addEventListener(){}};
+const context2={document:document2,window:window2,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage:localStorage2,console,module:{exports:{}},Math,Date};
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),context2);
+window2.BJEngine.createShoe=()=>[
+  {cut:true},{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'4',s:'♦'},
+  {r:'5',s:'♣'},{r:'6',s:'♠'},{r:'7',s:'♥'}
+];
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),context2);
+assert.ok(JSON.parse(store2.get('bjfr-session-v1')).shoe.some(card=>card.cut===true),'A saved shoe missing its unpassed cut card must be discarded');
+elements2.get('deal').click();
+assert.equal(elements2.get('player-total').textContent,'Total : 12','A fresh shoe must replace a corrupted markerless shoe before dealing');
+console.log('Malformed shoe restoration and cut-card integrity passed.');

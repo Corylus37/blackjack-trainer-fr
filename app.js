@@ -28,8 +28,9 @@
   function validSession(session){
     const validCard=(card,allowCut=false)=>!!card&&typeof card==='object'&&(allowCut&&card.cut===true||RANKS.includes(card.r)&&SUITS.includes(card.s));
     if(!session||typeof session!=='object'||!Array.isArray(session.shoe)||!session.shoe.length||!session.shoe.every(card=>validCard(card,true)))return false;
-    if(session.shoe.filter(card=>card.cut===true).length>1)return false;
     if(typeof session.cutReached!=='boolean'||!Number.isFinite(Number(session.runningCount))||!Number.isFinite(Number(session.bet))||Number(session.bet)<0)return false;
+    const cutCards=session.shoe.filter(card=>card.cut===true).length;
+    if(cutCards!==(session.cutReached?0:1))return false;
     if(!Number.isInteger(Number(session.active))||Number(session.active)<0)return false;
     if(session.profileId!==undefined&&!E.PROFILES[session.profileId])return false;
     if(session.decks!==undefined&&![1,2,4,6,8].includes(session.decks))return false;
