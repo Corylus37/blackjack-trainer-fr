@@ -828,3 +828,31 @@ const splitLimitWarning=' Le tableau de base suppose une limite de quatre mains 
 enhcNaturalInsuranceContext.window.BJFR_I18N.setLanguage('en');
 assert.equal(enhcNaturalInsuranceContext.window.BJFR_I18N.t(splitLimitWarning),' The basic chart assumes a four-hand limit; split EV is not calculated for this custom limit.','The custom split-limit warning must be translated into English');
 console.log('Split labels, dynamic hand-count suffixes and split-limit warnings passed.');
+
+ 
+// Locked split-ace hands must be auto-completed when the hand limit prevents
+// another resplit; otherwise the player has no legal action and the round stalls.
+const lockedAceLimitStore=new Map([
+  ['bjfr-max-split-hands','2'],['bjfr-resplit-aces','true'],['bjfr-split-aces-one-card','true'],
+  ['bjfr-session-v1',JSON.stringify({
+    shoe:[{cut:true},{r:'2',s:'♠'},{r:'3',s:'♣'},{r:'4',s:'♦'}],
+    cutReached:false,runningCount:0,bet:10,active:0,profileId:'france',decks:6,
+    blackjackPayout:1.5,doubleAfterSplit:true,doubleMode:'any-two',maxSplitHands:2,
+    resplitAces:true,splitAcesOneCard:true,surrender:false,
+    round:{dealer:[{r:'6',s:'♥'}],dealerHole:null,hands:[
+      {cards:[{r:'A',s:'♠'},{r:'A',s:'♥'}],bet:10,done:false,locked:true,fromSplit:true,fromAces:true},
+      {cards:[{r:'A',s:'♦'},{r:'A',s:'♣'}],bet:10,done:false,locked:true,fromSplit:true,fromAces:true}
+    ],insuranceOffer:false,insuranceTaken:false,insurance:0,done:false}
+  })]
+]);
+const lockedAceLimitStorage={getItem:key=>lockedAceLimitStore.has(key)?lockedAceLimitStore.get(key):null,setItem:(key,value)=>lockedAceLimitStore.set(key,String(value)),removeItem:key=>lockedAceLimitStore.delete(key)};
+const lockedAceLimitElements=new Map(ids.map(id=>[id,new FakeElement(id)]));
+const lockedAceLimitDocument={...document,getElementById:id=>lockedAceLimitElements.get(id)||new FakeElement(id),querySelectorAll:document.querySelectorAll.bind(document)};
+const lockedAceLimitWindow={addEventListener(){}};
+const lockedAceLimitContext={...context,document:lockedAceLimitDocument,window:lockedAceLimitWindow,localStorage:lockedAceLimitStorage,module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),lockedAceLimitContext);
+lockedAceLimitDocument.onReady?.();
+vm.runInNewContext(fs.readFileSync('engine.js','utf8'),lockedAceLimitContext);
+vm.runInNewContext(fs.readFileSync('app.js','utf8'),lockedAceLimitContext);
+assert.equal(lockedAceLimitElements.get('deal').disabled,false,'A restored locked-ace round at the split-hand limit must settle instead of remaining stuck');
+assert.equal(JSON.parse(lockedAceLimitStore.get('bjfr-session-v1')).round.done,true,'Unavailable locked ace hands must be completed and the restored round settled');
