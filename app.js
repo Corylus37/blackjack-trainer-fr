@@ -124,7 +124,7 @@
     if(playing){
       $('hit').disabled=h.locked||E.total(h.cards)>=21;
       $('stand').disabled=h.locked;
-      $('double').disabled=h.locked||h.cards.length!==2||bankroll<h.bet;
+      $('double').disabled=h.locked||h.cards.length!==2||E.total(h.cards)>=21||bankroll<h.bet;
       $('split').disabled=h.locked||!E.canSplit(h.cards,ruleProfile)||bankroll<h.bet||(h.cards[0].r==='A'&&round.hands.some(x=>x.fromAces));
     }
     $('insure').disabled=!(round&&!round.done&&round.insuranceOffer&&!round.insuranceTaken&&bankroll>=round.hands[0].bet/2);
@@ -211,7 +211,7 @@
     showResult('Tu restes à '+E.total(h.cards)+'.');advance();render();
   }
   function doubleDown(){
-    const h=current();if(!h||h.done||h.cards.length!==2||bankroll<h.bet)return;
+    const h=current();if(!h||h.done||h.cards.length!==2||E.total(h.cards)>=21||bankroll<h.bet)return;
     if(!confirmDealerPeek())return;
     recordDecision('double',h);round.insuranceOffer=false;bankroll-=h.bet;h.bet*=2;
     const c=draw();if(c)h.cards.push(c);h.done=true;showResult('Mise doublée : une seule carte supplémentaire.');advance();render();
@@ -226,9 +226,13 @@
     const second={cards:[secondCard],bet:h.bet,done:false,locked:aces,fromSplit:true,fromAces:aces};
     const b=draw();if(b)second.cards.push(b);
     if(aces){h.done=true;second.done=true;}
+    else {
+      if(E.total(h.cards)>=21)h.done=true;
+      if(E.total(second.cards)>=21)second.done=true;
+    }
     round.hands.splice(active+1,0,second);
     showResult(aces?'As séparés : une seule carte par As.':'Paire séparée. Joue chaque main à son tour.');
-    if(aces)advance();
+    if(aces||h.done)advance();
     render();
   }
   function advance(){
