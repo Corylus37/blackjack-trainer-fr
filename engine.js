@@ -576,7 +576,7 @@ const engine = (() => {
               resplitEV+=probability*value;
             }
           }
-          best=Math.max(best,resplitEV);
+          best=best===null?resplitEV:Math.max(best,resplitEV);
         }
         playerStates.set(key,best);return best;
       }
