@@ -27,7 +27,7 @@ Le profil France est inspiré du cadre français, mais les règlements intérieu
 - Les recommandations tiennent compte du profil choisi : ENHC, S17/H17, peek, et conditions de séparation.
 - Les différences H17 actuellement intégrées comprennent le double de 11 dur contre As, de A,7 contre 2 et de A,8 contre 6, ainsi que le tirage du croupier sur 17 souple.
 - Le profil ENHC applique les décisions distinctives du tableau de référence, notamment tirer avec 8,8 contre 10/As, avec A,A contre As et avec 11 dur contre 10.
-- Les stratégies restent des références pédagogiques. Le tableau ENHC de référence suppose la re-séparation des As, alors que le profil France la désactive par défaut. Un paramètre indépendant permet désormais de l'activer ; le solveur EV ENHC S17 intègre les branches d'As, mais les profils hole-card/H17 restent hors du solveur de split et aucune stratégie universelle n'est revendiquée.
+- Les stratégies restent des références pédagogiques. Le tableau ENHC de référence suppose la re-séparation des As, alors que le profil France la désactive par défaut. Un paramètre indépendant permet de l'activer. Les EV de split sont modélisées en ENHC S17 et en hole-card/peek S17/H17, y compris les As dans ENHC et les décisions de re-split en cours de manche pour les deux familles de profils. Le plafond de 250 000 états peut rendre l'EV indisponible sur les sabots trop complets ; aucune EV partielle n'est affichée. Aucune stratégie universelle n'est revendiquée.
 
 ## 4. Calcul d'espérance
 
@@ -83,10 +83,10 @@ Les tests ne prouvent pas à eux seuls que tous les tableaux de stratégie sont 
 
 ## 7. Travaux techniques recommandés ensuite
 
-1. Valider la Phase C (splits et re-splits d'As) par référence physique et CI ; puis étudier les profils hole-card/peek S17 et H17.
-2. Développer un solveur de table complet hole-card/peek, avec carte fermée latente et conditionnement après chaque tirage.
-3. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète de toutes leurs interactions.
-4. Comparer les résultats à un second moteur ou à des tables de référence indépendantes.
-5. Compléter les tests probabilistes, tests de propriété et scénarios limites.
+1. Étudier l'optimisation conjointe de l'assurance et de la main : l'EV de l'assurance reste calculée séparément.
+2. Ajouter des profils européens à double limité et d'autres variantes uniquement après modélisation complète de toutes leurs interactions et validation de la matrice stratégique correspondante.
+3. Comparer les résultats à un second moteur ou à des tables de référence indépendantes, au-delà des contrôles internes existants.
+4. Compléter les tests probabilistes, tests de propriété et scénarios limites.
+5. Étudier les performances du solveur sur sabots complets et dégradés, sans dépasser le plafond ni afficher de résultats partiels.
 
 Référence réglementaire du traitement du 21 après partage : [arrêté du 14 mai 2007, article 55-4 (Légifrance)](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044167422). Références stratégiques détaillées : voir [STRATEGY_REFERENCES.md](STRATEGY_REFERENCES.md).
