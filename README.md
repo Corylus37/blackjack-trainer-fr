@@ -97,3 +97,10 @@ Documents de préparation interne : [audit du moteur](docs/ENGINE_AUDIT.md), [r�
 Le mode EV avancé affiche désormais les EV nettes par mise initiale pour rester, tirer et doubler lorsque le calcul fini-sabot est disponible (profil France ENHC S17). Pour les paires, il signale explicitement que l'EV du split n'est pas calculée. Pour les profils américains à carte fermée, il reste sur le tableau stratégique adapté et n'affiche pas de valeur d'EV non modélisée.
 
 La variante France est un profil pédagogique précis inspiré du cadre réglementaire français ; elle ne prétend pas représenter toutes les tables françaises. Le règlement intérieur de chaque établissement peut modifier les possibilités de séparation, d'abandon ou de double.
+
+
+## Interface et accessibilité
+
+L'interface utilise une direction visuelle sombre, inspirée d'une table de blackjack contemporaine : feutre vert profond, accents laiton, cartes à fort contraste et surfaces de contenu différenciées. La mise en page s'adapte aux écrans mobiles, tablettes et ordinateurs. Les contrôles clavier disposent d'un indicateur de focus visible, un lien d'évitement mène au contenu principal et les animations respectent la préférence système de réduction des mouvements.
+
+Le rafraîchissement visuel ne modifie pas les règles du moteur, les montants fictifs, la progression ni les données locales. Les contrôles de non-régression de l'interface vérifient la présence des repères d'accessibilité et des règles CSS correspondantes. Un contrôle visuel manuel sur un parc d'appareils réels reste à effectuer ; aucune validation visuelle multi-navigateurs n'est revendiquée.
