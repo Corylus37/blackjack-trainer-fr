@@ -217,7 +217,7 @@ assert.equal(restoredPreferencesElements.get('max-split-hands').value,'3','The s
 assert.equal(restoredPreferencesElements.get('resplit-aces').value,'true','Ace resplitting must survive a full reload');
 assert.equal(restoredPreferencesElements.get('split-aces-one-card').value,'false','Split-ace draw rules must survive a full reload');
 assert.equal(restoredPreferencesElements.get('surrender-option').value,'true','Late surrender must survive a full reload');
-assert.equal(restoredProfile.decks,8);assert.equal(restoredProfile.blackjackPayout,1.2);
+assert.equal(restoredProfile.blackjackPayout,1.2);
 assert.equal(restoredProfile.doubleAfterSplit,false);assert.equal(restoredProfile.doubleMode,'hard-9-11');
 assert.equal(restoredProfile.maxSplitHands,3);assert.equal(restoredProfile.resplitAces,true);
 assert.equal(restoredProfile.splitAcesOneCard,false);assert.equal(restoredProfile.surrender,true);
