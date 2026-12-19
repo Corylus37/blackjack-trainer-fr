@@ -12,7 +12,7 @@ Ce document identifie les références utilisées pour établir les premiers pro
 ## États-Unis — six jeux, hole card, peek, S17
 
 - Référence de base : Wizard of Odds, stratégie 4 à 8 jeux, tableaux S17/H17 : https://wizardofodds.com/games/blackjack/strategy/4-decks/
-- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As par défaut (option activable indépendamment). Les décisions de surrender du tableau source sont écartées puisque le profil n'autorise pas l'abandon.
+- Le profil applicatif retient six jeux, carte fermée et peek, S17, DOA, DAS, sans abandon et sans re-séparation des As par défaut (option activable indépendamment). Les décisions de surrender du tableau source restent écartées des matrices de référence, car celles-ci décrivent le profil sans abandon par défaut. L'application propose désormais un abandon tardif facultatif sur les profils à carte fermée, mais son EV n'est pas calculée et le conseil ne l'intègre pas.
 
 ## États-Unis — six jeux, hole card, peek, H17
 
@@ -21,7 +21,7 @@ Ce document identifie les références utilisées pour établir les premiers pro
 
 ## Contrôle automatisé des tableaux de stratégie
 
-Une matrice de non-régression compare les décisions du moteur aux tableaux publiés pour les configurations couvertes : ENHC S17 DOA/DAS sans abandon, puis hole-card S17 et H17 DOA/DAS sans abandon. Pour le profil ENHC, la référence secondaire est la section UK-style ENHC de https://blackjackstrategy.it.com/european-blackjack-strategy/ ; elle distingue bien les règles DOA des tableaux européens à double limité. Pour les profils américains, la référence principale est le tableau 4–8 jeux de Wizard of Odds : https://wizardofodds.com/games/blackjack/strategy/4-decks/ . Les cases de surrender sont ramenées à hit puisque les profils applicatifs ne proposent pas l'abandon.
+Une matrice de non-régression compare les décisions du moteur aux tableaux publiés pour les configurations couvertes : ENHC S17 DOA/DAS sans abandon, puis hole-card S17 et H17 DOA/DAS sans abandon. Pour le profil ENHC, la référence secondaire est la section UK-style ENHC de https://blackjackstrategy.it.com/european-blackjack-strategy/ ; elle distingue bien les règles DOA des tableaux européens à double limité. Pour les profils américains, la référence principale est le tableau 4–8 jeux de Wizard of Odds : https://wizardofodds.com/games/blackjack/strategy/4-decks/ . Les cases de surrender des matrices de référence sont exclues des comparaisons de base ; l'option d'abandon tardif n'est pas intégrée aux recommandations ni à l'EV.
 
 Ces comparaisons automatisées réduisent les régressions mais ne constituent pas une preuve indépendante de l'optimalité mathématique de chaque stratégie, ni une validation spécifique à chaque composition de sabot. Les profils et hypothèses exacts doivent toujours être comparés avant d'utiliser un tableau.
 
