@@ -72,6 +72,7 @@ La CI vérifie :
 - dépassement explicite du même plafond pour une séparation hole-card/peek US S17 sur un sabot physiquement cohérent de six jeux, avec fallback `split-cap` et aucune EV partielle ;
 - benchmark de séparation US S17 hole-card sur six jeux avec la limite standard de quatre mains : le moteur reste borné et retourne le fallback explicite plutôt qu'une EV partielle lorsque le plafond est atteint ;
 - factorisation exacte de la distribution finale du croupier pour le solveur ENHC de partage ; un scénario de re-séparation à sabot fini précédemment plafonné est maintenant calculé exactement, tandis que le benchmark à six jeux conserve le fallback explicite ;
+- même factorisation pour les solveurs hole-card/peek ; un scénario US S17 de re-séparation à sabot fini est maintenant calculé exactement, tandis que le benchmark à six jeux conserve le fallback explicite ;
 - comparaison des EV ENHC à une seconde implémentation exhaustive sur cartes physiques, sans regroupement des cartes de valeur 10 ;
 - comparaison des EV US avec carte fermée et peek réussi à une référence indépendante sur 13 rangs physiques, en S17 et H17 ;
 - blackjack naturel du joueur : égalité contre le naturel du croupier et paiement 3:2 lorsque le croupier ne fait pas naturel ;
