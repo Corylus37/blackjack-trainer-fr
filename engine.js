@@ -321,7 +321,7 @@ const engine = (() => {
         let index=activeIndex;
         while(index<hands.length&&(hands[index].done||total(hands[index].raw,hands[index].aces)>=21))index++;
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands);
-        const key=cs.join(',')+'|'+index+'|'+hands.map(h=>[h.raw,h.aces,h.count,h.bet,h.done?1:0].join(':')).join(';');
+        const key=cs.join(',')+'|'+index+'|'+hands.map(h=>[h.raw,h.aces,h.count,h.bet,h.done?1:0,h.pairValue??0].join(':')).join(';');
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
