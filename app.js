@@ -239,10 +239,15 @@
     else if(selectedMaxSplitHands<4&&(!advancedStrategy||advice?.source==='basic-pair'))$('strategy-detail').textContent+=' Le tableau de base ne couvre pas toutes les limites de partage ; certaines configurations conservent le conseil de référence sans EV exacte.';
     const evBox=$('strategy-ev-values');
     if(advancedStrategy&&round?.insuranceOffer&&round.dealer?.[0]?.r==='A'){
-      const unseen=shoe.filter(card=>!card.cut);
-      const insurance=E.insuranceEV(unseen,E.getProfile(ruleProfile).holeCard?round.dealerHole:null);
-      if(insurance){const pct=(insurance.probability*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+ev.toFixed(3);evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
-      else {evBox.hidden=true;evBox.textContent='';}
+      if(E.getProfile(ruleProfile).noHoleCard){
+        const message='Assurance — EV exacte indisponible en ENHC : la seconde carte du croupier est tirée après les décisions du joueur ; les cartes tirées peuvent modifier la probabilité.';
+        evBox.hidden=false;evBox.textContent=window.BJFR_I18N?.t(message)||message;
+      }else{
+        const unseen=shoe.filter(card=>!card.cut);
+        const insurance=E.insuranceEV(unseen,round.dealerHole);
+        if(insurance){const pct=(insurance.probability*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});const ev=insurance.evPerInitialBet;const formatted=(ev>0?'+':'')+ev.toFixed(3);evBox.hidden=false;evBox.textContent='Assurance — probabilité de blackjack du croupier : '+pct+' %. EV nette par mise initiale : '+formatted+' unité(s) de mise.';}
+        else {evBox.hidden=true;evBox.textContent='';}
+      }
     }
     else if(advancedStrategy&&(advice?.source==='composition'||advice?.source==='split-composition'||advice?.source==='table-split-composition')&&advice.values){const fmt=n=>(n>0?'+':'')+n.toFixed(3),surrenderEV=Number.isFinite(advice.values.surrender)?' · Abandonner '+fmt(advice.values.surrender):'',splitEV=Number.isFinite(advice.values.split)?' · Séparer '+fmt(advice.values.split):'';evBox.hidden=false;evBox.textContent=advice.values.hit===null&&Number.isFinite(advice.values.split)?'EV nette par mise initiale — Re-séparer '+fmt(advice.values.split)+'.':advice.values.hit===null?'Blackjack naturel — EV nette : '+fmt(advice.values.stand)+' unité(s) de mise initiale.':'EV nette par mise initiale — Rester '+fmt(advice.values.stand)+' · Tirer '+fmt(advice.values.hit)+' · Doubler '+(advice.values.double===null?'non autorisé':fmt(advice.values.double))+splitEV+surrenderEV+'.';}
     else if(advancedStrategy&&(advice?.source==='split-cap'||advice?.source==='table-split-cap')){evBox.hidden=false;evBox.textContent='Calcul exact des splits arrêté à la limite de calcul : aucune EV partielle affichée. Le tableau de référence est conservé.';}
