@@ -42,7 +42,7 @@ const enhcSoft={
 };
 for(const [total,actions] of Object.entries(enhcSoft))checkRow('france',softHand(Number(total)),row(actions),'ENHC soft '+total);
 const enhcPairs={
-  '2':'PPPPPPHHHH','3':'PPPPPPHHHH','4':'HHHHPPHHHH',
+  '2':'PPPPPPHHHH','3':'PPPPPPHHHH','4':'HHHPPHHHHH',
   '5':'DDDDDDDDHH','6':'PPPPPHHHHH','7':'PPPPPPHHHH',
   '8':'PPPPPPPPHH','9':'PPPPPSPPSS',
   '10':S,'A':'PPPPPPPPPH'
