@@ -142,6 +142,10 @@ const engine = (() => {
     if(counts.reduce((sum,n)=>sum+n,0)<2)return null;
     const upRaw=dealerRank==='A'?1:rankValue(dealerRank),upAces=dealerRank==='A'?1:0;
     const forbidden=dealerRank==='A'?9:rankValue(dealerRank)===10?0:-1;
+    const hiddenGroup=hiddenCard.r==='A'?0:Math.min(9,rankValue(hiddenCard.r)-1);
+    // This solver assumes a successful peek: the actual hidden card must not
+    // be a natural-completing rank, not merely be omitted from the posterior.
+    if(hiddenGroup===forbidden)return null;
     const allowedTotal=counts.reduce((sum,n,i)=>sum+(i===forbidden?0:n),0);
     if(!allowedTotal)return null;
     const dec=(source,index)=>{const next=source.slice();next[index]--;return next;};
