@@ -49,6 +49,9 @@ assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer le paiement 
 assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la limite de partage.'),'Finish the hand before changing the split-hand limit.','Split limit change notice must translate to English');
 assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer les conditions du double.'),'Finish the hand before changing the doubling conditions.','Double rule change notice must translate to English');
 assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Next card (3/10)','Dynamic sequence next-card label must translate to English');
+assert.equal(window.BJFR_I18N.t('manches jouées'),'hands played','Played-hands label must translate to English');
+assert.equal(window.BJFR_I18N.t('BONNES DÉCISIONS'),'GOOD DECISIONS','Academy correct-decisions label must translate to English');
+assert.equal(window.BJFR_I18N.t('PROFIL DE RÈGLES'),'RULES PROFILE','Rules profile heading must translate to English');
 window.BJFR_I18N.setLanguage('es');
 assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic level labels refresh when switching to Spanish');
 assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
@@ -56,6 +59,9 @@ assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer le paiement 
 assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la limite de partage.'),'Termina la mano antes de cambiar el límite de manos divididas.','Split limit change notice must translate to Spanish');
 assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer les conditions du double.'),'Termina la mano antes de cambiar las condiciones para doblar.','Double rule change notice must translate to Spanish');
 assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Carta siguiente (3/10)','Dynamic sequence next-card label must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('manches jouées'),'partidas jugadas','Played-hands label must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('BONNES DÉCISIONS'),'BUENAS DECISIONES','Academy correct-decisions label must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('PROFIL DE RÈGLES'),'PERFIL DE REGLAS','Rules profile heading must translate to Spanish');
 window.BJFR_I18N.setLanguage('fr');
 assert.ok(elements.get('level-label').textContent.startsWith('Niveau '),'Dynamic level labels return to French');
 
