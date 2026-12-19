@@ -786,3 +786,33 @@ assert.equal(enhcAceInsuranceActual.source,'split-composition','ENHC split-ace E
 assert.ok(Math.abs(enhcAceInsuranceActual.values.split-enhcAceInsuranceSplitEV)<1e-10,'ENHC split-ace EV must match independent physical-card enumeration');
 assert.ok(Math.abs(enhcAceInsuranceActual.insuranceProbability-0.75)<1e-12,'ENHC split-ace policy must propagate the exact 3/4 dealer-natural probability');
 console.log('ENHC split-ace insurance 3/4 finite-shoe regression passed.');
+
+
+// Metamorphic checks: exact composition EV must depend on the physical rank
+// multiset, not the order in which cards happen to be stored or their suits.
+function assertSameComposition(actual, expected, label) {
+  assert.equal(actual?.source, expected?.source, label + ': solver source');
+  assert.equal(actual?.action, expected?.action, label + ': optimal action');
+  for (const key of ['stand','hit','double','split','surrender']) {
+    const a=actual?.values?.[key], b=expected?.values?.[key];
+    if (a===undefined || a===null || b===undefined || b===null) assert.equal(a,b,label+': '+key+' availability');
+    else assert.ok(Math.abs(a-b)<1e-12,label+': '+key+' changed under a permutation ('+a+' vs '+b+')');
+  }
+}
+const permutation = cards => cards.slice().reverse();
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+E.setSplitAcesOneCard(true);E.setResplitAces(false);E.setBlackjackPayout(1.5);E.setSurrender(false);
+const metamorphicENHCHand=[{r:'10',s:'♠'},{r:'6',s:'♦'}];
+const metamorphicENHCShoe=['2','3','4','5','6','7','8','9','10','J','Q','K','A'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]}));
+const metamorphicENHC=E.recommendComposition(metamorphicENHCHand,'10',metamorphicENHCShoe,'france');
+assertSameComposition(E.recommendComposition(permutation(metamorphicENHCHand),'10',permutation(metamorphicENHCShoe),'france'),metamorphicENHC,'ENHC composition permutation');
+const metamorphicHoleHand=[{r:'10',s:'♠'},{r:'6',s:'♦'}];
+const metamorphicHoleShoe=['2','3','4','5','6','7','8','9','10','J','Q','K','A'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const metamorphicHole=E.recommendComposition(metamorphicHoleHand,'10',metamorphicHoleShoe,'usS17',false,{r:'5',s:'♥'});
+assertSameComposition(E.recommendComposition(permutation(metamorphicHoleHand),'10',permutation(metamorphicHoleShoe),'usS17',false,{r:'5',s:'♥'}),metamorphicHole,'US hole-card composition permutation');
+const metamorphicSplitHand=[{r:'8',s:'♠'},{r:'8',s:'♥'}];
+const metamorphicSplitShoe=['2','3','4','5','6','7','8','9','10','A'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const metamorphicSplit=E.recommendComposition(metamorphicSplitHand,'6',metamorphicSplitShoe,'france');
+assert.equal(metamorphicSplit.source,'split-composition','Finite-shoe split permutation fixture must complete exactly');
+assertSameComposition(E.recommendComposition(permutation(metamorphicSplitHand),'6',permutation(metamorphicSplitShoe),'france'),metamorphicSplit,'ENHC split permutation');
+console.log('Exact ENHC, hole-card and split EVs are invariant to shoe/hand order.');
