@@ -309,7 +309,7 @@
   });
   function nextSequence(){
     if(!sequenceActive){
-      sequence=E.createShoe().filter(card=>!card.cut).slice(0,10);
+      sequence=E.createShoe(Math.random,selectedDecks).filter(card=>!card.cut).slice(0,10);
       sequenceAnswer=sequence.reduce((n,c)=>n+E.hiLo(c.r),0);sequenceIndex=0;sequenceActive=true;
       $('sequence-answer').hidden=true;$('sequence-feedback').textContent='Observe les dix cartes et garde le compte en tête.';$('sequence-next').textContent='Carte suivante';
     }
@@ -328,10 +328,10 @@
   let academyScenario=null,academyAnswered=false,academyNumber=0;
   function nextAcademy(){
     const candidates=[];
-    const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-    const suits=SUITS;
-    for(let i=0;i<2;i++) candidates.push({r:ranks[Math.floor(Math.random()*ranks.length)],s:suits[Math.floor(Math.random()*4)]});
-    const dealer={r:ranks[Math.floor(Math.random()*ranks.length)],s:suits[Math.floor(Math.random()*4)]};
+    // Draw three distinct physical cards without replacement from the selected shoe.
+    const sample=E.createShoe(Math.random,selectedDecks).filter(card=>!card.cut).slice(0,3);
+    candidates.push(sample[0],sample[1]);
+    const dealer=sample[2];
     // Keep only scenarios with an unambiguous legal choice.
     const action=E.recommend(candidates,dealer.r,ruleProfile);
     academyScenario={cards:candidates,dealer,action};academyAnswered=false;academyNumber++;

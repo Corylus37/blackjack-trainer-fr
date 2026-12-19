@@ -27,16 +27,22 @@ const window={addEventListener(){}};
 const context={document,window,navigator:{serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date};
 vm.runInNewContext(fs.readFileSync('engine.js','utf8'),context);
 const E=window.BJEngine;
-E.createShoe=()=>[
+const shoeDeckCalls=[];
+E.createShoe=(random,decks)=>{shoeDeckCalls.push(decks);return [
   {r:'2',s:'♠'},{r:'10',s:'♣'},{r:'5',s:'♦'},{r:'3',s:'♥'},
   {r:'2',s:'♠'},{r:'8',s:'♥'},{r:'6',s:'♦'},{r:'8',s:'♠'}
-];
+];};
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),context);
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : désactivé');
 assert.equal(elements.get('deal').disabled,false,'Malformed saved sessions must be discarded instead of crashing the application');
 assert.equal(elements.get('xp-value').textContent,0,'Corrupted XP values must be reset safely');
 assert.equal(elements.get('hands-value').textContent,0,'Negative or non-numeric progress counters must be reset safely');
 assert.equal(elements.get('wins-value').textContent,0,'Corrupted win counters must be reset safely');
+elements.get('academy-next').click();
+const academyCards=[...elements.get('academy-player').innerHTML.matchAll(/<span>([^<]+)<\\/span><span class="suit">([^<]+)<\\/span>/g)].map(m=>m[1]+m[2]);
+const dealerCard=[...elements.get('academy-dealer').innerHTML.matchAll(/<span>([^<]+)<\\/span><span class="suit">([^<]+)<\\/span>/g)].map(m=>m[1]+m[2]);
+assert.equal(new Set([...academyCards,...dealerCard]).size,3,'Academy scenarios must never deal the same physical card twice');
+assert.equal(shoeDeckCalls.at(-1),6,'Academy scenarios must use the selected six-deck shoe');
 assert.ok(JSON.parse(store.get('bjfr-session-v1')).shoe.every(card=>card.cut===true||['A','2','3','4','5','6','7','8','9','10','J','Q','K'].includes(card.r)),'Invalid saved cards must be replaced with a fresh valid shoe');
 elements.get('strategy-mode-toggle').click();
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé');
@@ -100,6 +106,8 @@ elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.equal(store.get('bjfr-deck-count'),'2','Deck count selection persists locally');
 assert.ok(elements.get('profile-badge').textContent.endsWith('2 jeu(x)'),'Profile badge reflects independently selected deck count');
 assert.ok(elements.get('table-hint').textContent.includes('Sabot de 2 jeux'),'Table hint must reflect the selected deck count');
+elements.get('sequence-next').click();
+assert.equal(shoeDeckCalls.at(-1),2,'Hi-Lo sequence exercises must use the selected deck count');
 elements.get('deck-count').value='3';elements.get('deck-count').change();
 assert.equal(elements.get('deck-count').value,'2','Unsupported deck counts cannot be selected through the interface');
 

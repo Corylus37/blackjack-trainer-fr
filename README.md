@@ -16,7 +16,8 @@ Application web progressive gratuite pour apprendre le blackjack, s'entraîner �
 - Comptage Hi-Lo des cartes effectivement révélées et estimation du compte réel.
 - Conseiller classique de stratégie de base et mode avancé activable à la demande. Le mode avancé calcule les espérances exactes de tirer, rester ou doubler à partir des cartes restantes du sabot (paires : stratégie de base).
 - Académie interactive de décisions avec correction immédiate et progression en XP.
-- Exercices de reconnaissance Hi-Lo et séquences de cartes sans remplacement.
+- Exercices de reconnaissance Hi-Lo et séquences de cartes sans remplacement, générées selon le nombre de jeux sélectionné.
+- Scénarios de l'académie tirés sans remise d'un sabot réel : aucune carte physique ne peut apparaître deux fois dans une même situation.
 - Défi quotidien, série de victoires, statistiques et progression conservés localement.
 
 ## Installation et confidentialité
