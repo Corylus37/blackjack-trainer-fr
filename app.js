@@ -331,7 +331,7 @@
   }));
   $('academy-next').onclick=nextAcademy;
   nextAcademy();
-  if(savedSession&&Array.isArray(savedSession.shoe)&&savedSession.shoe.length&&(!savedSession.profileId||savedSession.profileId===ruleProfile)&&(!savedSession.decks||savedSession.decks===selectedDecks)){shoe=savedSession.shoe;cutReached=!!savedSession.cutReached;runningCount=Number(savedSession.runningCount)||0;bet=Number(savedSession.bet)||10;round=savedSession.round||null;active=Math.max(0,Number(savedSession.active)||0);render();}
+  if(savedSession&&Array.isArray(savedSession.shoe)&&savedSession.shoe.length&&(!savedSession.profileId||savedSession.profileId===ruleProfile)&&(!savedSession.decks?selectedDecks===6:savedSession.decks===selectedDecks)){shoe=savedSession.shoe;cutReached=!!savedSession.cutReached;runningCount=Number(savedSession.runningCount)||0;bet=Number(savedSession.bet)||10;round=savedSession.round||null;active=Math.max(0,Number(savedSession.active)||0);render();}
   else newShoe();
   $('bet-value').textContent=bet;updateProgress();
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

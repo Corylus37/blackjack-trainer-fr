@@ -90,3 +90,6 @@ elements.get('decline-insurance').click();
 elements.get('stand').click();
 assert.equal(elements.get('dealer-total').textContent,'Total : 19','H17 dealer must hit soft 17 after hole-card peek');
 console.log('H17 dealer soft-17 gameplay passed.');
+elements.get('deck-count').value='2';elements.get('deck-count').change();
+assert.equal(store.get('bjfr-deck-count'),'2','Deck count selection persists locally');
+assert.ok(elements.get('profile-badge').textContent.endsWith('2 jeu(x)'),'Profile badge reflects independently selected deck count');
