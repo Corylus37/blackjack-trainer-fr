@@ -12,10 +12,11 @@ const hardHand=total=>{
 };
 const softHand=total=>[card('A'),card(String(total-11))];
 const pairHand=rank=>[card(rank),card(rank)];
+const actions={H:'hit',S:'stand',D:'double',P:'split'};
 const checkRow=(profile,hand,expected,label)=>{
   assert.equal(expected.length,dealer.length, label+' has ten dealer columns');
   for(let i=0;i<dealer.length;i++){
-    assert.equal(E.recommend(hand,dealer[i],profile),expected[i],label+' vs dealer '+dealer[i]+' ('+profile+')');
+    assert.equal(E.recommend(hand,dealer[i],profile),actions[expected[i]],label+' vs dealer '+dealer[i]+' ('+profile+')');
   }
 };
 const row=(value)=>value.split('');
