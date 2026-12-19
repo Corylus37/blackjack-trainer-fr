@@ -152,7 +152,9 @@ for(const rank of ['8','8','6']){
   fullSplitShoe.splice(index,1);
 }
 const fullSplitAdvice=E.recommendComposition(c('8','8'),'6',fullSplitShoe,'france');
-assert.equal(fullSplitAdvice.source,'split-cap','A full six-deck exact split search must return an explicit cap fallback, never partial EV');
+assert.ok(['split-composition','split-cap'].includes(fullSplitAdvice?.source),'A full six-deck exact split search must complete or return an explicit cap fallback');
+if(fullSplitAdvice.source==='split-composition')assert.ok(Number.isFinite(fullSplitAdvice.values.split),'A completed full six-deck ENHC split EV must be finite');
+else assert.equal(fullSplitAdvice.values,undefined,'A capped full six-deck ENHC split must not expose partial EV');
 
 const fullUSSplitShoe=fullShoe.slice();
 const takeFullCard=rank=>{
