@@ -39,7 +39,7 @@ for(const decks of [1,2,4,6,8]){
   assert.equal(configured.filter(x=>x.cut).length,1,'Each shoe must contain exactly one cut card');
 }
 assert.throws(()=>E.createShoe(Math.random,0),RangeError);
-assert.throws(()=>E.createShoe(Math.random,9),RangeError);
+for(const unsupported of [3,5,7,9]) assert.throws(()=>E.createShoe(Math.random,unsupported),RangeError,`Unsupported deck count ${unsupported} must be rejected by the engine`);
 assert.ok(fullShoeAdvice&&['hit','stand','double'].includes(fullShoeAdvice.action),'Full six-deck composition must be evaluated');
 assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'basic-pair');
 assert.equal(E.dealerShouldHit(c('A','6')),false);
