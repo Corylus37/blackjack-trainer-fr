@@ -867,3 +867,33 @@ const enhcDealerTen=E.recommendTableComposition(liveHoleTenHands,1,'10',liveHole
 const enhcDealerKing=E.recommendTableComposition(liveHoleTenHands,1,'K',liveHoleTenShoe,'france');
 assertSameComposition(enhcDealerKing,enhcDealerTen,'ENHC live-table dealer ten-rank equivalence');
 console.log('Live-table EV is invariant to suits and ten-value rank substitutions.');
+
+
+// A future hand that is already terminal contributes only its final total and
+// wager to settlement. Its card count, soft status, pair marker and lock flag
+// must not fragment the memo key; hand order itself remains unchanged.
+const terminalFutureShoe=['2','3','4','5','7','8','9','10'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const terminalFutureBase=[
+  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'10',s:'♥'},{r:'10',s:'♣'}],bet:2,done:true,fromSplit:true}
+];
+const terminalFutureVariant=[
+  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'K',s:'♥'},{r:'10',s:'♣'}],bet:2,done:true,fromSplit:true}
+];
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const terminalFutureExpected=physicalLiveTableActionReference(terminalFutureBase,0,terminalFutureShoe,'6','any-two',true,4);
+const terminalFutureActual=E.recommendTableComposition(terminalFutureBase,0,'6',terminalFutureShoe,'france');
+const terminalFutureEquivalent=E.recommendTableComposition(terminalFutureVariant,0,'6',terminalFutureShoe,'france');
+assert.equal(terminalFutureActual.source,'table-split-composition','Terminal future-hand ENHC state must be solved');
+assertSameComposition(terminalFutureEquivalent,terminalFutureActual,'ENHC terminal future-hand representation');
+for(const action of ['stand','hit','double','split'])if(terminalFutureExpected[action]!==null)assert.ok(Math.abs(terminalFutureActual.values[action]-terminalFutureExpected[action])<1e-10,'ENHC terminal future-hand '+action+' EV must match physical reference');
+
+const terminalFutureHidden={r:'5',s:'♠'};
+const terminalFutureOptions={oneCard:false,resplit:false,maxHands:4,das:true,doubleMode:'any-two',soft17:'stand'};
+const terminalFutureHoleExpected=physicalHoleTableReference(terminalFutureBase,0,'6',terminalFutureShoe,terminalFutureHidden,terminalFutureOptions);
+const terminalFutureHoleActual=E.recommendHoleCardTableComposition(terminalFutureBase,0,'6',terminalFutureShoe,terminalFutureHidden,'usS17');
+const terminalFutureHoleEquivalent=E.recommendHoleCardTableComposition(terminalFutureVariant,0,'6',terminalFutureShoe,terminalFutureHidden,'usS17');
+assert.equal(terminalFutureHoleActual.source,'table-split-composition','Terminal future-hand hole-card state must be solved');
+assertSameComposition(terminalFutureHoleEquivalent,terminalFutureHoleActual,'Hole-card terminal future-hand representation');
+for(const action of ['stand','hit','double','split'])if(terminalFutureHoleExpected[action]!==null)assert.ok(Math.abs(terminalFutureHoleActual.values[action]-terminalFutureHoleExpected[action])<1e-10,'Hole-card terminal future-hand '+action+' EV must match physical reference');
