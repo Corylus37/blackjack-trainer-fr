@@ -68,6 +68,14 @@ Mesures observées sur le runner GitHub Actions pour le scénario de référence
 
 Le plafond de 250 000 états est donc conservé. Aucune EV partielle n'est retournée. Les essais à 300 000 et 500 000 états n'ont pas été fusionnés, car ils augmentaient le coût sans supprimer le fallback du scénario complet.
 
+### Transmission du nombre de cartes restantes (PR #153 à #157)
+
+Les solveurs de séparation initiaux et les solveurs de continuation de table transmettent désormais le nombre de cartes restantes dans leurs récursions ENHC et hole-card/peek, y compris dans les branches de tirage du croupier. Le compteur est décrémenté d'une carte après un tirage, de deux après la distribution des deux cartes d'une séparation, et reste inchangé lorsqu'on passe à une autre main. Les probabilités utilisent ce compteur transmis ; les compositions de cartes, les postérieurs de carte fermée, les clés de mémoïsation et le plafond de 250 000 états restent inchangés.
+
+Cette modification supprime des recomptages répétés dans les tableaux de cartes. Elle ne réduit pas, à elle seule, le nombre d'états distincts explorés et ne constitue donc pas une preuve d'accélération du solveur complet. Sur le runner GitHub Actions, le dernier benchmark six jeux observé a renvoyé le fallback exact `split-cap` en environ 712 ms pour le split ENHC 8,8 contre 6, et en environ 693 ms pour le split hole-card US S17. Ces durées sont indicatives ; le plafond n'a pas été augmenté et aucune EV partielle n'est affichée.
+
+La réduction du nombre d'états réellement explorés sur sabot complet reste le chantier prioritaire.
+
 ## 6. Tests automatisés
 
 La CI vérifie :
