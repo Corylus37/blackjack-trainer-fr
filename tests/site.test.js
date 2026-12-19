@@ -77,12 +77,13 @@ for(const language of ['en','es']){
   const surrenderMessage=' Le tableau classique ne compare pas l’abandon tardif ; le mode avancé le compare lorsque cette main initiale y est admissible.';
   assert.ok(!window.BJFR_I18N.t(surrenderMessage).includes('abandon tardif'),'Late-surrender eligibility note must be translated in '+language);
   const yes=window.BJFR_I18N.t('Oui'),no=window.BJFR_I18N.t('Non');
+  const profileLabel=key=>window.BJFR_I18N.formatProfileMessage(key,{});
   const profileValues=(decks,soft17,hole,splitMode,overrides={})=>({
     decks,soft17,
-    holeCard:window.BJFR_I18N.t(hole),
-    splitMode:window.BJFR_I18N.t(splitMode),
+    holeCard:profileLabel(hole),
+    splitMode:profileLabel(splitMode),
     payout:'3:2',das:yes,splitLimit:'4',resplitAces:no,
-    splitAces:window.BJFR_I18N.t('profile.splitAces.oneCard'),
+    splitAces:profileLabel('profile.splitAces.oneCard'),
     doubleMode:window.BJFR_I18N.t('Sur les deux premières cartes'),
     surrender:no,...overrides
   });
@@ -97,15 +98,15 @@ for(const language of ['en','es']){
   assert.ok(!frUS.includes('(ENHC)')&&!frFrance.includes('(peek)'),'ENHC and hole-card descriptions must never be conflated');
   const personalizedFrance=window.BJFR_I18N.formatProfileMessage('profile.description.france',profileValues(4,'S17','profile.holeCard.enhc','profile.split.sameValue',{
     payout:'6:5',das:no,splitLimit:'2',resplitAces:yes,
-    splitAces:window.BJFR_I18N.t('profile.splitAces.playable'),
+    splitAces:profileLabel('profile.splitAces.playable'),
     doubleMode:window.BJFR_I18N.t('Totaux durs 9–11'),surrender:yes
   }));
   assert.ok(personalizedFrance.includes('4')&&personalizedFrance.includes('6:5')&&personalizedFrance.includes(language==='en'?'2 split hands':'2 manos tras dividir'),'Personalized French profile must reflect the selected independent settings');
   const academy=window.BJFR_I18N.formatProfileMessage('profile.academy.summary',{
-    profile:window.BJFR_I18N.t('profile.name.usH17'),...profileValues(8,'H17','profile.holeCard.peek','profile.split.sameRank',{
+    profile:profileLabel('profile.name.usH17'),...profileValues(8,'H17','profile.holeCard.peek','profile.split.sameRank',{
       payout:'6:5',das:no,splitLimit:'3',resplitAces:yes,
       doubleMode:window.BJFR_I18N.t('Totaux durs 10–11'),
-      splitAces:window.BJFR_I18N.t('profile.splitAces.playable'),surrender:yes
+      splitAces:profileLabel('profile.splitAces.playable'),surrender:yes
     })
   });
   assert.ok(academy.includes('H17')&&academy.includes('6:5')&&academy.includes('3')&&academy.includes('10–11'),'Academy summary must render customized settings in '+language);
