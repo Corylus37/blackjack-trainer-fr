@@ -504,13 +504,13 @@ const engine = (() => {
       if(!cardsLeft)return [];
       const probabilities=Array(counts.length).fill(0);
       for(const scenario of scenarios){
-        for(let i=0;i<counts.length;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/left;
+        for(let i=0;i<counts.length;i++)if(scenario.counts[i])probabilities[i]+=scenario.weight*scenario.counts[i]/cardsLeft;
       }
       const branches=[];
       for(let i=0;i<counts.length;i++)if(probabilities[i]>0){
         const next=[];
         for(const scenario of scenarios)if(scenario.counts[i]){
-          const joint=scenario.weight*scenario.counts[i]/left;
+          const joint=scenario.weight*scenario.counts[i]/cardsLeft;
           next.push({...scenario,counts:dec(scenario.counts,i),weight:joint/probabilities[i]});
         }
         branches.push({index:i,probability:probabilities[i],scenarios:next});
