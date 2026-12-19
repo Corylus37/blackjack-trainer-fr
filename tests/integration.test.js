@@ -89,6 +89,14 @@ assert.ok(elements.get('profile-description').textContent.includes('ENHC'));
 
 E.createShoe=()=>[{r:'A',s:'♠'},{r:'9',s:'♥'},{r:'10',s:'♦'},{r:'8',s:'♣'}];
 window.BJFR_I18N.setLanguage('en');
+assert.equal(window.BJFR_I18N.t('Doubler non autorisé'),'Double not allowed','Dynamic EV restriction wording must translate to English');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la règle du double après partage.'),'Finish the hand before changing the double-after-split rule.','The DAS change guard must translate to English');
+assert.equal(window.BJFR_I18N.t(' mains après partage est atteinte : aucune re-séparation supplémentaire n’est autorisée.'),' split hands reached: no further resplitting is allowed.','The split-hand limit message must translate to English');
+window.BJFR_I18N.setLanguage('es');
+assert.equal(window.BJFR_I18N.t('Doubler non autorisé'),'Doblar no está permitido','Dynamic EV restriction wording must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la règle du double après partage.'),'Termina la mano antes de cambiar la regla de doblar después de dividir.','The DAS change guard must translate to Spanish');
+assert.equal(window.BJFR_I18N.t(' mains après partage est atteinte : aucune re-séparation supplémentaire n’est autorisée.'),' manos divididas alcanzadas: no se permite volver a dividir.','The split-hand limit message must translate to Spanish');
+window.BJFR_I18N.setLanguage('en');
 elements.get('rules-profile').value='usS17';
 elements.get('rules-profile').change();
 assert.ok(elements.get('profile-badge').textContent.includes('US-style example — S17 · hole card')&&elements.get('profile-badge').textContent.includes('decks'),'The profile badge must be translated into English and show the US-style S17 rules and deck count');
