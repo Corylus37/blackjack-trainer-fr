@@ -649,3 +649,29 @@ const bustHole22=E.recommendHoleCardTableComposition(bustTerminal22,0,'6',bustTe
 const bustHole25=E.recommendHoleCardTableComposition(bustTerminal25,0,'6',bustTerminalShoe,{r:'3',s:'♥'},'usS17');
 assert.ok(Math.abs(bustHole22.values.stand-bustHole25.values.stand)<1e-12,'Hole-card settlement depends on bust status, not the exact busted total');
 console.log('Terminal bust-state canonicalization tests passed.');
+
+// Ten-valued ranks are interchangeable only after player decisions have
+// ended. Verify that dealer-only terminal EV is invariant when the physical
+// rank labels 10/J/Q/K are substituted, including the latent hole card.
+const tenRankShoe = ['2','4','7','8','9','10','J','Q','K'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const tenRankHands = [
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♥'}],bet:1,done:true,fromSplit:true},
+  {cards:[{r:'9',s:'♦'},{r:'7',s:'♣'}],bet:2,done:true,fromSplit:true}
+];
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const tenRankENHCBase=E.recommendTableComposition(tenRankHands,0,'6',tenRankShoe,'france');
+assert.equal(tenRankENHCBase.source,'table-split-composition');
+for(const replacement of ['10','J','Q','K']){
+  const substituted=tenRankShoe.map((card,index)=>index===5?{...card,r:replacement}:card);
+  const actual=E.recommendTableComposition(tenRankHands,0,'6',substituted,'france');
+  assert.equal(actual.source,'table-split-composition');
+  assert.ok(Math.abs(actual.values.stand-tenRankENHCBase.values.stand)<1e-12,'ENHC terminal dealer EV must depend on ten-card value, not its rank label '+replacement);
+}
+const tenRankHoleBase=E.recommendHoleCardTableComposition(tenRankHands,0,'6',tenRankShoe,{r:'10',s:'♠'},'usS17');
+assert.equal(tenRankHoleBase.source,'table-split-composition');
+for(const replacement of ['10','J','Q','K']){
+  const actual=E.recommendHoleCardTableComposition(tenRankHands,0,'6',tenRankShoe,{r:replacement,s:'♠'},'usS17');
+  assert.equal(actual.source,'table-split-composition');
+  assert.ok(Math.abs(actual.values.stand-tenRankHoleBase.values.stand)<1e-12,'Hole-card terminal dealer EV must depend on ten-card value, not hidden rank label '+replacement);
+}
+console.log('Terminal dealer ten-value rank-equivalence tests passed.');
