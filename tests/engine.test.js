@@ -174,3 +174,24 @@ assert.equal(splitTwentyOne.values.stand,1,'A 21 after splitting wins one unit, 
 assert.notEqual(splitTwentyOne.values.stand,1.5,'A split 21 must never receive the natural blackjack premium');
 const naturalTwentyOne=E.recommendComposition(c('A','10'),'6',c('10','10'),'france',false);
 assert.equal(naturalTwentyOne.values.stand,1.5,'An unsplit natural blackjack retains its 3:2 payout');
+
+
+// Regression guard: dynamic profile and natural-blackjack EV copy must have EN/ES translations.
+const i18nSource=require('node:fs').readFileSync(require.resolve('../i18n.js'),'utf8');
+for(const phrase of [
+  ' jeu, S17, sans carte fermée (ENHC), ',
+  ' jeux, S17, sans carte fermée (ENHC), ',
+  ' jeu, S17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeux, S17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeu, H17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  ' jeux, H17, carte fermée avec vérification du blackjack du croupier (peek), ',
+  'Les exercices suivent la configuration sélectionnée : ',
+  'Blackjack naturel — EV nette : ',
+  ' unité(s) de mise initiale.',
+  ' jeu · ',
+  ' jeux · ',
+  ' jeu · règles de la variante sélectionnée.',
+  ' jeux · règles de la variante sélectionnée.'
+]) assert.ok(i18nSource.includes(phrase),`Missing international translation source phrase: ${phrase}`);
+assert.ok(i18nSource.includes('Natural blackjack — net EV: '),'English natural-blackjack EV translation must exist');
+assert.ok(i18nSource.includes('Blackjack natural — EV neto: '),'Spanish natural-blackjack EV translation must exist');
