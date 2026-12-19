@@ -391,6 +391,7 @@ window2.BJEngine.createShoe=()=>[
   {r:'5',s:'♣'},{r:'6',s:'♠'},{r:'7',s:'♥'}
 ];
 vm.runInNewContext(fs.readFileSync('app.js','utf8'),context2);
+assert.ok(elements2.get('level-label').textContent.startsWith('Niveau '),'The game integration fixture provides the language service required by dynamic progress labels');
 assert.ok(JSON.parse(store2.get('bjfr-session-v1')).shoe.some(card=>card.cut===true),'A saved shoe missing its unpassed cut card must be discarded');
 elements2.get('deal').click();
 assert.equal(elements2.get('player-total').textContent,'Total : 12','A fresh shoe must replace a corrupted markerless shoe before dealing');
