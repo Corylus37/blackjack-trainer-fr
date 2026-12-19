@@ -33,7 +33,7 @@ assert.ok(app.includes("ruleProfile='france'")&&app.includes('profileTexts'),'Se
 assert.ok(html.includes('id="rules-profile"'),'Rules profile selector must exist');
 assert.ok(html.includes('id="deck-count"'),'Deck count must be configurable independently from the rule profile');
 assert.ok(app.includes('bjfr-deck-count'),'Deck count preference must persist locally');
-assert.ok(engine.includes('function createShoe(random=Math.random,decks=6)'),'Shoe creation must use selected deck count');
+assert.ok(fs.readFileSync('engine.js','utf8').includes('function createShoe(random=Math.random,decks=6)'),'Shoe creation must use selected deck count');
 assert.ok(html.includes('id="profile-description"'),'Profile explanation must exist');
 assert.ok(html.includes('id="profile-rule-details"'),'Profile-specific rules display must exist');
 assert.ok(html.includes('id="strategy-ev-values"'),'Advanced EV values must be displayed transparently');
