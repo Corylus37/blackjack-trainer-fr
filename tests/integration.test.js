@@ -19,13 +19,16 @@ const countButtons=[-1,0,1].map(value=>new FakeElement('',{value:String(value)})
 const academyButtons=['hit','stand','double','split'].map(action=>new FakeElement('',{action}));
 const document={
   getElementById:id=>elements.get(id)||new FakeElement(id),
-  querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[]
+  querySelectorAll:selector=>selector==='.tab'?tabs:selector==='.panel'?panels:selector==='.count-options button'?countButtons:selector==='.academy-options button'?academyButtons:[],
+  addEventListener(type,listener){if(type==='DOMContentLoaded')this.onReady=listener;},
+  querySelector(){return null;}
 };
 const store=new Map([['bjfr-deck-count','3'],['bjfr-session-v1',JSON.stringify({shoe:[{cut:true},{r:'2',s:'♠'}],cutReached:false,runningCount:0,bet:10,round:{dealer:[],dealerHole:null,hands:[{cards:[{r:'10',s:'♠'}],bet:10,done:false}],done:false},active:0,profileId:'france',decks:6})],['bjfr-progress-v1',JSON.stringify({xp:'not-a-number',hands:-4,wins:'invalid',dailyHands:NaN})]]);
 const localStorage={getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value))};
 const window={addEventListener(){}};
 const context={document,window,navigator:{language:'fr-FR',serviceWorker:{register:()=>Promise.resolve()}},localStorage,console,module:{exports:{}},Math,Date,MutationObserver:class{observe(){} disconnect(){}},Node:{TEXT_NODE:3,ELEMENT_NODE:1}};
 vm.runInNewContext(fs.readFileSync('i18n.js','utf8'),context);
+document.onReady?.();
 vm.runInNewContext(fs.readFileSync('engine.js','utf8'),context);
 const E=window.BJEngine;
 const shoeDeckCalls=[];
