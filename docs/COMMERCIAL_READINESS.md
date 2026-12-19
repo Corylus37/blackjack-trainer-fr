@@ -19,7 +19,9 @@
 
 - [ ] Validation indépendante des stratégies pour chaque profil, y compris les restrictions exactes de partage des As.
 - [ ] Comparer les tableaux avec des références publiées et des calculs indépendants.
-- [ ] Modéliser l'EV des splits.
+- [x] Implémenter une première EV conjointe des splits pour les paires non As en ENHC S17, deux mains maximum et sans re-séparation ; afficher un fallback sans EV partielle hors périmètre ou à la limite d'états.
+- [ ] Étendre la modélisation aux re-splits, aux As et aux profils hole-card/H17.
+- [ ] Faire valider indépendamment le solveur de split et ses hypothèses.
 - [ ] Compléter la modélisation des règles ENHC et hole-card dans tous les calculs, notamment les interactions entre peek, assurance, doubles et splits.
 - [x] Vérifier l'abandon facultatif : en ENHC uniquement si la carte visible du croupier n'est pas un As ; en hole-card après peek sans blackjack ; main initiale de deux cartes avant toute action ; restitution de 50 % ; EV exacte de −0,5 mise initiale comparée en mode avancé sur les mains non appariées ; comparaison omise sur les paires faute d'EV complète des splits.
 - [ ] Vérifier les EV, les paiements 3:2/6:5, les variantes avec/sans DAS, les conditions du double (deux cartes, hard 9–11, hard 10–11), les limites de partage 2/3/4 mains, le traitement des As séparés (une carte par As ou mains jouables), la re-séparation des As avec/sans option, l'assurance, les résultats et les cas limites pour chaque profil.
