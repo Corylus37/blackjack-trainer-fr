@@ -605,3 +605,25 @@ assert.ok(Math.abs(negativeLiveAceActual.values.split-negativeLiveAceExpected)<1
 E.setSplitAcesOneCard(true);E.setResplitAces(false);E.setMaxSplitHands(4);
 E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setMaxSplitHands(4);
 console.log('Split EV matches independent exhaustive physical-card enumeration in ENHC S17 scenarios.');
+
+
+// Terminal dealer settlement is permutation-invariant: canonical hand ordering
+// must preserve the exact EV in ENHC and hole-card table-state solvers.
+const terminalShoe=['2','3','4','5','6','7','10','J','Q','K'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const terminalHands=[
+  {cards:[{r:'8',s:'♠'},{r:'8',s:'♥'}],bet:1,done:true,fromSplit:true},
+  {cards:[{r:'9',s:'♦'},{r:'7',s:'♣'}],bet:2,done:true,fromSplit:true}
+];
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const terminalENHC=E.recommendTableComposition(terminalHands,0,'6',terminalShoe,'france');
+const terminalENHCReversed=E.recommendTableComposition([...terminalHands].reverse(),1,'6',terminalShoe,'france');
+assert.equal(terminalENHC.source,'table-split-composition','Terminal ENHC table must settle through the exact shared-shoe solver');
+assert.equal(terminalENHCReversed.source,'table-split-composition');
+assert.ok(Math.abs(terminalENHC.values.stand-terminalENHCReversed.values.stand)<1e-12,'ENHC dealer settlement must be invariant to terminal hand order');
+const terminalHole=E.recommendHoleCardTableComposition(terminalHands,0,'6',terminalShoe,{r:'5',s:'♠'},'usS17');
+const terminalHoleReversed=E.recommendHoleCardTableComposition([...terminalHands].reverse(),1,'6',terminalShoe,{r:'5',s:'♠'},'usS17');
+assert.equal(terminalHole.source,'table-split-composition','Terminal hole-card table must settle through the exact posterior solver');
+assert.equal(terminalHoleReversed.source,'table-split-composition');
+assert.ok(Math.abs(terminalHole.values.stand-terminalHoleReversed.values.stand)<1e-12,'Hole-card dealer settlement must be invariant to terminal hand order');
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+console.log('Terminal-hand permutation invariance tests passed.');
