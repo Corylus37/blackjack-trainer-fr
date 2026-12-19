@@ -284,7 +284,7 @@ const engine = (() => {
     const initial=[];
     for(let i=0;i<counts.length;i++)if(!forbidden.includes(i)&&counts[i])initial.push({counts:dec(counts,i),holeIndex:i,weight:counts[i]/allowedTotal});
     const MAX_STATES=250000;
-    let states=0,overflow=false;
+    let states=0,overflow=false,depthLogged=false;
     const dealerDepthMisses=Array(20).fill(0);
     const playerMemo=new Map(),dealerMemo=new Map();
     // Posterior weights are determined by each hole-card category and remaining
