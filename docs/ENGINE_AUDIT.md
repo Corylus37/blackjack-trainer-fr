@@ -102,6 +102,7 @@ La CI vérifie :
 - dans le solveur hole-card de séparation initiale, conservation du rang (ou de la valeur, selon la règle) qui peut reformer la paire et regroupement des autres rangs par valeur blackjack pendant les décisions du joueur ; agrégation par valeur dans les états terminaux du croupier. Le solveur hole-card de table en cours de manche conserve les 13 rangs, car plusieurs paires de rangs peuvent y rester actives ;
 - la comparaison à l'énumération physique indépendante et les tests de scénarios de partage/table restent exécutés après cette agrégation ;
 - affichage explicite du périmètre Phase A et fallback sans EV en cas de configuration non prise en charge ou de dépassement du plafond d'états ;
+- contrôles métamorphiques d'invariance des EV exactes : permutation de l'ordre des cartes pour les compositions ENHC, hole-card S17 et split ENHC, puis permutation de l'ordre des mains et du sabot pour les solveurs de table ENHC et hole-card S17/H17 ; ces tests de propriété internes complètent les références physiques, sans constituer une validation indépendante ;
 - abandon ENHC autorisé uniquement si la carte visible du croupier n'est pas un As, avec restitution exacte de 50 % de la mise.
 - arrêt automatique des mains séparées atteignant 21 et règlement à 1:1 ;
 - dénominateur du compte réel incluant la carte fermée après atteinte de la carte de coupe ;
