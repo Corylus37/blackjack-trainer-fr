@@ -33,7 +33,7 @@ L'EV de l'assurance est calculée séparément à partir des cartes invisibles, 
 
 Limites :
 - EV du split et des re-splits calculée en ENHC S17, As compris ; le conseil en cours de manche utilise l'état complet de la table et respecte les options de traitement des As (Phases A à C) ;
-- pour les profils hole-card/H17, les As et les sabots dépassant le plafond de 250 000 états, stratégie de split issue du tableau de référence sans EV affichée ; le sabot complet de six jeux atteint actuellement ce plafond.
+- pour les sabots dépassant le plafond de 250 000 états, stratégie de split issue du tableau de référence sans EV affichée ; les profils hole-card/peek S17 et H17 sont désormais couverts par les solveurs initiaux et de table D1/D2.
 - aucun profil H17 sans carte fermée n'est actuellement fourni ;
 - aucun résultat n'a été validé par un audit externe indépendant.
 
