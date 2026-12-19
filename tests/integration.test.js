@@ -696,6 +696,7 @@ assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceWarning),"In
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('es');
 assert.equal(enhcInsuranceEVContext.window.BJFR_I18N.t(enhcInsuranceWarning),'Seguro — EV exacto no disponible con ENHC: la segunda carta del crupier se reparte después de las decisiones del jugador; las cartas que pida pueden cambiar la probabilidad.','The ENHC EV limitation must be translated into Spanish');
 enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
+enhcInsuranceEVContext.window.BJFR_I18N.setLanguage('en');
 enhcInsuranceEVElements.get('strategy-mode-toggle').click();
 assert.equal(enhcInsuranceEVElements.get('strategy-mode-toggle').textContent,'Advanced mode: off','Language switch remains functional after ENHC insurance warning');
 console.log('ENHC insurance EV scope warning passed.');
