@@ -80,7 +80,7 @@ La CI vérifie :
 - invariance de l'EV de règlement du croupier à la permutation des mains déjà terminées, en ENHC et hole-card ; les signatures de ces états terminaux sont canonisées avant mémoïsation ;
 - invariance de l'EV lorsque le total d'une main déjà bustée varie (par exemple 22 ou 25), en ENHC et hole-card ; seul l'état « bust » est pertinent pour le règlement du croupier ;
 - invariance de l'EV terminale du croupier lors du remplacement d'une carte de valeur 10 par 10/J/Q/K, en ENHC et hole-card ; la carte fermée latente est également couverte, une fois toutes les décisions du joueur terminées ;
-- dans les solveurs hole-card de partage et de table, agrégation des tirages terminaux 10/J/Q/K en une branche pondérée par leur effectif cumulé ; les 13 catégories restent distinctes pendant les décisions du joueur et la mise à jour du posterior de la carte fermée ;
+- dans le solveur hole-card de séparation initiale, conservation du rang (ou de la valeur, selon la règle) qui peut reformer la paire et regroupement des autres rangs par valeur blackjack pendant les décisions du joueur ; agrégation par valeur dans les états terminaux du croupier. Le solveur hole-card de table en cours de manche conserve les 13 rangs, car plusieurs paires de rangs peuvent y rester actives ;
 - la comparaison à l'énumération physique indépendante et les tests de scénarios de partage/table restent exécutés après cette agrégation ;
 - affichage explicite du périmètre Phase A et fallback sans EV en cas de configuration non prise en charge ou de dépassement du plafond d'états ;
 - abandon ENHC autorisé uniquement si la carte visible du croupier n'est pas un As, avec restitution exacte de 50 % de la mise.

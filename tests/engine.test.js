@@ -179,6 +179,9 @@ const h17AceSplit=E.recommendComposition(c('A','A'),'A',[{r:'2',s:'♠'},{r:'3',
 assert.equal(h17AceSplit.source,'split-composition','US H17 ace pairs receive split EV when the hole card is supplied');
 assert.ok(Number.isFinite(h17AceSplit.values.split),'US H17 ace split EV must be finite');
 assert.equal(E.recommendComposition(c('A','A'),'A',[{r:'2',s:'♠'},{r:'3',s:'♥'},{r:'2',s:'♦'},{r:'10',s:'♠'}],'usS17').source,'basic-pair','US split EV remains unavailable without the hidden hole card');
+const groupedTenHoleSplit=E.recommendComposition(c('8','8'),'6',[{r:'10',s:'♠'},{r:'J',s:'♥'},{r:'Q',s:'♦'}],'usS17',false,{r:'K',s:'♣'});
+assert.equal(groupedTenHoleSplit.source,'split-composition','Non-pair ten-value ranks remain equivalent during hole-card split EV');
+assert.equal(groupedTenHoleSplit.values.split,2,'Four ten-value cards yield two split 18s against a dealer 16 that busts on the last ten');
 E.setMaxSplitHands(4);
 
 for(const value of Object.values(usComposition.values))assert.ok(Number.isFinite(value),'US EV values must be finite');
