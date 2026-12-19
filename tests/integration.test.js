@@ -344,3 +344,19 @@ elements.get('split').click();
 elements.get('stand').click();elements.get('stand').click();
 assert.equal(elements.get('deal').disabled,false,'Both split hands settle after the dealer completes the shared shoe');
 console.log('Phase A split EV UI and settlement integration passed.');
+ 
+// Phase B2: live re-split advice must use every hand in the current round.
+elements.get('max-split-hands').value='3';elements.get('max-split-hands').change();
+E.createShoe=()=>[
+  {r:'8',s:'♠'},{r:'6',s:'♦'},{r:'8',s:'♥'},
+  {r:'8',s:'♣'},{r:'10',s:'♠'},
+  {r:'10',s:'♦'},{r:'2',s:'♣'},{r:'3',s:'♦'},{r:'4',s:'♥'},{r:'5',s:'♠'},{r:'6',s:'♣'},{r:'7',s:'♦'},{r:'9',s:'♥'},{r:'A',s:'♠'}
+];
+elements.get('new-shoe').click();elements.get('deal').click();elements.get('split').click();
+assert.equal(elements.get('hand-index').textContent,'· 1/2','The first split hand remains active for the live re-split decision');
+assert.equal(elements.get('player-total').textContent,'Total : 16','The first split hand is a pair of eights after its draw');
+assert.ok(elements.get('strategy-detail').textContent.includes('état complet de la table'),'Live re-split advice identifies its complete table-state calculation');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Séparer '),'The live table EV panel includes the re-split action value');
+elements.get('max-split-hands').value='2';elements.get('max-split-hands').change();
+console.log('Phase B2 live table re-split advice integration passed.');
+
