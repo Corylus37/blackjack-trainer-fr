@@ -121,6 +121,15 @@ for(const decks of [1,2,4,6,8]){
 assert.throws(()=>E.createShoe(Math.random,0),RangeError);
 for(const unsupported of [3,5,7,9]) assert.throws(()=>E.createShoe(Math.random,unsupported),RangeError,`Unsupported deck count ${unsupported} must be rejected by the engine`);
 assert.ok(fullShoeAdvice&&['hit','stand','double'].includes(fullShoeAdvice.action),'Full six-deck composition must be evaluated');
+const fullHoleShoe=E.createShoe(()=>0.5).filter(card=>!card.cut);
+for(const rank of ['10','6','10','5']){
+  const index=fullHoleShoe.findIndex(card=>card.r===rank);
+  assert.notEqual(index,-1,'Full-shoe hole-card scenario must contain the known '+rank+' card');
+  fullHoleShoe.splice(index,1);
+}
+const fullHoleAdvice=E.recommendComposition(c('10','6'),'10',fullHoleShoe,'usS17',false,{r:'5',s:'♠'});
+assert.ok(fullHoleAdvice&&fullHoleAdvice.source==='composition','A full six-deck hole-card/peek composition must return a complete EV rather than freeze or silently fall back');
+
 assert.equal(E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A')).source,'split-cap','A re-split search that exceeds the state cap must not display partial EV');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'france').source,'split-cap','French same-value tens enter the exact split solver and fall back explicitly at the state cap');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'composition','US same-rank split rules must not treat ten and jack as a pair');
