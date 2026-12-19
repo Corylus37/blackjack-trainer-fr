@@ -167,6 +167,7 @@ if(frenchTenSplit.source==='split-composition')assert.ok(Number.isFinite(frenchT
 else assert.equal(frenchTenSplit.values,undefined,'A capped French ten-value split must not expose partial EV');
 assert.equal(E.recommendComposition(c('10','J'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'}).source,'composition','US same-rank split rules must not treat ten and jack as a pair');
 const usSmallHoleSplit=E.recommendComposition(c('8','8'),'6',c('2','3','4','5','6','7','8','9','10','A'),'usS17',false,{r:'2',s:'♦'});
+console.log('Small-shoe US hole-card split result:',usSmallHoleSplit?.source);
 assert.ok(['split-composition','split-cap'].includes(usSmallHoleSplit?.source),'US hole-card split must return a complete EV or explicit cap');
 if(usSmallHoleSplit.source==='split-composition')assert.ok(Number.isFinite(usSmallHoleSplit.values.split),'Completed US hole-card split EV must be finite');
 else assert.equal(usSmallHoleSplit.values,undefined,'A capped US hole-card split must not expose partial EV');
