@@ -45,9 +45,17 @@ assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : d�
 window.BJFR_I18N.setLanguage('en');
 assert.ok(elements.get('level-label').textContent.startsWith('Level '),'Dynamic level labels refresh when switching to English');
 assert.ok(elements.get('daily-progress').textContent.endsWith('hands'),'Daily challenge labels refresh when switching to English');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer le paiement du blackjack.'),'Finish the hand before changing the blackjack payout.','Blackjack payout change notice must translate to English');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la limite de partage.'),'Finish the hand before changing the split-hand limit.','Split limit change notice must translate to English');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer les conditions du double.'),'Finish the hand before changing the doubling conditions.','Double rule change notice must translate to English');
+assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Next card (3/10)','Dynamic sequence next-card label must translate to English');
 window.BJFR_I18N.setLanguage('es');
 assert.ok(elements.get('level-label').textContent.startsWith('Nivel '),'Dynamic level labels refresh when switching to Spanish');
 assert.ok(elements.get('daily-progress').textContent.endsWith('manos'),'Daily challenge labels refresh when switching to Spanish');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer le paiement du blackjack.'),'Termina la mano antes de cambiar el pago del blackjack.','Blackjack payout change notice must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer la limite de partage.'),'Termina la mano antes de cambiar el límite de manos divididas.','Split limit change notice must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('Termine la manche avant de changer les conditions du double.'),'Termina la mano antes de cambiar las condiciones para doblar.','Double rule change notice must translate to Spanish');
+assert.equal(window.BJFR_I18N.t('Carte suivante (3/10)'),'Carta siguiente (3/10)','Dynamic sequence next-card label must translate to Spanish');
 window.BJFR_I18N.setLanguage('fr');
 assert.ok(elements.get('level-label').textContent.startsWith('Niveau '),'Dynamic level labels return to French');
 
