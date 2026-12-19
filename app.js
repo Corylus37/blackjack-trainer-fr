@@ -73,6 +73,7 @@
       if(!round||typeof round!=='object'||!Array.isArray(round.dealer)||!round.dealer.length||!round.dealer.every(card=>validCard(card))||!Array.isArray(round.hands)||!round.hands.length)return false;
       if(session.active>=round.hands.length||round.hands.length>(session.maxSplitHands??4))return false;
       if(!round.hands.every(hand=>hand&&Array.isArray(hand.cards)&&hand.cards.length>0&&hand.cards.every(card=>validCard(card))&&Number.isFinite(hand.bet)&&hand.bet>0&&typeof hand.done==='boolean'&&(hand.surrendered===undefined||typeof hand.surrendered==='boolean')&&(hand.locked===undefined||typeof hand.locked==='boolean')&&(hand.fromSplit===undefined||typeof hand.fromSplit==='boolean')&&(hand.fromAces===undefined||typeof hand.fromAces==='boolean')))return false;
+      if(round.hands.some(hand=>(hand.fromAces&&!hand.fromSplit)||(hand.locked&&(!hand.fromSplit||!hand.fromAces||session.splitAcesOneCard===false||hand.cards.length!==2))||(hand.locked&&!hand.done&&!(session.resplitAces===true&&hand.cards.every(card=>card.r==='A')))))return false;
       if(round.dealerHole!==null&&round.dealerHole!==undefined&&!validCard(round.dealerHole))return false;
       const profile=E.PROFILES[session.profileId||ruleProfile]||E.PROFILES.france;
       if(profile.holeCard&&!round.done&&!round.dealerHole)return false;
