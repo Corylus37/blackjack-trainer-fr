@@ -344,7 +344,7 @@
       'profile.notice.frenchSplitLimit':'The split-hand limit differs from the French reference profile.',
       'profile.notice.frenchResplitAces':'Ace resplitting differs from the French reference profile.',
       'profile.notice.frenchSplitAces':'Playable split aces differ from the French reference profile.',
-      'profile.notice.enhcSurrender':'With ENHC, late surrender is offered only when the dealer upcard is not an ace.'
+      'profile.notice.enhcSurrender':'With ENHC, late surrender is offered only when the dealer upcard is not an ace.',
       'profile.badge':'{profile} · {decks} {deckUnit} · {payout} · DAS {das} · {splitLimit} hands · RAA {resplitAces} · {doubleMode} · {splitAces} · Late surrender {surrender}',
       'profile.deckUnit.one':'deck',
       'profile.deckUnit.many':'decks',
@@ -376,7 +376,7 @@
       'profile.notice.frenchSplitLimit':'El límite de manos divididas difiere del perfil de referencia francés.',
       'profile.notice.frenchResplitAces':'Volver a dividir ases difiere del perfil de referencia francés.',
       'profile.notice.frenchSplitAces':'Permitir jugar normalmente los ases divididos difiere del perfil de referencia francés.',
-      'profile.notice.enhcSurrender':'Con ENHC, la rendición tardía solo se ofrece cuando la carta descubierta del crupier no es un as.'
+      'profile.notice.enhcSurrender':'Con ENHC, la rendición tardía solo se ofrece cuando la carta descubierta del crupier no es un as.',
       'profile.badge':'{profile} · {decks} {deckUnit} · {payout} · DAS {das} · {splitLimit} manos · RAA {resplitAces} · {doubleMode} · {splitAces} · Rendición tardía {surrender}',
       'profile.deckUnit.one':'mazo',
       'profile.deckUnit.many':'mazos',
