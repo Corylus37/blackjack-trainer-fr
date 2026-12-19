@@ -411,7 +411,6 @@ const liveBest=Object.entries(liveExpected).filter(([action,value])=>value!==nul
 assert.equal(liveActual.action,liveBest,'Live table action recommendation must match the independent physical-card reference');
 E.setMaxSplitHands(4);
 
-const aceRanks=['A','10','J','Q','K','10'];
 const acePhysicalShoe=[{r:'A',s:'♦'},{r:'10',s:'♠'},{r:'J',s:'♠'},{r:'Q',s:'♠'},{r:'K',s:'♠'},{r:'10',s:'♥'}];
 const acePair=[{r:'A',s:'♠'},{r:'A',s:'♥'}];
 const aceSplitCases=[
@@ -438,6 +437,12 @@ const liveAceActual=E.recommendTableComposition(liveAceHands,1,'6',liveAceShoe,'
 assert.equal(liveAceActual.source,'table-split-composition','Live locked ace pairs must be evaluated when ace resplitting is enabled');
 assert.equal(liveAceActual.action,'split','A locked ace pair must only recommend the forced re-split');
 assert.ok(Math.abs(liveAceActual.values.split-liveAceExpected)<1e-10,'Live ace re-split EV must match independent physical-card enumeration');
+const negativeLiveAceExpected=physicalAceSplitContinuation(liveAceHands,1,['10','J','Q'].map((r,i)=>({r,s:['♠','♥','♦'][i]})),'A',{oneCard:true,resplit:true,maxHands:3});
+const negativeLiveAceActual=E.recommendTableComposition(liveAceHands,1,'A',['10','J','Q'].map((r,i)=>({r,s:['♠','♥','♦'][i]})),'france');
+assert.equal(negativeLiveAceActual.source,'table-split-composition');
+assert.equal(negativeLiveAceExpected,-3,'Independent physical-card reference must resolve the dealer natural against all three hands');
+assert.ok(Math.abs(negativeLiveAceActual.values.split-negativeLiveAceExpected)<1e-10,'Negative forced ace re-split EV must match physical-card enumeration');
+
 E.setSplitAcesOneCard(true);E.setResplitAces(false);E.setMaxSplitHands(4);
 E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setMaxSplitHands(4);
 console.log('Split EV matches independent exhaustive physical-card enumeration in ENHC S17 scenarios.');
