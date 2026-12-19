@@ -148,6 +148,6 @@ assert.ok(sw.includes('blackjack-trainer-global-v19'),'The service-worker cache 
 assert.ok(app.includes("advice?.source==='split-cap'")&&app.includes('aucune EV partielle affichée'),'The interface must explain a state-cap fallback without exposing partial EV');
 assert.ok(fs.readFileSync('engine.js','utf8').includes('function recommendTableComposition'),'The engine must expose exact live table-state split EV');
 assert.ok(app.includes("advice?.source==='table-split-composition'")&&app.includes('état complet de la table'),'The table must identify live re-split advice based on the complete round state');
-assert.ok(app.includes("advice?.source==='table-split-cap'")&&app.includes('aucune EV partielle affichée'),'The live table solver must fall back explicitly at the state cap');
+assert.ok(app.includes("tableAdvice?.source==='table-split-cap'")&&app.includes('aucune EV partielle affichée'),'The live table solver must fall back explicitly at the state cap');
 assert.ok(i18n.includes('Re-split EV is calculated from the complete table state')&&i18n.includes('El EV de la nueva división se calcula con el estado completo'),'Live table re-split advice must be translated into English and Spanish');
 
