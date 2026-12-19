@@ -117,21 +117,25 @@ assert.equal(elements.get('deck-count').value,'2','Unsupported deck counts canno
 
 // A split 10 + ace is a regular 21, not a natural blackjack in the live EV advisor.
 E.createShoe=()=>[
-  {r:'10',s:'♣'},{r:'10',s:'♦'},{r:'2',s:'♥'},{r:'A',s:'♠'},
+  {r:'2',s:'♦'},{r:'10',s:'♣'},{r:'6',s:'♥'},{r:'A',s:'♠'},
   {r:'10',s:'♥'},{r:'6',s:'♦'},{r:'10',s:'♠'}
 ];
 elements.get('rules-profile').value='france';elements.get('rules-profile').change();
 elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.ok(elements.get('profile-description').textContent.includes('Nombre de jeux personnalisé'),'Non-six-deck French-inspired configurations must be identified as custom');
 elements.get('deck-count').value='6';elements.get('deck-count').change();
+elements.get('reset-bankroll').click();
 assert.equal(elements.get('strategy-mode-toggle').textContent,'Mode avancé : activé','Advanced EV mode remains enabled for the split-hand test');
 elements.get('deal').click();
 assert.equal(elements.get('player-total').textContent,'Total : 20','Deterministic pair of tens is dealt');
 elements.get('split').click();
-assert.equal(elements.get('player-total').textContent,'Total : 21','First split hand receives an ace');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Rester +1.000'),'Split 21 is valued as an ordinary even-money win');
-assert.ok(!elements.get('strategy-ev-values').textContent.includes('Blackjack naturel'),'Split 21 must not be labelled as a natural blackjack');
-console.log('Split 21 live EV advisor correctly uses even-money settlement.');
+assert.equal(elements.get('hand-index').textContent,'· 2/2','A split hand reaching 21 must finish automatically and advance to the next hand');
+assert.equal(elements.get('player-total').textContent,'Total : 16','The second split hand becomes active after the first reaches 21');
+assert.equal(elements.get('double').disabled,false,'The active 16-point hand may still double when the bankroll permits');
+elements.get('stand').click();
+assert.equal(elements.get('deal').disabled,false,'Both split hands settle after the remaining hand stands');
+assert.equal(elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ',''),'1000','A split 21 wins even money, never the natural 3:2 premium');
+console.log('Split 21 auto-stands, advances correctly and settles at even money.');
 
 // A restored shoe must still contain its cut card unless that card was already reached.
 const elements2=new Map(ids.map(id=>[id,new FakeElement(id)]));
