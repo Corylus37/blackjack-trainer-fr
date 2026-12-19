@@ -565,7 +565,7 @@ const initialSurrenderBet=Number(elements.get('bet-value').textContent);
 elements.get('deal').click();
 assert.equal(elements.get('surrender').disabled,false,'Late surrender is available before acting on an original two-card hand');
 assert.ok(elements.get('strategy-advice').textContent.includes('ABANDONNER'),'Advanced strategy compares late surrender on an eligible non-pair hand');
-assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0.500'),'The interface displays the exact half-bet surrender EV');
+assert.ok(elements.get('strategy-ev-values').textContent.includes('Abandonner -0,500'),'The interface displays the exact half-bet surrender EV');
 elements.get('surrender').click();
 assert.equal(Number(store.get('bjfr-bankroll')),bankrollBeforeSurrender-initialSurrenderBet/2,'Late surrender returns half the original wager');
 assert.equal(JSON.parse(store.get('bjfr-session-v1')).round.hands[0].surrendered,true,'The surrendered hand is recorded in the local session');
