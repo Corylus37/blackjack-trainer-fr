@@ -105,7 +105,7 @@ assert.equal(elements.get('dealer-total').textContent,'Total : 19','H17 dealer m
 console.log('H17 dealer soft-17 gameplay passed.');
 elements.get('deck-count').value='2';elements.get('deck-count').change();
 assert.equal(store.get('bjfr-deck-count'),'2','Deck count selection persists locally');
-assert.ok(elements.get('profile-badge').textContent.endsWith('2 jeu(x)'),'Profile badge reflects independently selected deck count');
+assert.ok(elements.get('profile-badge').textContent.includes('2 jeu(x)'),'Profile badge reflects independently selected deck count independently of payout');
 assert.ok(elements.get('table-hint').textContent.includes('Sabot de 2 jeux'),'Table hint must reflect the selected deck count');
 const originalShoeFactory=E.createShoe;
 let sequenceDeckCount=null;
@@ -177,3 +177,20 @@ assert.equal(elements.get('decks-left').textContent,'0,4','The hidden dealer car
 assert.equal(elements.get('running-count').textContent,-1,'The hidden dealer card must not enter the running count before reveal');
 assert.equal(elements.get('true-count').textContent,'-2,7','True count must use the unseen dealer hole card in its denominator');
 console.log('True-count denominator includes the hidden dealer card after the cut.');
+
+// A 6:5 natural payout is independent of the selected rule profile and settles correctly.
+elements.get('stand').click();
+elements.get('reset-bankroll').click();
+elements.get('rules-profile').value='france';elements.get('rules-profile').change();
+elements.get('blackjack-payout').value='1.2';elements.get('blackjack-payout').change();
+assert.equal(store.get('bjfr-blackjack-payout'),'1.2','The blackjack payout preference persists locally');
+assert.equal(E.getProfile('france').blackjackPayout,1.2,'The engine receives the independent 6:5 payout');
+assert.ok(elements.get('profile-description').textContent.includes('6:5'),'The selected payout is described in the active profile');
+assert.equal(elements.get('french-rule-list').hidden,true,'A non-French 6:5 payout must not be presented as the French regulatory profile');
+E.createShoe=()=>[{r:'9',s:'♦'},{r:'K',s:'♣'},{r:'6',s:'♥'},{r:'A',s:'♠'}];
+elements.get('new-shoe').click();elements.get('deal').click();
+assert.equal(elements.get('bankroll').textContent.replaceAll(' ','').replaceAll(' ',''),'1012','A 6:5 natural returns 2.2 times the initial bet');
+assert.equal(JSON.parse(store.get('bjfr-session-v1')).blackjackPayout,1.2,'Saved sessions record the payout used for settlement');
+elements.get('blackjack-payout').value='1.5';elements.get('blackjack-payout').change();
+assert.equal(store.get('bjfr-blackjack-payout'),'1.5','The payout can be restored to the default 3:2');
+console.log('Independent 6:5 payout, EV and natural settlement passed.');

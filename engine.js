@@ -19,7 +19,9 @@ const engine = (() => {
     usS17: {id:'usS17',name:'US-style — configuration S17 · carte fermée',decks:6,dealerSoft17:'stand',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false},
     usH17: {id:'usH17',name:'US-style — configuration H17 · carte fermée',decks:6,dealerSoft17:'hit',holeCard:true,noHoleCard:false,doubleMode:'any-two',doubleAfterSplit:true,surrender:false,blackjackPayout:1.5,splitAcesOneCard:true,resplitAces:false,splitByValue:false}
   };
-  const getProfile = id => PROFILES[id] || PROFILES.france;
+  let activeBlackjackPayout=1.5;
+  const getProfile = id => ({...(PROFILES[id] || PROFILES.france),blackjackPayout:activeBlackjackPayout});
+  function setBlackjackPayout(value){const payout=Number(value);if(payout!==1.5&&payout!==1.2)throw new RangeError('Blackjack payout must be 3:2 or 6:5');activeBlackjackPayout=payout;return payout;}
   function canSplit(cards,profileId='france'){
     if(!Array.isArray(cards)||cards.length!==2)return false;
     const p=getProfile(profileId);
@@ -173,8 +175,8 @@ const engine = (() => {
     let raw=0,aces=0;
     for(const card of cards){raw+=card.r==='A'?1:rankValue(card.r);if(card.r==='A')aces++;}
     const playerNatural=!fromSplit&&cards.length===2&&handTotal(raw,aces)===21;
+    if(playerNatural)return {action:'stand',source:'composition',values:{stand:profile.blackjackPayout,hit:null,double:null}};
     const stand=standEV(initial,raw,aces);
-    if(playerNatural)return {action:'stand',source:'composition',values:{stand,hit:null,double:null}};
     let hit=0,double=0;
     for(const branch of drawBranches(initial)){
       const i=branch.index,nextRaw=raw+cardRaw(i),nextAces=aces+cardAce(i),value=handTotal(nextRaw,nextAces);
@@ -211,14 +213,14 @@ const engine = (() => {
       const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n+'|'+playerTotal+'|'+(playerNatural?1:0);
       if(dealerMemo.has(key))return dealerMemo.get(key);
       const t=total(raw,aces);
-      if(t>21){const result=playerNatural?1.5:1;dealerMemo.set(key,result);return result;}
+      if(t>21){const result=playerNatural?profile.blackjackPayout:1;dealerMemo.set(key,result);return result;}
       if(t>=17){
         const dealerNatural=n===2&&t===21;
-        const result=playerNatural?(dealerNatural?0:1.5):(dealerNatural?-1:t>playerTotal?-1:t<playerTotal?1:0);
+        const result=playerNatural?(dealerNatural?0:profile.blackjackPayout):(dealerNatural?-1:t>playerTotal?-1:t<playerTotal?1:0);
         dealerMemo.set(key,result);return result;
       }
       let ev=0,left=cs.reduce((a,b)=>a+b,0);
-      if(!left)return playerNatural?1.5:(total(raw,aces)>playerTotal?-1:total(raw,aces)<playerTotal?1:0);
+      if(!left)return playerNatural?profile.blackjackPayout:(total(raw,aces)>playerTotal?-1:total(raw,aces)<playerTotal?1:0);
       for(let i=0;i<cs.length;i++)if(cs[i]){
         ev+=(cs[i]/left)*dealerEV(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,playerTotal,playerNatural);
       }
@@ -258,7 +260,7 @@ const engine = (() => {
     if(cards.length===2&&double>values[action]+1e-10)action='double';
     return {action,source:'composition',values};
   }
-  return {SUITS,RANKS,PROFILES,getProfile,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
+  return {SUITS,RANKS,PROFILES,getProfile,setBlackjackPayout,canSplit,hiLo,value,total,isSoft,isNatural,rankValue,shuffle,createShoe,recommend,recommendComposition,dealerShouldHit,insuranceEV,nextActiveIndex,settle};
 })(); 
 if(typeof module!=='undefined'&&module.exports) module.exports=engine;
 if(typeof window!=='undefined') window.BJEngine=engine;
