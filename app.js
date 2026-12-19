@@ -53,7 +53,7 @@
       return RANKS.includes(card.r)&&SUITS.includes(card.s)&&card.cut!==true;
     };
     if(!session||typeof session!=='object'||!Array.isArray(session.shoe)||!session.shoe.length||!session.shoe.every(card=>validCard(card,true)))return false;
-    if(typeof session.cutReached!=='boolean'||!Number.isSafeInteger(session.runningCount)||!Number.isFinite(session.bet)||session.bet<1||session.bet>500)return false;
+    if(typeof session.cutReached!=='boolean'||!Number.isSafeInteger(session.runningCount)||!Number.isFinite(session.bet)||session.bet<=0||session.bet>500)return false;
     const cutCards=session.shoe.filter(card=>card.cut===true).length;
     if(cutCards!==(session.cutReached?0:1))return false;
     if(!Number.isInteger(session.active)||session.active<0)return false;
