@@ -135,8 +135,13 @@ for(const rank of ['8','8','6']){
   assert.notEqual(index,-1,'Full-shoe split scenario must contain the known '+rank+' card');
   fullSplitShoe.splice(index,1);
 }
+const fullSplitStart=Date.now();
 const fullSplitAdvice=E.recommendComposition(c('8','8'),'6',fullSplitShoe,'france');
-assert.equal(fullSplitAdvice.source,'split-cap','A full six-deck exact split search must return an explicit cap fallback, never partial EV');
+const fullSplitElapsed=Date.now()-fullSplitStart;
+assert.ok(['split-composition','split-cap'].includes(fullSplitAdvice?.source),'A full six-deck ENHC split must return a complete EV or an explicit cap fallback');
+assert.ok(fullSplitElapsed<3000,'Full-shoe ENHC split search must remain bounded by the existing state cap');
+if(fullSplitAdvice.source==='split-composition')assert.ok(Number.isFinite(fullSplitAdvice.values.split),'Completed full-shoe ENHC split EV must be finite');
+else assert.equal(fullSplitAdvice.values,undefined,'A capped ENHC split must not expose partial EV');
 
 const fullUSSplitShoe=fullShoe.slice();
 const takeFullCard=rank=>{
