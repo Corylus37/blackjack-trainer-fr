@@ -665,6 +665,7 @@ const aceSplitCases=[
   {name:'one card after split aces, no resplit',shoe:['10','J','Q','K'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i]})),options:{oneCard:true,resplit:false,maxHands:4}},
   {name:'one card after split aces with ace resplit',shoe:acePhysicalShoe,options:{oneCard:true,resplit:true,maxHands:3}},
   {name:'ace resplit disabled by two-hand cap',shoe:acePhysicalShoe,options:{oneCard:true,resplit:true,maxHands:2}},
+  {name:'one locked ace hand completes when an earlier resplit fills the four-hand limit',shoe:[{r:'A',s:'♦'},{r:'A',s:'♣'},{r:'A',s:'♠'},{r:'2',s:'♦'},{r:'3',s:'♥'},{r:'4',s:'♣'}],options:{oneCard:true,resplit:true,maxHands:4}},
   {name:'playable split aces without one-card restriction',shoe:['2','10','3','J','4','Q'].map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]})),options:{oneCard:false,resplit:false,maxHands:4}}
 ];
 for(const scenario of aceSplitCases){
