@@ -846,7 +846,31 @@ const metamorphicSplitShoe=['2','3','4','5','6','7','8','9','10','A'].map((r,i)=
 const metamorphicSplit=E.recommendComposition(metamorphicSplitHand,'6',metamorphicSplitShoe,'france');
 assert.equal(metamorphicSplit.source,'split-composition','Finite-shoe split permutation fixture must complete exactly');
 assertSameComposition(E.recommendComposition(permutation(metamorphicSplitHand),'6',permutation(metamorphicSplitShoe),'france'),metamorphicSplit,'ENHC split permutation');
+
 console.log('Exact ENHC, hole-card and split EVs are invariant to shoe/hand order.');
+
+// Untouched future hands may be canonicalized only when none can still use a
+// shared split slot. With no pending pair, swapping their labels must preserve
+// the exact action values under an independent physical-card enumeration.
+E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const safeOrderHands=[
+  {cards:[{r:'10',s:'♠'},{r:'6',s:'♦'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'8',s:'♥'},{r:'10',s:'♣'}],bet:1,done:false,fromSplit:true},
+  {cards:[{r:'9',s:'♦'},{r:'7',s:'♠'}],bet:1,done:false,fromSplit:true}
+];
+const safeOrderShoe=['2','3','4','5','6','7','8','9','10','A'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]}));
+const safeOrderExpected=physicalLiveTableActionReference(safeOrderHands,0,safeOrderShoe,'6','any-two',true,4);
+const safeOrderActual=E.recommendTableComposition(safeOrderHands,0,'6',safeOrderShoe,'france');
+const safeOrderVariant=[safeOrderHands[0],safeOrderHands[2],safeOrderHands[1]];
+const safeOrderVariantExpected=physicalLiveTableActionReference(safeOrderVariant,0,safeOrderShoe,'6','any-two',true,4);
+const safeOrderVariantActual=E.recommendTableComposition(safeOrderVariant,0,'6',safeOrderShoe,'france');
+for(const action of ['stand','hit','double','split']){
+  if(safeOrderExpected[action]!==null)assert.ok(Math.abs(safeOrderActual.values[action]-safeOrderExpected[action])<1e-10,'Safe-order '+action+' must match physical reference');
+  if(safeOrderVariantExpected[action]!==null)assert.ok(Math.abs(safeOrderVariantActual.values[action]-safeOrderVariantExpected[action])<1e-10,'Permuted safe-order '+action+' must match physical reference');
+  if(safeOrderExpected[action]!==null)assert.ok(Math.abs(safeOrderVariantActual.values[action]-safeOrderActual.values[action])<1e-10,'Future-hand order is irrelevant without pending resplits for '+action);
+}
+console.log('Future-hand canonicalization is restricted to states without pending resplit competition.');
+
 
 
 // Live-table metamorphic checks: permuting the shoe and moving the active
