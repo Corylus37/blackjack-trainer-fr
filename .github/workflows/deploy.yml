@@ -35,7 +35,7 @@ jobs:
       - name: Benchmark exact six-deck three-hand split
         if: startsWith(github.head_ref, 'research/native-split-solver')
         continue-on-error: true
-        run: /tmp/split-solver-native 0 8 6 3 1 1 0 0 1 2 11 24 24 24 24 24 23 24 22 24 96
+        run: /tmp/split-solver-native 6 8 6 3 1 1 0 0 1 2 11 24 24 24 24 24 23 24 22 24 96
       - name: Benchmark full six-deck native split (diagnostic)
         if: startsWith(github.head_ref, 'research/native-split-solver')
         continue-on-error: true
