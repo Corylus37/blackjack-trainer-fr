@@ -325,52 +325,43 @@ const engine = (() => {
     }
     function dealerScenarioEV(cs,holeIndex,hands,cardsLeft){
       const raw=dealerRaw+cardRaw(holeIndex),aces=dealerAces+cardAce(holeIndex);
-      // Dealer outcomes depend only on the residual shoe and dealer state,
-      // never on the player's final totals or wagers. Cache that distribution
-      // once and settle each player state against it afterwards.
-      function recurse(shoe,dRaw,dAces,n,cardsLeft){
-        const dealerCounts=shoe.slice(0,9).concat(shoe[9]+shoe[10]+shoe[11]+shoe[12]);
-        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
-        const key=dealerCounts.join(',')+'|'+value+'|'+(soft?1:0)+'|'+Math.min(n,3);
+      function recurse(shoe,playerHands,dRaw,dAces,n,cardsLeft){
+        const finals=playerHands.map(h=>Math.min(handTotal(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
+        const dealerCounts=Array(10).fill(0);
+        for(let i=0;i<shoe.length;i++)dealerCounts[categories[i].raw-1]+=shoe[i];
+        const key=dealerCounts.join(',')+'|'+handTotal(dRaw,dAces)+'|'+(dAces>0&&dRaw+10<=21?1:0)+'|'+finals;
         if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;return null;}
-        const distribution=new Float64Array(24);
-        if(value>21)distribution[1]=1;
-        else if(n===2&&value===21)distribution[0]=1;
-        else{
-          const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
-          if(!mustHit)distribution[value+2]=1;
-          else if(!cardsLeft)distribution[value+2]=1;
-          else{
-            const left=cardsLeft;
-            // Ten/J/Q/K remain interchangeable while only the dealer draws.
-            for(let i=0;i<9;i++)if(shoe[i]){
-              const next=recurse(dec(shoe,i),dRaw+cardRaw(i),dAces+cardAce(i),n+1,cardsLeft-1);
-              if(next===null)return null;
-              const probability=shoe[i]/left;
-              for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
-            }
-            const tenCount=shoe[9]+shoe[10]+shoe[11]+shoe[12];
-            if(tenCount){
-              let tenIndex=9;while(!shoe[tenIndex])tenIndex++;
-              const next=recurse(dec(shoe,tenIndex),dRaw+10,dAces,n+1,cardsLeft-1);
-              if(next===null)return null;
-              const probability=tenCount/left;
-              for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
-            }
-          }
+        if(playerHands.every(h=>handTotal(h.raw,h.aces)>21)){
+          const result=-playerHands.reduce((sum,h)=>sum+h.bet,0);dealerMemo.set(key,result);return result;
         }
-        dealerMemo.set(key,distribution);return distribution;
+        const value=handTotal(dRaw,dAces),soft=dAces>0&&dRaw+10<=21;
+        if(value>21){const result=payout(playerHands,value,true,false);dealerMemo.set(key,result);return result;}
+        const mustHit=value<17||(value===17&&soft&&profile.dealerSoft17==='hit');
+        if(!mustHit){
+          const natural=n===2&&value===21;
+          const result=payout(playerHands,value,false,natural);dealerMemo.set(key,result);return result;
+        }
+        const left=cardsLeft;
+        if(!left){const result=payout(playerHands,value,false,false);dealerMemo.set(key,result);return result;}
+        let ev=0;
+        // Once player decisions are terminal, 10/J/Q/K are interchangeable
+        // dealer draws. Aggregate their probability into one branch instead
+        // of evaluating four identical successor states.
+        for(let raw=1;raw<=10;raw++){
+          let amount=0,representative=-1;
+          for(let i=0;i<shoe.length;i++)if(categories[i].raw===raw&&shoe[i]){
+            amount+=shoe[i];
+            if(representative<0)representative=i;
+          }
+          if(!amount)continue;
+          const next=recurse(dec(shoe,representative),playerHands,dRaw+raw,dAces+(raw===1?1:0),n+1,cardsLeft-1);
+          if(next===null)return null;
+          ev+=(amount/left)*next;
+        }
+        dealerMemo.set(key,ev);return ev;
       }
-      if(hands.every(h=>handTotal(h.raw,h.aces)>21))return -hands.reduce((sum,h)=>sum+h.bet,0);
-      const distribution=recurse(cs,raw,aces,2,cardsLeft);
-      if(distribution===null)return null;
-      let ev=0;
-      for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
-        const natural=outcome===0,bust=outcome===1,dealerTotal=natural?21:bust?22:outcome-2;
-        ev+=distribution[outcome]*payout(hands,dealerTotal,bust,natural);
-      }
-      return ev;
+      return recurse(cs,hands,raw,aces,2,cardsLeft);
     }
     function dealerJointEV(scenarios,hands,cardsLeft){
       let ev=0;
