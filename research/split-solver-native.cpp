@@ -329,7 +329,9 @@ public:
                 hands.reserve(rules_.maxHands);
                 hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
                 hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
-                const Result value=solveHands(hands,0);
+                Result value;
+                try { value=solveHands(hands,0,false); }
+                catch(const PlayerStateBudgetExceeded&) { memo_.clear(); playerStates_=0; value=solveHands(hands,0,true); }
                 total.ev+=probability*value.ev;
                 total.insurance+=probability*value.insurance;
             };
@@ -641,7 +643,7 @@ private:
         return key;
     }
 
-    Result solveHands(std::vector<Hand>& hands,int index) {
+    Result solveHands(std::vector<Hand>& hands,int index,bool isolateOutcomes=false) {
         const int left=cardsLeft(cs_);
         while(index<static_cast<int>(hands.size())) {
             const Hand& h=hands[index];
@@ -660,6 +662,23 @@ private:
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
 
         Hand& active=hands[index];
+        std::size_t isolatedStates=0;
+        auto evaluateChild=[&](auto&& childFn)->Result {
+            if(!isolateOutcomes)return childFn(false);
+            memo_.clear();
+            playerStates_=0;
+            try {
+                Result value=childFn(false);
+                isolatedStates+=playerStates_;
+                return value;
+            } catch(const PlayerStateBudgetExceeded&) {
+                memo_.clear();
+                playerStates_=0;
+                Result value=childFn(true);
+                isolatedStates+=playerStates_;
+                return value;
+            }
+        };
         const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
         const bool aceLocked=active.locked;
         Result best{-std::numeric_limits<double>::infinity(),0};
@@ -667,12 +686,11 @@ private:
 
         // Standing is cheap and supplies the first exact lower bound.
         if(!aceLocked) {
-            Result standValue;
-            {
+            Result standValue=evaluateChild([&](bool partition) {
                 HandGuard guard(active);
                 active.done=true;
-                standValue=solveHands(hands,index+1);
-            }
+                return solveHands(hands,index+1,partition);
+            });
             best=standValue;hasBest=true;
         }
 
@@ -714,13 +732,12 @@ private:
                 for(int i=0;i<outcomeCount;i++) {
                     if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
                     const auto& outcome=outcomes[i];
-                    Result child;
-                    {
+                    Result child=evaluateChild([&](bool partition) {
                         CardCountGuard cardGuard(cs_[outcome.card]);
                         HandGuard handGuard(active);
                         active=outcome.next;
-                        child=solveHands(hands,index+1);
-                    }
+                        return solveHands(hands,index+1,partition);
+                    });
                     ev+=outcome.probability*child.ev;
                     insurance+=outcome.probability*child.insurance;
                     remainingUpper-=outcome.probability*outcome.upper;
@@ -757,13 +774,12 @@ private:
                 for(int i=0;i<outcomeCount;i++) {
                     if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
                     const auto& outcome=outcomes[i];
-                    Result child;
-                    {
+                    Result child=evaluateChild([&](bool partition) {
                         CardCountGuard cardGuard(cs_[outcome.card]);
                         HandGuard handGuard(active);
                         active=outcome.next;
-                        child=solveHands(hands,active.done?index+1:index);
-                    }
+                        return solveHands(hands,active.done?index+1:index,partition);
+                    });
                     ev+=outcome.probability*child.ev;
                     insurance+=outcome.probability*child.insurance;
                     remainingUpper-=outcome.probability*outcome.upper;
@@ -823,13 +839,12 @@ private:
                 for(int i=0;i<outcomeCount;i++) {
                     if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
                     const auto& outcome=outcomes[i];
-                    Result child;
-                    {
+                    Result child=evaluateChild([&](bool partition) {
                         CardCountGuard firstCard(cs_[outcome.first]);
                         CardCountGuard secondCard(cs_[outcome.second]);
                         SplitHandsGuard splitGuard(hands,index,original,outcome.firstHand,outcome.secondHand);
-                        child=solveHands(hands,index);
-                    }
+                        return solveHands(hands,index,partition);
+                    });
                     ev+=outcome.probability*child.ev;
                     insurance+=outcome.probability*child.insurance;
                     remainingUpper-=outcome.probability*outcome.upper;
@@ -839,6 +854,7 @@ private:
         }
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
+        if(isolateOutcomes)playerStates_=isolatedStates+1;
         memo_.insert(key,best);
         return best;
     }
