@@ -40,10 +40,6 @@ jobs:
       - name: Benchmark exact six-deck three-hand split
         if: startsWith(github.head_ref, 'research/native-split-')
         run: /tmp/split-solver-native 6 8 6 3 1 1 0 0 1 2 11 24 24 24 24 24 23 24 22 24 96
-      - name: Benchmark full six-deck native split (diagnostic)
-        if: startsWith(github.head_ref, 'research/native-split-')
-        continue-on-error: true
-        run: /tmp/split-solver-native 6 8 6
       - name: Tests des règles et de la stratégie
         run: node tests/engine.test.js
       - name: Vérifier les matrices de stratégie de référence
@@ -57,6 +53,19 @@ jobs:
         run: node research/benchmark-production-split.js
       - name: Simuler une manche avec partage et double
         run: node tests/integration.test.js
+  native-four-hand-diagnostic:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
+    continue-on-error: true
+    name: Diagnostic natif quatre mains (recherche)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native split solver
+        run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
+      - name: Benchmark full six-deck native split
+        run: /tmp/split-solver-native 6 8 6
+
   deploy:
     if: github.event_name != 'pull_request'
     needs: test
