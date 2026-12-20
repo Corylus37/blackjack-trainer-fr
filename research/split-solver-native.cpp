@@ -334,7 +334,7 @@ public:
         peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
             const Result totalBefore=total;
-            const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
+            const std::size_t statesBefore=totalPlayerStates;
             const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
             CardCountGuard firstCard(cs_[first]);
@@ -692,7 +692,8 @@ private:
         const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
-        if(++playerStates_>stateLimit_)throw PlayerStateBudgetExceeded();
+        if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
+        ++playerStates_;
         ++totalPlayerStates_;
         peakMemoStates_=std::max(peakMemoStates_,memo_.size()+1);
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
