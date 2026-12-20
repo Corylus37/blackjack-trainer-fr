@@ -411,7 +411,6 @@ private:
             const int total=std::min(handTotal(h.raw,h.aces),22);
             const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&cardsLeft(cs)>=2;
             const bool pairEligible=h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
-            const int countKey=(doubleAllowed(h)||pairEligible)?std::min(h.count,3):0;
             std::uint16_t encoded=static_cast<std::uint16_t>(total);
             const bool terminal=h.done||total>=21||(h.locked&&!pairEligible);
             const bool inferredLocked=pairEligible&&h.pair==1&&rules_.splitAcesOneCard;
