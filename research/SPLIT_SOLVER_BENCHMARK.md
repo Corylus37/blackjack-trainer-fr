@@ -7,10 +7,12 @@
 
 The prototype uses a clean-room C++ implementation, an open-addressed transposition table, finite-shoe dealer-state memoization, and an exact two-card replacement draw for each split.
 
-The player memo key is packed into 16 bytes:
+The player memo key is now packed into 14 bytes (112 available bits):
 - 62 bits for the ten remaining-card depletion counters (six bits for each of A–9, eight bits for ten-valued cards);
-- four 12-bit hand descriptors for total, soft status, done/locked status, resplit eligibility, decision-relevant card count and doubled wager;
-- active-hand index and hand count.
+- four 11-bit hand descriptors: total, soft status, done/locked status, re-split eligibility, the single decision-relevant `count == 2` bit, and doubled wager;
+- four bits for active-hand index and hand count.
+
+The former 12-bit descriptor stored the card count as a three-way value even though the solver only needs to distinguish exactly two cards from all other counts when double or re-split is available. Reducing this to one boolean bit is lossless for the actions represented by this solver. Completed hands use the same 11-bit slot with unused decision flags clear. The 62-bit depletion vector plus 48-bit hand state now fits in 110 bits, leaving two spare bits.
 
 Completed hands may be canonicalized because their order no longer affects future decisions. The order of all pending hands is retained. A prior attempt to sort pending hands produced an independent physical-card EV mismatch; future-hand order is not discarded.
 
@@ -50,13 +52,11 @@ The three-hand full-shoe computation is now a required CI step rather than a con
 
 The diagnostic case is pair 8 vs dealer 6, six decks, S17, DAS, double on any two cards, one card after splitting Aces, no re-splitting Aces, ENHC settlement, and a four-hand maximum.
 
-With a 128-million player-state budget, the progress log reached 125 million states and then reported `player state budget exceeded`. No EV was returned. The run took approximately 3 minutes 37 seconds from the first 5-million-state progress marker to the budget error.
-
-The latest research branch raises this diagnostic-only budget to 160 million. This is an experiment, not a production setting. The 16-byte key lowers memo storage, but the total state count remains the limiting factor. The full four-hand benchmark continues to be explicitly marked continue-on-error so it cannot hide failures in correctness tests.
+With the earlier 128-million and 160-million state budgets, no EV was returned. The 224-million budget reached 220 million states and still failed. The current research branch reduces each memo key from 15 to 14 bytes and raises the diagnostic-only state budget to 240 million. The 14-byte representation is lossless because only the predicate `count == 2` affects the legal double/re-split actions; larger card counts are equivalent for this solver's future decisions. This is an experiment, not a production setting. The full four-hand benchmark remains continue-on-error so it cannot hide correctness-test failures.
 
 ## Interpretation and limitations
 
-This does not prove that an exact four-hand solution is mathematically impossible. It shows that the current implementation needs more than 128 million player states for this representative six-deck case, with multi-minute native execution and multi-gigabyte memory requirements.
+This does not prove that an exact four-hand solution is mathematically impossible. It shows that the current implementation needs more than 224 million player states for this representative six-deck case, with multi-minute native execution and multi-gigabyte memory requirements. The 240-million experiment will establish whether the next compact-key budget is sufficient.
 
 The prototype currently models ENHC settlement. It does not implement the hole-card/peek posterior, and it is not wired into the live-table solver or the browser application. No production integration is justified by these results.
 
