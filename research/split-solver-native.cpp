@@ -75,20 +75,21 @@ struct CompactPlayerKey {
 
 class PlayerMemo {
 public:
-    explicit PlayerMemo(std::size_t maxStates) {
+    explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
         while(capacity<maxStates*3/2)capacity<<=1;
         slots_.assign(capacity,0);
         mask_=capacity-1;
         keys_.reserve(maxStates);
         values_.reserve(maxStates);
+        if(trackInsurance_)insurance_.reserve(maxStates);
     }
     bool find(const CompactPlayerKey& key,Result& value) const {
         const std::uint32_t hash=hashKey(key);
         std::size_t slot=hash&mask_;
         while(slots_[slot]){
             const std::size_t index=slots_[slot]-1;
-            if(keys_[index]==key){value=values_[index];return true;}
+            if(keys_[index]==key){value.ev=values_[index];value.insurance=trackInsurance_?insurance_[index]:0.0;return true;}
             slot=(slot+1)&mask_;
         }
         return false;
@@ -98,16 +99,18 @@ public:
         std::size_t slot=hash&mask_;
         while(slots_[slot]){
             const std::size_t index=slots_[slot]-1;
-            if(keys_[index]==key){values_[index]=value;return;}
+            if(keys_[index]==key){values_[index]=value.ev;if(trackInsurance_)insurance_[index]=value.insurance;return;}
             slot=(slot+1)&mask_;
         }
-        keys_.push_back(key);values_.push_back(value);
+        keys_.push_back(key);values_.push_back(value.ev);if(trackInsurance_)insurance_.push_back(value.insurance);
         slots_[slot]=static_cast<std::uint32_t>(keys_.size());
     }
 private:
     std::vector<std::uint32_t> slots_;
     std::vector<CompactPlayerKey> keys_;
-    std::vector<Result> values_;
+    std::vector<double> values_;
+    std::vector<double> insurance_;
+    bool trackInsurance_=false;
     std::size_t mask_=0;
     static std::uint32_t hashKey(const CompactPlayerKey& key) noexcept {
         static_assert(sizeof(CompactPlayerKey)==16,"CompactPlayerKey must remain a 16-byte value");
@@ -124,7 +127,7 @@ class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(maxStates_) {
+          dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(maxStates_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemo_.reserve(1u<<16);
         dealerProbScratch_.resize(dealerNodes_.size());
@@ -180,7 +183,7 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
-    static constexpr std::size_t maxStates_=32000000;
+    static constexpr std::size_t maxStates_=64000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
         return std::string(reinterpret_cast<const char*>(c.data()),c.size());
