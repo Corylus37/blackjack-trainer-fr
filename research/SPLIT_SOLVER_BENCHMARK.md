@@ -7,10 +7,12 @@
 
 The prototype uses a clean-room C++ implementation, an open-addressed transposition table, finite-shoe dealer-state memoization, and an exact two-card replacement draw for each split.
 
-The player memo key is packed into 16 bytes:
-- 62 bits for the ten remaining-card depletion counters (six bits for each of A–9, eight bits for ten-valued cards);
-- four 12-bit hand descriptors for total, soft status, done/locked status, resplit eligibility, decision-relevant card count and doubled wager;
-- active-hand index and hand count.
+The player memo key is now packed into 11 bytes (84 used bits):
+- a collision-free combinatorial rank of the ten-rank depletion vector, using fewer than 40 bits because no round can draw more than 58 player cards after the initial pair and dealer upcard;
+- four 10-bit hand descriptors (total, soft, terminal, re-split eligibility, whether exactly two cards remain relevant to double/re-split rights, and doubled wager);
+- four bits for active-hand index and hand count.
+
+The 58-card depletion bound follows from a maximum of 15 cards per split hand (four hands = 60 cards, less the two original pair cards already absent from the starting shoe). The rank maps a depletion vector to a ten-separator combination in a 68-position stars-and-bars space; its colex rank is the sum of binomial coefficients. A C++ self-test exhaustively checks all vectors with total depletion up to four (1,001 vectors), verifies the rank boundary, and rejects 59 cards. The hand descriptor uses a single `count == 2` predicate because no other count changes the legal actions once the double and pair eligibility flags are considered.
 
 Completed hands may be canonicalized because their order no longer affects future decisions. The order of all pending hands is retained. A prior attempt to sort pending hands produced an independent physical-card EV mismatch; future-hand order is not discarded.
 
