@@ -1148,8 +1148,9 @@ const engine = (() => {
         const aceLocked=!!hand.locked;
         let best=null;
         if(!aceLocked){
-          const stood=hands.slice();stood[index]={...hand,done:true};
-          best=solveHands(stood,index+1,cs,cardsLeft);
+          hands[index]={...hand,done:true};
+          best=solveHands(hands,index+1,cs,cardsLeft);
+          hands[index]=hand;
           if(best===null)return null;
         }
         if(left&&!aceLocked){
@@ -1159,14 +1160,16 @@ const engine = (() => {
             const probability=cs[i]/left,nextCounts=add(cs,i);
             const nextRaw=hand.raw+cardRaw(i),nextAces=hand.aces+cardAce(i),nextTotal=total(nextRaw,nextAces);
             const nextHand={raw:nextRaw,aces:nextAces,count:hand.count+1,bet:hand.bet,done:nextTotal>=21,pairValue:null};
-            const hitHands=hands.slice();hitHands[index]=nextHand;
-            const hitValue=solveHands(hitHands,nextHand.done?index+1:index,nextCounts,cardsLeft-1);
+            hands[index]=nextHand;
+            const hitValue=solveHands(hands,nextHand.done?index+1:index,nextCounts,cardsLeft-1);
+            hands[index]=hand;
             if(hitValue===null)return null;
             hitEV+=probability*resultEV(hitValue);
             hitInsurance+=probability*resultInsurance(hitValue);
             if(canDouble){
-              const doubledHands=hands.slice();doubledHands[index]={...nextHand,bet:hand.bet*2,done:true};
-              const doubleValue=solveHands(doubledHands,index+1,nextCounts,cardsLeft-1);
+              hands[index]={...nextHand,bet:hand.bet*2,done:true};
+              const doubleValue=solveHands(hands,index+1,nextCounts,cardsLeft-1);
+              hands[index]=hand;
               if(doubleValue===null)return null;
               doubleEV+=probability*resultEV(doubleValue);
               doubleInsurance+=probability*resultInsurance(doubleValue);
@@ -1196,8 +1199,9 @@ const engine = (() => {
               const secondCanResplit=aceSplit&&secondPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
               const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null};
               const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null};
-              const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
-              const value=solveHands(resplitHands,index,afterSecond,left-2);
+              const replacedHands=hands.splice(index,1,firstHand,secondHand);
+              const value=solveHands(hands,index,afterSecond,left-2);
+              hands.splice(index,2,...replacedHands);
               if(value===null)return null;
               resplitEV+=probability*resultEV(value);
               resplitInsurance+=probability*resultInsurance(value);
