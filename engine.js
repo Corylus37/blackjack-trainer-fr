@@ -1032,20 +1032,13 @@ const engine = (() => {
       // The dealer card count is intentionally absent from the key: every
       // nonterminal state has total <17 (or soft 17 under H17), so a natural
       // blackjack is impossible. Natural detection is handled before memo lookup.
-      // Zobrist contributions make dealer-state hashing a small fixed set
-      // of typed-array reads/XORs. Full key equality is still checked after a
-      // hash match, so collisions cannot merge distinct probability states.
-      const dealerZobrist=new Uint32Array(10*512);
-      let dealerZobristSeed=0x9e3779b9;
-      for(let i=0;i<dealerZobrist.length;i++){
-        dealerZobristSeed^=dealerZobristSeed<<13;
-        dealerZobristSeed^=dealerZobristSeed>>>17;
-        dealerZobristSeed^=dealerZobristSeed<<5;
-        dealerZobrist[i]=dealerZobristSeed>>>0;
-      }
-      function dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue){
-        let hash=(dealerTotal|(soft?32:0)|(compact?64:0))^Math.imul(canonicalBustCount,0x45d9f3b9);
-        for(let i=0;i<10;i++)hash^=dealerZobrist[i*512+(highestSafeValue>=i+1?cs[i]:0)];
+      // Avalanche the two packed count words directly. Exact packed-word
+      // equality below remains authoritative, so hash collisions are harmless.
+      function dealerMemoHash(meta,canonicalBustCount,packedLow,packedHigh){
+        let hash=packedLow^Math.imul(packedHigh,0x9e3779b1)^Math.imul(canonicalBustCount,0x85ebca6b)^Math.imul(meta,0xc2b2ae35);
+        hash^=hash>>>16;hash=Math.imul(hash,0x7feb352d);
+        hash^=hash>>>15;hash=Math.imul(hash,0x846ca68b);
+        hash^=hash>>>16;
         return hash>>>0||1;
       }
       function dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue){
@@ -1053,7 +1046,7 @@ const engine = (() => {
         const c0=(highestSafeValue>=1?cs[0]:0)|((highestSafeValue>=2?cs[1]:0)<<6)|((highestSafeValue>=3?cs[2]:0)<<12)|((highestSafeValue>=4?cs[3]:0)<<18)|((highestSafeValue>=5?cs[4]:0)<<24);
         const c1=(highestSafeValue>=6?cs[5]:0)|((highestSafeValue>=7?cs[6]:0)<<6)|((highestSafeValue>=8?cs[7]:0)<<12)|((highestSafeValue>=9?cs[8]:0)<<18)|((highestSafeValue>=10?cs[9]:0)<<24);
         const packedLow=c0>>>0,packedHigh=c1>>>0;
-        const hash=dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
+        const hash=dealerMemoHash(meta,canonicalBustCount,packedLow,packedHigh);
         let slot=hash&dealerMemoMask;
         while(true){
           const storedHash=dealerMemoHashes[slot];
@@ -1069,7 +1062,7 @@ const engine = (() => {
         const c0=(highestSafeValue>=1?cs[0]:0)|((highestSafeValue>=2?cs[1]:0)<<6)|((highestSafeValue>=3?cs[2]:0)<<12)|((highestSafeValue>=4?cs[3]:0)<<18)|((highestSafeValue>=5?cs[4]:0)<<24);
         const c1=(highestSafeValue>=6?cs[5]:0)|((highestSafeValue>=7?cs[6]:0)<<6)|((highestSafeValue>=8?cs[7]:0)<<12)|((highestSafeValue>=9?cs[8]:0)<<18)|((highestSafeValue>=10?cs[9]:0)<<24);
         const meta=dealerTotal|(soft?32:0)|(compact?64:0);
-        dealerMemoHashes[slot]=dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
+        dealerMemoHashes[slot]=dealerMemoHash(meta,canonicalBustCount,c0>>>0,c1>>>0);
         dealerMemoMeta[slot]=meta;
         dealerMemoBustCounts[slot]=canonicalBustCount;
         dealerMemoCountsLow[slot]=c0>>>0;
