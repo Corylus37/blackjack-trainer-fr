@@ -949,7 +949,10 @@ static bool selfTestRecursivePartition() {
     if(solver.peakPlayerStates()>1 || solver.totalPlayerStates()<solver.playerStates()
         || solver.discardedPlayerStates()>solver.totalPlayerStates()
         || solver.peakMemoAllocatedBytes()==0) {
-        std::cerr<<"recursive partition resource metrics are inconsistent\\n";
+        std::cerr<<"recursive partition resource metrics are inconsistent: peak="
+                 <<solver.peakPlayerStates()<<" total="<<solver.totalPlayerStates()
+                 <<" player="<<solver.playerStates()<<" discarded="
+                 <<solver.discardedPlayerStates()<<" bytes="<<solver.peakMemoAllocatedBytes()<<"\\n";
         return false;
     }
     const bool matches=std::isfinite(actual.ev)&&std::isfinite(expected.ev)
