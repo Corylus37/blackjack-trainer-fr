@@ -390,7 +390,7 @@ private:
     std::size_t playerStates_=0;
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
-    static constexpr std::size_t maxStates_=160000000;
+    static constexpr std::size_t maxStates_=256000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
         return std::string(reinterpret_cast<const char*>(c.data()),c.size());
