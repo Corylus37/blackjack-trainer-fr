@@ -186,6 +186,25 @@ if(fullSplitAdvice.source==='split-composition'){
   assert.ok(fullSplitElapsed<1500,'The four-hand fallback must be returned promptly when the exact state cap is reached');
 }
 
+const oneDeckSplitShoe=E.createShoe(()=>0.5,1).filter(card=>!card.cut);
+for(const rank of ['8','8','6']){
+  const index=oneDeckSplitShoe.findIndex(card=>card.r===rank);
+  assert.notEqual(index,-1,'One-deck split scenario must contain the known '+rank+' card');
+  oneDeckSplitShoe.splice(index,1);
+}
+const oneDeckSplitStart=Date.now();
+const oneDeckSplitAdvice=E.recommendComposition(c('8','8'),'6',oneDeckSplitShoe,'france');
+const oneDeckSplitElapsed=Date.now()-oneDeckSplitStart;
+console.log('Full one-deck initial split (four-hand limit): '+oneDeckSplitElapsed+'ms; '+oneDeckSplitAdvice?.source);
+assert.ok(['split-composition','split-cap'].includes(oneDeckSplitAdvice?.source),'A one-deck split must return a complete EV or an explicit cap fallback');
+if(oneDeckSplitAdvice.source==='split-composition'){
+  assert.ok(Number.isFinite(oneDeckSplitAdvice.values.split),'A completed one-deck split EV must be finite');
+  assert.ok(oneDeckSplitElapsed<3000,'A completed one-deck split must remain responsive');
+}else{
+  assert.equal(oneDeckSplitAdvice.values,undefined,'A capped one-deck split must not expose partial EV');
+  assert.ok(oneDeckSplitElapsed<1500,'The one-deck fallback must be returned promptly when the exact state cap is reached');
+}
+
 const fullUSSplitShoe=fullShoe.slice();
 const takeFullCard=rank=>{
   const index=fullUSSplitShoe.findIndex(card=>card.r===rank);
