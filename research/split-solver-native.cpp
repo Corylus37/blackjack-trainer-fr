@@ -333,25 +333,35 @@ private:
     }
 
     CompactPlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
-        PlayerKey key;
-        for(int i=0;i<10;i++)key.counts[i]=static_cast<std::uint8_t>(cs[i]);
-        key.completedCount=static_cast<std::uint8_t>(index);
-        key.pendingCount=static_cast<std::uint8_t>(hands.size()-index);
-        for(int i=0;i<index;i++)key.completed[i]=static_cast<std::uint8_t>((std::min(handTotal(hands[i].raw,hands[i].aces),22)<<2)|hands[i].bet);
-        std::sort(key.completed.begin(),key.completed.begin()+index);
+        CompactPlayerKey key{};
+        for(int i=0;i<10;i++)key.drawn[i]=static_cast<std::uint8_t>(initialCounts_[i]-cs[i]);
+        key.current=static_cast<std::uint8_t>(index);
         const int left=cardsLeft(cs);
+        const Hand& active=hands[index];
+        const int activeValue=std::min(handTotal(active.raw,active.aces),22);
+        const bool activeCanResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
+        const bool activeLockedTerminal=active.locked&&(active.pair!=1||!rules_.resplitAces||!activeCanResplit);
+        const bool activeTerminal=active.done||activeValue>=21||activeLockedTerminal;
+        const bool activePair=!activeTerminal&&active.pair!=0&&activeCanResplit&&(active.pair!=1||rules_.resplitAces);
+        const int countKey=!activeTerminal&&(doubleAllowed(active)||activePair)?std::min(active.count,3):0;
+        key.meta=static_cast<std::uint8_t>(((static_cast<int>(hands.size())-1)<<2)|countKey);
+
+        for(int i=0;i<index;i++) {
+            const int total=std::min(handTotal(hands[i].raw,hands[i].aces),22);
+            key.hands[i]=static_cast<std::int8_t>(hands[i].bet>1?-total:total);
+        }
+        std::sort(key.hands.begin(),key.hands.begin()+index,[](std::int8_t a,std::int8_t b){
+            const int av=std::abs(static_cast<int>(a)),bv=std::abs(static_cast<int>(b));
+            if(av!=bv)return av<bv;
+            return (a<0?2:1)<(b<0?2:1);
+        });
         for(int i=index;i<static_cast<int>(hands.size());i++) {
-            const auto& h=hands[i];
-            const int value=std::min(handTotal(h.raw,h.aces),22);
+            const Hand& h=hands[i];
+            const int total=std::min(handTotal(h.raw,h.aces),22);
             const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
             const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
-            const bool terminal=h.done||value>=21||lockedCannotResplit;
-            const int pair=!terminal&&h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces)?h.pair:0;
-            const int countKey=!terminal&&(doubleAllowed(h)||pair!=0)?std::min(h.count,3):0;
-            const int soft=!terminal&&handSoft(h.raw,h.aces)?1:0;
-            const int locked=!terminal&&h.locked?1:0;
-            const std::uint16_t descriptor=static_cast<std::uint16_t>((terminal?1<<15:0)|(value<<10)|(soft<<9)|(countKey<<7)|(h.bet<<5)|(pair<<1)|locked);
-            key.pending[i-index]=descriptor;
+            const bool terminal=h.done||total>=21||lockedCannotResplit;
+            key.hands[i]=static_cast<std::int8_t>(!terminal&&handSoft(h.raw,h.aces)?-total:total);
         }
         return key;
     }
