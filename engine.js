@@ -1048,16 +1048,17 @@ const engine = (() => {
         // immediate bust. Those cards remain in the shoe, but their individual
         // values can never affect a later dealer decision: only their combined
         // count matters. The bust group is monotone as the dealer total rises.
-        const canonicalCounts=cs.slice();
+        const highestSafeValue=soft?10:21-dealerTotal;
         let canonicalBustCount=0;
-        if(!soft){
-          const highestSafeValue=21-dealerTotal;
-          for(let i=0;i<canonicalCounts.length;i++)if(cardRaw(i)>highestSafeValue){
-            canonicalBustCount+=canonicalCounts[i];
-            canonicalCounts[i]=0;
-          }
-        }
-        const key=String.fromCharCode(dealerTotal,soft?1:0,Math.min(n,3),compact?1:0,canonicalBustCount,...canonicalCounts);
+        if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
+        const key=String.fromCharCode(
+          dealerTotal,soft?1:0,Math.min(n,3),compact?1:0,canonicalBustCount,
+          highestSafeValue>=1?cs[0]:0,highestSafeValue>=2?cs[1]:0,
+          highestSafeValue>=3?cs[2]:0,highestSafeValue>=4?cs[3]:0,
+          highestSafeValue>=5?cs[4]:0,highestSafeValue>=6?cs[5]:0,
+          highestSafeValue>=7?cs[6]:0,highestSafeValue>=8?cs[7]:0,
+          highestSafeValue>=9?cs[8]:0,highestSafeValue>=10?cs[9]:0
+        );
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const distribution=new Float64Array(compact?7:24);
