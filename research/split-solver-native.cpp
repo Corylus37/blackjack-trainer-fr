@@ -289,7 +289,7 @@ private:
     }
 
     bool doubleAllowed(const Hand& h) const {
-        if(!rules_.das||h.locked||h.count!=2||h.bet!=1)return false;
+        if(!rules_.das||h.count!=2||h.bet!=1)return false;
         const int value=handTotal(h.raw,h.aces);
         if(rules_.doubleAnyTwo)return true;
         if(handSoft(h.raw,h.aces))return false;
@@ -339,25 +339,37 @@ private:
         CompactPlayerKey key{};
         for(int i=0;i<10;i++)key.drawn[i]=static_cast<std::uint8_t>(initialCounts_[i]-cs[i]);
         key.current=static_cast<std::uint8_t>(index);
-        key.meta=static_cast<std::uint8_t>(static_cast<int>(hands.size())-1);
         const int left=cardsLeft(cs);
+        const Hand& active=hands[index];
+        const int activeValue=std::min(handTotal(active.raw,active.aces),22);
+        const bool activeCanResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
+        const bool activeLockedTerminal=active.locked&&(active.pair!=1||!rules_.resplitAces||!activeCanResplit);
+        const bool activeTerminal=active.done||activeValue>=21||activeLockedTerminal;
+        const bool activePair=!activeTerminal&&active.pair!=0&&activeCanResplit&&(active.pair!=1||rules_.resplitAces);
+        const int countKey=!activeTerminal&&(doubleAllowed(active)||activePair)?std::min(active.count,3):0;
+        key.meta=static_cast<std::uint8_t>(((static_cast<int>(hands.size())-1)<<2)|countKey);
+
         for(int i=0;i<index;i++) {
             const int total=std::min(handTotal(hands[i].raw,hands[i].aces),22);
-            key.hands[i]=static_cast<std::uint8_t>(total|(hands[i].bet>1?1u<<5:0));
+            key.hands[i]=static_cast<std::int8_t>(hands[i].bet>1?-total:total);
         }
-        std::sort(key.hands.begin(),key.hands.begin()+index);
+        std::sort(key.hands.begin(),key.hands.begin()+index,[](std::int8_t a,std::int8_t b){
+            const int av=std::abs(static_cast<int>(a)),bv=std::abs(static_cast<int>(b));
+            if(av!=bv)return av<bv;
+            return (a<0?2:1)<(b<0?2:1);
+        });
         for(int i=index;i<static_cast<int>(hands.size());i++) {
             const Hand& h=hands[i];
             const int total=std::min(handTotal(h.raw,h.aces),22);
             const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
             const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
             const bool terminal=h.done||total>=21||lockedCannotResplit;
-            const bool pair=!terminal&&!h.locked&&h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
-            const int countKey=!terminal&&(doubleAllowed(h)||pair)?std::min(h.count,3):0;
-            const int soft=!terminal&&handSoft(h.raw,h.aces)?1:0;
-            key.hands[i]=static_cast<std::uint8_t>(total|(soft<<5)|(countKey<<6));
+            key.hands[i]=static_cast<std::int8_t>(!terminal&&handSoft(h.raw,h.aces)?-total:total);
         }
-        std::sort(key.hands.begin()+index,key.hands.begin()+hands.size());
+        // Future hands are an unordered set for total-EV purposes: their
+        // labels do not change card probabilities or additive settlement.
+        // Keep the active hand fixed, but canonicalize the untouched suffix.
+        std::sort(key.hands.begin()+index+1,key.hands.begin()+hands.size());
         return key;
     }
 
