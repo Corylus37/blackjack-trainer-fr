@@ -88,6 +88,18 @@ assert.ok(Math.abs(aceNative.ev-aceJs.values.split)<1e-10,
 
 console.log('Native solver matches JS exact resplit-ace regression:',aceNative.ev);
 
+E.setMaxSplitHands(3);
+E.setResplitAces(true);
+E.setSplitAcesOneCard(false);
+const unlockedAceJs=E.recommendComposition(aceHand,'6',aceShoe,'france');
+assert.equal(unlockedAceJs.source,'split-composition','JS unlocked split-ace fixture must solve exactly');
+const unlockedAceArgs=['0','1','6','3','1','0','1','0','1','2','11',...aceCounts.map(String)];
+const unlockedAceNative=JSON.parse(execFileSync('/tmp/split-solver-native',unlockedAceArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(unlockedAceNative.ev-unlockedAceJs.values.split)<1e-10,
+  'Native unlocked split-ace EV must match JS exact result: '+unlockedAceNative.ev+' vs '+unlockedAceJs.values.split);
+console.log('Native solver matches JS unlocked split-ace regression:',unlockedAceNative.ev);
+E.setSplitAcesOneCard(true);
+
 // A non-Ace replacement can recreate the original pair and consume another
 // split slot. The memo key must retain that pending pair marker even when a
 // different allocation of the same aggregate draw counts produces the same
