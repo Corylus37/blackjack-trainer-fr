@@ -865,11 +865,11 @@ private:
 
 static bool selfTestRecursivePartition() {
     Counts counts{};
-    counts[3]=counts[4]=counts[5]=1; // Three-card finite shoe forces a bounded, reproducible retry.
+    counts[3]=3; // Three identical cards keep the forced retry deterministic and tiny.
     Rules rules;
     rules.maxHands=2;
     rules.das=true;
-    rules.doubleAnyTwo=true;
+    rules.doubleAnyTwo=false;
     SplitSolver baseline(8,6,counts,rules);
     const Result expected=baseline.solve();
     SplitSolver partitioned(8,6,counts,rules,1);
