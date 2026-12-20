@@ -866,7 +866,7 @@ private:
 
 static bool selfTestRecursivePartition() {
     Counts counts{};
-    counts[3]=3; // Three identical cards keep the forced retry deterministic and tiny.
+    counts[3]=24; // One-rank finite shoe keeps dealer evaluation on the compact path.
     Rules rules;
     rules.maxHands=2;
     rules.das=true;
