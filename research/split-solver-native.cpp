@@ -64,8 +64,7 @@ struct CountsHash {
 };
 
 struct CompactPlayerKey {
-    std::uint64_t drawn=0;
-    std::uint64_t state=0;
+    std::array<std::uint8_t,15> packed{};
     bool operator==(const CompactPlayerKey& o) const noexcept {
         return std::memcmp(this,&o,sizeof(CompactPlayerKey))==0;
     }
@@ -75,7 +74,7 @@ class PlayerMemo {
 public:
     explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
-        while(capacity<maxStates*5/4)capacity<<=1;
+        while(capacity<maxStates*105/100)capacity<<=1;
         slots_.assign(capacity,0);
         mask_=capacity-1;
         keys_.reserve(maxStates);
@@ -83,22 +82,24 @@ public:
         if(trackInsurance_)insurance_.reserve(maxStates);
     }
     bool find(const CompactPlayerKey& key,Result& value) const {
-        const std::uint32_t hash=hashKey(key);
-        std::size_t slot=hash&mask_;
+        const std::uint64_t hash=hashKey(key);
+        std::size_t slot=static_cast<std::size_t>(hash)&mask_;
+        const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
         while(slots_[slot]){
             const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){value.ev=values_[index];value.insurance=trackInsurance_?insurance_[index]:0.0;return true;}
-            slot=(slot+1)&mask_;
+            slot=(slot+step)&mask_;
         }
         return false;
     }
     void insert(const CompactPlayerKey& key,const Result& value) {
-        const std::uint32_t hash=hashKey(key);
-        std::size_t slot=hash&mask_;
+        const std::uint64_t hash=hashKey(key);
+        std::size_t slot=static_cast<std::size_t>(hash)&mask_;
+        const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
         while(slots_[slot]){
             const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){values_[index]=value.ev;if(trackInsurance_)insurance_[index]=value.insurance;return;}
-            slot=(slot+1)&mask_;
+            slot=(slot+step)&mask_;
         }
         keys_.push_back(key);values_.push_back(value.ev);if(trackInsurance_)insurance_.push_back(value.insurance);
         slots_[slot]=static_cast<std::uint32_t>(keys_.size());
@@ -110,14 +111,13 @@ private:
     std::vector<double> insurance_;
     bool trackInsurance_=false;
     std::size_t mask_=0;
-    static std::uint32_t hashKey(const CompactPlayerKey& key) noexcept {
-        static_assert(sizeof(CompactPlayerKey)==16,"CompactPlayerKey must remain a 16-byte value");
-        std::uint32_t words[4];
-        std::memcpy(words,&key,sizeof(key));
-        std::uint32_t h=2166136261u;
-        for(std::uint32_t word:words){h^=word;h*=16777619u;}
-        h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;
-        return h?h:1u;
+    static std::uint64_t hashKey(const CompactPlayerKey& key) noexcept {
+        static_assert(sizeof(CompactPlayerKey)==15,"CompactPlayerKey must remain a 15-byte value");
+        std::uint64_t h=1469598103934665603ull;
+        for(std::uint8_t byte:key.packed){h^=byte;h*=1099511628211ull;}
+        h^=h>>33;h*=0xff51afd7ed558ccdull;h^=h>>33;
+        h*=0xc4ceb9fe1a85ec53ull;h^=h>>33;
+        return h?h:1ull;
     }
 };
 
@@ -185,7 +185,7 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
-    static constexpr std::size_t maxStates_=192000000;
+    static constexpr std::size_t maxStates_=224000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
         return std::string(reinterpret_cast<const char*>(c.data()),c.size());
@@ -387,14 +387,16 @@ private:
 
     CompactPlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
         CompactPlayerKey key{};
+        std::uint64_t drawnPacked=0;
+        std::uint64_t statePacked=0;
         // Exact 64-bit shoe packing: nine values use six bits each (0..32
         // cards for eight decks), and ten-valued cards use eight bits (0..128).
         for(int i=0;i<9;i++) {
             const std::uint64_t drawn=static_cast<std::uint64_t>(initialCounts_[i]-cs[i]);
-            key.drawn|=drawn<<(6*i);
+            drawnPacked|=drawn<<(6*i);
         }
         const std::uint64_t drawnTens=static_cast<std::uint64_t>(initialCounts_[9]-cs[9]);
-        key.drawn|=drawnTens<<54;
+        drawnPacked|=drawnTens<<54;
 
         // Four 12-bit hand descriptors occupy bits 0..47. Bits 48..49 hold
         // the active index and bits 50..51 hold the hand count minus one.
@@ -427,9 +429,11 @@ private:
         // Future-hand order is deliberately retained. Only completed hands
         // are exchangeable after their decisions have ended.
         for(int i=0;i<static_cast<int>(hands.size());i++)
-            key.state|=static_cast<std::uint64_t>(descriptors[i])<<(12*i);
-        key.state|=static_cast<std::uint64_t>(index)<<48;
-        key.state|=static_cast<std::uint64_t>(hands.size()-1)<<50;
+            statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(12*i);
+        statePacked|=static_cast<std::uint64_t>(index)<<48;
+        statePacked|=static_cast<std::uint64_t>(hands.size()-1)<<50;
+        for(int i=0;i<8;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
+        for(int i=0;i<7;i++)key.packed[8+i]=static_cast<std::uint8_t>(statePacked>>(8*i));
         return key;
     }
 
