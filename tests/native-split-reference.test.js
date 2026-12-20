@@ -34,7 +34,24 @@ const sixDeckArgs=['0','8','6','2','1','1','0','0','1','2','11',...sixDeckCounts
 const sixDeckNative=JSON.parse(execFileSync('/tmp/split-solver-native',sixDeckArgs,{encoding:'utf8'}));
 assert.ok(Math.abs(sixDeckNative.ev-sixDeckJs.values.split)<1e-10,
   'Native split EV must match JS exact six-deck two-hand EV: '+sixDeckNative.ev+' vs '+sixDeckJs.values.split);
+
 console.log('Native split solver matches JS exact six-deck two-hand EV:',sixDeckNative.ev);
+
+// Eight decks exercise the full 128-card ten-value counter in the packed
+// 64-bit shoe key. The key must remain collision-free at this boundary.
+const eightDeckCounts=Array(10).fill(32);eightDeckCounts[9]=128;
+eightDeckCounts[7]-=2;eightDeckCounts[5]--;
+const eightDeckShoe=[];
+suitIndex=0;
+for(let i=0;i<10;i++)for(let n=0;n<eightDeckCounts[i];n++)eightDeckShoe.push({r:valueRanks[i],s:suits[suitIndex++%4]});
+const eightDeckJs=E.recommendComposition(hand,'6',eightDeckShoe,'france');
+assert.equal(eightDeckJs.source,'split-composition','JS eight-deck two-hand split must be exact');
+const eightDeckArgs=['0','8','6','2','1','1','0','0','1','2','11',...eightDeckCounts.map(String)];
+const eightDeckNative=JSON.parse(execFileSync('/tmp/split-solver-native',eightDeckArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(eightDeckNative.ev-eightDeckJs.values.split)<1e-10,
+  'Native split EV must match JS exact eight-deck two-hand EV: '+eightDeckNative.ev+' vs '+eightDeckJs.values.split);
+console.log('Native split solver matches JS exact eight-deck two-hand EV:',eightDeckNative.ev);
+
 
 E.setMaxSplitHands(3);
 E.setResplitAces(true);
