@@ -220,3 +220,27 @@ Références complémentaires :
 ## Recherche complémentaire — programmation rétrograde
 
 Une architecture BFS suivie d'une résolution rétrograde a été étudiée le 20 décembre 2026. Elle vise l'optimum global composition-dépendant, mais les graphes publiés atteignent plusieurs centaines de millions d'états et plusieurs gigaoctets. Le code de référence est sous GPL et son ordre de distribution après split doit être adapté. Aucun code externe n'a été repris et aucune modification du moteur de production n'est justifiée à ce stade. L'analyse et le plan de prototype sont consignés dans [SPLIT_EV_RETROGRADE_RESEARCH.md](SPLIT_EV_RETROGRADE_RESEARCH.md).
+
+### Compression exacte de la clé du cache croupier — 20 décembre 2026
+
+La PR #218 remplace les dix octets de compteurs par entrée du cache croupier par deux mots de 32 bits. Les neuf valeurs 1 à 9 occupent chacune six bits (maximum 32 cartes par valeur avec huit jeux) ; le groupe des cartes de valeur dix occupe huit bits (maximum 128). L'encodage est donc sans perte pour tous les nombres de jeux pris en charge. L'égalité complète compare les deux mots, les métadonnées du total/statut souple/mode compact et le nombre canonique de cartes qui font immédiatement bust. Le hash Zobrist reste un simple index ; une collision ne peut pas fusionner deux états distincts.
+
+La CI complète passe, y compris les références physiques indépendantes, les tests de stratégie et d'intégration, ainsi qu'un test de frontière à huit jeux qui exerce le compteur de 128 cartes de valeur dix.
+
+Mesures sur le runner GitHub Actions, avant/après la compression (les durées restent dépendantes du runner) :
+
+| Scénario | Avant | Après |
+|---|---:|---:|
+| Six jeux, ENHC, quatre mains, fallback | 493 ms | 486 ms |
+| Un jeu, ENHC, quatre mains, fallback | 662 ms | 572 ms |
+| Six jeux, hole-card, quatre mains, fallback | 784 ms | 647 ms |
+| Six jeux, ENHC, deux mains, EV exacte | 1 387 ms | 1 254 ms |
+| Huit jeux, ENHC, quatre mains, fallback | — | 436 ms |
+
+Cette optimisation réduit le stockage de compteurs du cache de 10 à 8 octets par case et accélère les comparaisons de clés. Elle ne réduit pas le nombre mathématique d'états et ne résout pas le scénario quatre mains : celui-ci retourne toujours `split-cap` sans EV partielle. Aucun plafond n'a été augmenté.
+
+Deux expériences connexes ont été rejetées :
+- **Clé joueur BigInt (PR #217)** : tous les tests passaient, mais l'EV exacte deux mains régressait de 1 387 à 2 261 ms. Non fusionnée.
+- **Hash direct des mots packés (PR #219)** : tous les tests passaient, mais quatre des cinq mesures comparables régressaient par rapport au hash Zobrist. Non fusionnée.
+
+La version livrée est donc la clé croupier packée de la PR #218, avec hash Zobrist et égalité exacte des deux mots. Le problème central — terminer l'optimum composition-dépendant à quatre mains sur les sabots complets — reste ouvert.
