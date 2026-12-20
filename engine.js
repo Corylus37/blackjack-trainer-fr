@@ -1109,49 +1109,6 @@ const engine = (() => {
           }
         }
         dealerOutcomeMemo.set(key,distribution);return distribution;
-        }
-        // Once the player hands are complete, the dealer's stopping rule
-        // depends only on the ordered prefixes of dealer draws. A prefix is
-        // non-terminal only while its raw total is at most 16. There are just
-        // 870 possible ten-rank multisets in that range.
-        const drawn=Array(10).fill(0),falling=Array(10),fallingCards=[1];
-        for(let i=0;i<10;i++){
-          falling[i]=[1];
-          for(let count=1;count<=Math.min(16,cs[i]);count++)falling[i][count]=falling[i][count-1]*(cs[i]-count+1);
-        }
-        for(let count=1;count<=Math.min(16,cardsLeft);count++)fallingCards[count]=fallingCards[count-1]*(cardsLeft-count+1);
-        const maxPrefixLength=cardsLeft-1;
-        function enumerate(rank,remainingRaw,drawCount,prefixRaw,prefixAces,physicalWays){
-          if(rank===10){
-            const validOrders=dealerPrefixWays(drawn,prefixRaw,prefixAces,drawCount);
-            if(!validOrders)return;
-            const denominator=fallingCards[drawCount+1];
-            if(!denominator)return;
-            for(let finalRank=0;finalRank<10;finalRank++){
-              const amount=cs[finalRank]-drawn[finalRank];
-              if(amount<=0)continue;
-              const nextRaw=prefixRaw+cardRaw(finalRank),nextAces=prefixAces+cardAce(finalRank);
-              const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
-              const nextDrawCount=drawCount+1,nextDealerCards=n+nextDrawCount;
-              let outcome=-1;
-              if(nextTotal>21)outcome=1;
-              else if(nextDealerCards===2&&nextTotal===21)outcome=0;
-              else if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit'))outcome=nextTotal+2;
-              else if(nextDrawCount===cardsLeft)outcome=nextTotal+2;
-              if(outcome>=0)distribution[outcome]+=validOrders*physicalWays*amount/denominator;
-            }
-            return;
-          }
-          const value=cardRaw(rank);
-          const maxCount=Math.min(cs[rank],Math.floor(remainingRaw/value),maxPrefixLength-drawCount);
-          for(let count=0;count<=maxCount;count++){
-            drawn[rank]=count;
-            enumerate(rank+1,remainingRaw-count*value,drawCount+count,prefixRaw+count*value,prefixAces+(rank===0?count:0),physicalWays*falling[rank][count]);
-          }
-          drawn[rank]=0;
-        }
-        enumerate(0,16-raw,0,raw,aces,1);
-        dealerOutcomeMemo.set(key,distribution);return distribution;
       }
       function dealerJointEV(cs,raw,aces,n,hands,cardsLeft){
         const allBust=hands.every(h=>total(h.raw,h.aces)>21);
