@@ -314,10 +314,11 @@ const engine = (() => {
       return branches;
     }
     function payout(hands,dealerTotal,dealerBust,dealerNatural){
+      // Per-hand settlements are additive; hand order cannot affect the total.
+      // Avoid copying and sorting the hands for every terminal dealer state.
       let result=0;
-      const ordered=hands.slice().sort((a,b)=>Math.min(handTotal(a.raw,a.aces),22)-Math.min(handTotal(b.raw,b.aces),22)||a.bet-b.bet);
-      for(const hand of ordered){
-        const player=handTotal(hand.raw,hand.aces);
+      for(let i=0;i<hands.length;i++){
+        const hand=hands[i],player=handTotal(hand.raw,hand.aces);
         if(player>21||dealerNatural||(!dealerBust&&player<dealerTotal))result-=hand.bet;
         else if(dealerBust||player>dealerTotal)result+=hand.bet;
       }
@@ -1034,10 +1035,11 @@ const engine = (() => {
         return false;
       }
       function jointPayout(hands,dealerTotal,dealerBust,dealerNatural){
+        // Settlement is additive: hand order cannot affect the sum of payouts.
+        // Avoid allocating and sorting a copy for every dealer outcome.
         let result=0;
-        const ordered=hands.slice().sort((a,b)=>Math.min(total(a.raw,a.aces),22)-Math.min(total(b.raw,b.aces),22)||a.bet-b.bet);
-        for(const hand of ordered){
-          const playerTotal=total(hand.raw,hand.aces);
+        for(let i=0;i<hands.length;i++){
+          const hand=hands[i],playerTotal=total(hand.raw,hand.aces);
           if(playerTotal>21||dealerNatural||(!dealerBust&&playerTotal<dealerTotal))result-=hand.bet;
           else if(dealerBust||playerTotal>dealerTotal)result+=hand.bet;
         }
