@@ -1164,11 +1164,24 @@ const engine = (() => {
           let bustCount=0;
           for(let i=0;i<cs.length;i++)if(cs[i]&&total(hand.raw+cardRaw(i),hand.aces+cardAce(i))>21)bustCount+=cs[i];
           const bustProbability=bustCount/left;
-          const otherBets=hands.reduce((sum,h,i)=>sum+(i===index?0:h.bet),0);
+          let otherUpperBound=0,otherCanResplit=false;
+          for(let i=0;i<hands.length;i++)if(i!==index){
+            const other=hands[i],otherTotal=total(other.raw,other.aces);
+            if(otherTotal>21)otherUpperBound-=other.bet;
+            else otherUpperBound+=other.bet*(splitDoubleAllowed(other)?2:1);
+            if(!other.done&&other.count===2&&other.pairValue!==null&&
+              (other.pairValue!==1||profile.resplitAces)&&hands.length<profile.maxSplitHands&&left>=2){
+              otherCanResplit=true;
+            }
+          }
+          // Other hands may still double or consume remaining split slots.
+          // Bound each additional hand at twice a unit bet (one split bet plus
+          // a possible DAS double); this intentionally overestimates exposure.
+          if(otherCanResplit)otherUpperBound+=(profile.maxSplitHands-hands.length)*(profile.doubleAfterSplit?2:1);
           const currentBest=resultEV(best);
-          const hitUpperBound=otherBets+hand.bet*(1-2*bustProbability);
+          const hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
           const hitCanBeat=hitUpperBound>currentBest+1e-12;
-          const doubleUpperBound=otherBets+2*hand.bet*(1-2*bustProbability);
+          const doubleUpperBound=otherUpperBound+2*hand.bet*(1-2*bustProbability);
           const doubleCanBeat=canDouble&&doubleUpperBound>currentBest+1e-12;
           if(hitCanBeat||doubleCanBeat){
             for(let i=0;i<cs.length;i++)if(cs[i]){
