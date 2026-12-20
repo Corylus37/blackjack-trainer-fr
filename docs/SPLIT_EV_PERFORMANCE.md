@@ -186,3 +186,32 @@ Références :
 ### Décision actuelle
 
 Le solveur conserve son plafond de 250 000 états pour les profils à quatre mains ou plus, le fallback explicite sans EV partielle et les références indépendantes existantes. Le travail de recherche se poursuit sur une réduction du graphe compatible avec une stratégie optimale composition-dépendante ; aucune approximation issue de la littérature ne sera présentée comme un résultat exact.
+
+
+## Vérification selon le nombre de jeux
+
+Une seconde campagne a comparé 1, 2, 4, 6 et 8 jeux, toujours sur 8,8 contre 6, ENHC/S17, DAS, quatre mains maximum. Les plafonds étaient diagnostiques uniquement ; les compteurs incluent les états joueur et croupier.
+
+| Jeux | Plafond | États croupier atteints | États joueur atteints | Durée diagnostique | Résultat |
+|---:|---:|---:|---:|---:|---|
+| 1 | 4 000 000 | 1 244 603 | 2 755 398 | 27,3 s | plafond dépassé |
+| 2 | 2 000 000 | 1 641 944 | 358 057 | 3,64 s | plafond dépassé |
+| 4 | 2 000 000 | 1 754 840 | 245 161 | 3,03 s | plafond dépassé |
+| 6 | 2 000 000 | 1 762 493 | 237 508 | 3,18 s | plafond dépassé |
+| 8 | 2 000 000 | 1 762 556 | 237 445 | 3,16 s | plafond dépassé |
+
+Ces durées proviennent d'une CI instrumentée et ne sont pas des benchmarks de navigateur. Les valeurs sont des bornes inférieures, pas le nombre total d'états requis. Le cas à un jeu est particulièrement coûteux côté joueur ; les cas de 4 à 8 jeux présentent des volumes très proches à ce stade du graphe. Augmenter le plafond en fonction du seul nombre de jeux ne résout donc pas le problème.
+
+### Modèles de stratégie après split étudiés
+
+Les outils spécialisés distinguent plusieurs modèles :
+- **CDZ-** : stratégie composition-dépendante calculée sans split, puis réutilisée pour les mains issues d'un split. C'est une politique jouable, mais elle n'est pas l'optimum global lorsque les cartes tirées sur les autres mains sont prises en compte.
+- **CDP / CDPN** : modèles qui font dépendre les décisions d'informations supplémentaires sur les cartes retirées pendant le tour de split. Leur EV peut être calculée pour ces modèles, mais certaines décisions nécessitent de connaître des cartes ou un nombre de cartes qui ne sont pas encore observables au moment de jouer la main. Ils ne doivent donc pas être présentés comme une stratégie directement exécutable sans préciser cette limite.
+- **Optimum global composition-dépendant** : chaque décision tient compte de la composition réellement restante après les cartes déjà vues sur les mains précédentes. C'est le modèle visé par le solveur actuel et celui qui provoque l'explosion d'états.
+
+Aucun modèle CDZ-/CDP/CDPN n'a été substitué silencieusement au solveur exact. Une éventuelle option CDZ- devra être nommée et expliquée explicitement, avec son EV exacte sous cette politique, sans la qualifier d'optimum global. Les modèles CDP/CDPN ne seront pas utilisés comme conseils de jeu directement exécutables.
+
+Références complémentaires :
+- [Discussion technique sur CDZ- et CDP](https://www.blackjackinfo.com/community/threads/software-update-with-new-split-evs.22710/page-2)
+- [Limites pratiques des stratégies CDP/CDPN](https://www.blackjacktheforum.com/showthread.php?44513-Unplayable-splitting-strategies=)
+- [Code source MGP BJCA](https://github.com/Neurobaby/MGPs-BJ-CA) (licence BSD-3-Clause)
