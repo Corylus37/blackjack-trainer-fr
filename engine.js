@@ -1039,7 +1039,7 @@ const engine = (() => {
       }
       function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
-        const key=cs.join(',')+'|'+dealerTotal+'|'+(soft?1:0)+'|'+Math.min(n,3);
+        const key=String.fromCharCode(dealerTotal,soft?1:0,Math.min(n,3),...cs);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const distribution=new Float64Array(24);
