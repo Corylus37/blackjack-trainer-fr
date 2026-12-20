@@ -65,9 +65,7 @@ struct CountsHash {
 
 struct CompactPlayerKey {
     std::array<std::uint8_t,10> drawn{};
-    std::array<std::uint16_t,4> hands{};
-    std::uint8_t current=0;
-    std::uint8_t meta=0;
+    std::uint64_t state=0;
     bool operator==(const CompactPlayerKey& o) const noexcept {
         return std::memcmp(this,&o,sizeof(CompactPlayerKey))==0;
     }
@@ -113,8 +111,8 @@ private:
     bool trackInsurance_=false;
     std::size_t mask_=0;
     static std::uint32_t hashKey(const CompactPlayerKey& key) noexcept {
-        static_assert(sizeof(CompactPlayerKey)==20,"CompactPlayerKey must remain a 20-byte value");
-        std::uint32_t words[5];
+        static_assert(sizeof(CompactPlayerKey)==16,"CompactPlayerKey must remain a 16-byte value");
+        std::uint32_t words[4];
         std::memcpy(words,&key,sizeof(key));
         std::uint32_t h=2166136261u;
         for(std::uint32_t word:words){h^=word;h*=16777619u;}
@@ -339,22 +337,26 @@ private:
 
     CompactPlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
         CompactPlayerKey key{};
-        for(int i=0;i<10;i++)key.drawn[i]=static_cast<std::uint8_t>(initialCounts_[i]-cs[i]);
-        key.current=static_cast<std::uint8_t>(index);
-        key.meta=static_cast<std::uint8_t>(hands.size());
-        const int left=cardsLeft(cs);
+        // Exact 64-bit shoe packing: nine values use six bits each (0..32
+        // cards for eight decks), and ten-valued cards use eight bits (0..128).
+        for(int i=0;i<9;i++) {
+            const std::uint64_t drawn=static_cast<std::uint64_t>(initialCounts_[i]-cs[i]);
+            key.drawn|=drawn<<(6*i);
+        }
+        const std::uint64_t drawnTens=static_cast<std::uint64_t>(initialCounts_[9]-cs[9]);
+        key.drawn|=drawnTens<<54;
 
-        // A memo key must retain every property that can change a future
-        // action. The former 16-byte key stored only totals for pending hands,
-        // which could merge a resplittable pair with an ordinary hand of the
-        // same total (and could also lose locked/done/count distinctions).
+        // Four 12-bit hand descriptors occupy bits 0..47. Bits 48..49 hold
+        // the active index and bits 50..51 hold the hand count minus one.
+        // Completed hands need only total and wager; pending hands preserve
+        // every decision-relevant flag, including pair/lock/count/done.
         auto encodeCompleted=[](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
-            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<5:0));
+            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<11:0));
         };
         auto encodePending=[&](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
-            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
+            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&cardsLeft(cs)>=2;
             const bool pairEligible=h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
             const int countKey=(doubleAllowed(h)||pairEligible)?std::min(h.count,3):0;
             std::uint16_t encoded=static_cast<std::uint16_t>(total);
@@ -367,15 +369,17 @@ private:
             return encoded;
         };
 
-        for(int i=0;i<index;i++)key.hands[i]=encodeCompleted(hands[i]);
-        // At most three completed hands: a tiny explicit sort avoids a
-        // generic-library range warning on the fixed four-entry key.
+        std::array<std::uint16_t,4> descriptors{};
+        for(int i=0;i<index;i++)descriptors[i]=encodeCompleted(hands[i]);
         for(int i=0;i<index;i++)for(int j=i+1;j<index;j++)
-            if(key.hands[j]<key.hands[i])std::swap(key.hands[i],key.hands[j]);
-        for(int i=index;i<static_cast<int>(hands.size());i++)key.hands[i]=encodePending(hands[i]);
-        // Preserve the future-hand order: changing it changes which cards are
-        // visible when each subsequent hand is played. Only completed hands
+            if(descriptors[j]<descriptors[i])std::swap(descriptors[i],descriptors[j]);
+        for(int i=index;i<static_cast<int>(hands.size());i++)descriptors[i]=encodePending(hands[i]);
+        // Future-hand order is deliberately retained. Only completed hands
         // are exchangeable after their decisions have ended.
+        for(int i=0;i<static_cast<int>(hands.size());i++)
+            key.state|=static_cast<std::uint64_t>(descriptors[i])<<(12*i);
+        key.state|=static_cast<std::uint64_t>(index)<<48;
+        key.state|=static_cast<std::uint64_t>(hands.size()-1)<<50;
         return key;
     }
 
