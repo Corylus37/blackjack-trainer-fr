@@ -767,9 +767,9 @@ private:
                 Result chance=evaluateChance([&](bool partitionEach) {
                     double ev=0,insurance=0;
                     std::size_t partitionStates=0;
-                    bool pruned=false;
+                    bool complete=true;
                     for(int i=0;i<outcomeCount;i++) {
-                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
                         if(partitionEach){memo_.clear();playerStates_=0;}
                         Result child;
@@ -785,7 +785,7 @@ private:
                         remainingUpper-=outcome.probability*outcome.upper;
                     }
                     if(partitionEach)playerStates_=partitionStates;
-                    return Result{ev,insurance};
+                    return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
                 });
                 if(chance.ev>best.ev){best=chance;hasBest=true;}
             }
@@ -816,10 +816,9 @@ private:
                 Result chance=evaluateChance([&](bool partitionEach) {
                     double ev=0,insurance=0;
                     std::size_t partitionStates=0;
-                    bool pruned=false;
-                    const Hand original=active;
+                    bool complete=true;
                     for(int i=0;i<outcomeCount;i++) {
-                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
                         if(partitionEach){memo_.clear();playerStates_=0;}
                         Result child;
