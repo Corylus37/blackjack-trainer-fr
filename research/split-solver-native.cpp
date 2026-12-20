@@ -47,6 +47,33 @@ static std::uint64_t rankDepletion(const Counts& drawn) {
     return rank;
 }
 
+static int maxFutureDraws(int raw,int aces,int memo[32][32]) {
+    if(handTotal(raw,aces)>=21)return 0;
+    int& cached=memo[raw][aces];
+    if(cached>=0)return cached;
+    int best=0;
+    for(int card=1;card<=10;card++) {
+        const int nextRaw=raw+card;
+        const int nextAces=aces+(card==1);
+        const int draws=1+(handTotal(nextRaw,nextAces)<21?maxFutureDraws(nextRaw,nextAces,memo):0);
+        best=std::max(best,draws);
+    }
+    cached=best;
+    return best;
+}
+
+static bool selfTestHandCardBound() {
+    int maximumCards=0;
+    for(int pair=2;pair<=10;pair++)for(int replacement=1;replacement<=10;replacement++) {
+        int memo[32][32];
+        for(auto& row:memo)std::fill(std::begin(row),std::end(row),-1);
+        const int raw=pair+replacement;
+        const int aces=(replacement==1?1:0);
+        maximumCards=std::max(maximumCards,2+maxFutureDraws(raw,aces,memo));
+    }
+    return maximumCards==19;
+}
+
 static bool selfTestDepletionRank() {
     Counts drawn{};
     std::unordered_set<std::uint64_t> ranks;
@@ -695,8 +722,8 @@ private:
 
 int main(int argc,char** argv) {
     if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
-        if(!selfTestDepletionRank()){std::cerr<<"depletion-rank self-test failed\\n";return 1;}
-        std::cout<<"Combinatorial depletion rank passed 1,001 exhaustive vectors and the 74/75-card boundary.\\n";
+        if(!selfTestDepletionRank()||!selfTestHandCardBound()){std::cerr<<"native memo-key bound self-test failed\\n";return 1;}
+        std::cout<<"Combinatorial depletion rank and exhaustive 19-card hand bound passed.\\n";
         return 0;
     }
     int decks=6,pair=8,up=6;
