@@ -1130,17 +1130,25 @@ const engine = (() => {
           else break;
         }
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
-        // Completed hands are settlement-only; canonicalize their totals and wagers.
-        const completedKey=hands.slice(0,index).map(h=>String.fromCharCode(Math.min(total(h.raw,h.aces),22),h.bet)).sort().join('');
-        const pendingKey=hands.slice(index).map(h=>{
-          const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
+        // Terminal hands only affect final settlement. Their position among
+        // future decisions is irrelevant, so canonicalize every terminal hand
+        // into one sorted multiset while preserving the order of live decisions.
+        const terminalHands=[],pendingHands=[];
+        for(let i=0;i<hands.length;i++){
+          const h=hands[i],value=total(h.raw,h.aces);
+          const canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
           const lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);
-          if(h.done||value>=21||lockedCannotResplit)return String.fromCharCode(1,Math.min(value,22),0,0,h.bet,0,0);
+          if(i<index||h.done||value>=21||lockedCannotResplit)terminalHands.push(h);
+          else pendingHands.push(h);
+        }
+        const terminalKey=terminalHands.map(h=>String.fromCharCode(Math.min(total(h.raw,h.aces),22),h.bet)).sort().join('');
+        const pendingKey=pendingHands.map(h=>{
+          const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
           const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;
           const countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;
-          return String.fromCharCode(0,value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,pair,h.locked?1:0);
+          return String.fromCharCode(value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,pair,h.locked?1:0);
         }).join('');
-        const key=String.fromCharCode(...cs,index,hands.length)+completedKey+pendingKey;
+        const key=String.fromCharCode(...cs,terminalHands.length,pendingHands.length)+terminalKey+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
