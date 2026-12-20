@@ -304,17 +304,40 @@ private:
         return value>=rules_.doubleMin&&value<=rules_.doubleMax;
     }
 
+    double handUpperBound(const Hand& h) const {
+        const int value=handTotal(h.raw,h.aces);
+        if(value>21)return -h.bet;
+        if(h.done||value>=21||h.locked)return h.bet;
+        return h.bet*(doubleAllowed(h)?2:1);
+    }
+
+    double splitActionUpperBound(const std::vector<Hand>& hands,int index,int left) const {
+        const Hand& original=hands[index];
+        double other=0;
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=index)other+=handUpperBound(hands[i]);
+        const int freeSlots=rules_.maxHands-static_cast<int>(hands.size())-1;
+        if(freeSlots>0)other+=freeSlots*(rules_.das?2:1);
+        const bool aceSplit=original.pair==1;
+        double upper=0;
+        for(int first=0;first<10;first++)if(cs_[first]>0) {
+            const double pFirst=static_cast<double>(cs_[first])/left;
+            for(int second=0;second<10;second++) {
+                const int availableSecond=cs_[second]-(first==second?1:0);
+                if(availableSecond<=0)continue;
+                const double probability=pFirst*static_cast<double>(availableSecond)/(left-1);
+                const int firstRaw=original.pair+cardRaw(first),secondRaw=original.pair+cardRaw(second);
+                const int firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
+                Hand firstHand{firstRaw,firstAces,2,original.bet,handTotal(firstRaw,firstAces)>=21,aceSplit&&rules_.splitAcesOneCard,0};
+                Hand secondHand{secondRaw,secondAces,2,original.bet,handTotal(secondRaw,secondAces)>=21,aceSplit&&rules_.splitAcesOneCard,0};
+                upper+=probability*(other+handUpperBound(firstHand)+handUpperBound(secondHand));
+            }
+        }
+        return upper;
+    }
+
     double otherHandsUpperBound(const std::vector<Hand>& hands,int currentIndex) const {
         double bound=0;
-        const int left=cardsLeft(cs_);
-        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=currentIndex) {
-            const Hand& h=hands[i];
-            const int value=handTotal(h.raw,h.aces);
-            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
-            const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
-            if(h.done||value>=21||lockedCannotResplit)bound+=(value>21?-h.bet:h.bet);
-            else bound+=h.bet*(doubleAllowed(h)?2:1);
-        }
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=currentIndex)bound+=handUpperBound(hands[i]);
         const int freeSlots=rules_.maxHands-static_cast<int>(hands.size());
         if(freeSlots>0)bound+=freeSlots*(rules_.das?2:1);
         return bound;
@@ -373,7 +396,7 @@ private:
             hand.done=oldDone;hasBest=true;
         }
 
-        if(hand.count==2&&hand.pair!=0&&canResplit&&(hand.pair!=1||rules_.resplitAces)) {
+        if(hand.count==2&&hand.pair!=0&&canResplit&&(hand.pair!=1||rules_.resplitAces)&&splitActionUpperBound(hands,index,left)>best.ev+1e-12) {
             double ev=0,insurance=0;
             const Hand original=hand;
             Hand firstHand,secondHand;
