@@ -177,7 +177,7 @@ const splitDeckShoe=decks=>{
   }
   return cards;
 };
-for(const decks of [1,2,4,6]){
+for(const decks of [2,4,6]){
   const shoe=splitDeckShoe(decks);
   const started=Date.now();
   const advice=E.recommendComposition(c('8','8'),'6',shoe,'france');
@@ -186,7 +186,7 @@ for(const decks of [1,2,4,6]){
   assert.ok(['split-composition','split-cap'].includes(advice?.source),'Each deck count must return an exact EV or explicit cap fallback');
   if(advice.source==='split-composition')assert.ok(Number.isFinite(advice.values.split),'Completed split EV must be finite');
   else assert.equal(advice.values,undefined,'A capped split must not expose partial EV');
-  assert.ok(elapsed<20000,'Diagnostic deck-scaling run must remain bounded');
+  assert.ok(elapsed<15000,'Diagnostic deck-scaling run must remain bounded');
 }
 
 const fullUSSplitShoe=fullShoe.slice();

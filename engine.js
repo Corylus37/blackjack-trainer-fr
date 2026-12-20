@@ -1012,7 +1012,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=profile.maxSplitHands>=4?4000000:1000000;
+      const MAX_STATES=profile.maxSplitHands>=4?2000000:1000000;
       let states=0,overflow=false,dealerStates=0,playerStateCount=0;
       const playerStates=new Map();
       // Dealer states dominate the split search. Store their fixed-width keys
