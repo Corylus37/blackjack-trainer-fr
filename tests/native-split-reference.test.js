@@ -47,4 +47,25 @@ const aceArgs=['0','1','6','3','1','1','1','0','1','2','11',...aceCounts.map(Str
 const aceNative=JSON.parse(execFileSync('/tmp/split-solver-native',aceArgs,{encoding:'utf8'}));
 assert.ok(Math.abs(aceNative.ev-aceJs.values.split)<1e-10,
   'Native resplit-ace EV must match JS exact result: '+aceNative.ev+' vs '+aceJs.values.split);
+
 console.log('Native solver matches JS exact resplit-ace regression:',aceNative.ev);
+
+// A non-Ace replacement can recreate the original pair and consume another
+// split slot. The memo key must retain that pending pair marker even when a
+// different allocation of the same aggregate draw counts produces the same
+// hand total on another pending hand.
+E.setMaxSplitHands(3);
+E.setResplitAces(false);
+E.setDoubleMode('any-two');
+const nonAceCounts=[1,1,1,1,1,1,1,2,1,1];
+const nonAceShoe=[];
+for(let i=0;i<nonAceCounts.length;i++)for(let n=0;n<nonAceCounts[i];n++)
+  nonAceShoe.push({r:valueRanks[i],s:suits[(i+n)%4]});
+const nonAceJs=E.recommendComposition(hand,'6',nonAceShoe,'france');
+assert.equal(nonAceJs.source,'split-composition','JS non-Ace re-split fixture must solve exactly');
+const nonAceArgs=['0','8','6','3','1','1','0','0','1','2','11',...nonAceCounts.map(String)];
+const nonAceNative=JSON.parse(execFileSync('/tmp/split-solver-native',nonAceArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(nonAceNative.ev-nonAceJs.values.split)<1e-10,
+  'Native non-Ace re-split EV must match JS exact result: '+nonAceNative.ev+' vs '+nonAceJs.values.split);
+console.log('Native solver matches JS exact non-Ace re-split regression:',nonAceNative.ev);
+
