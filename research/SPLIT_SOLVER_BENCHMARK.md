@@ -3,45 +3,62 @@
 **Status:** research-only C++ prototype; not used by the production application.  
 **Date:** 20 December 2026.
 
-## Exactness checks passed
+## State representation and correctness
 
-The prototype uses a clean-room implementation, a 16-byte canonical memo key, an open-addressed transposition table, finite-shoe dealer-state memoization, and an exact two-card replacement draw for each split.
+The prototype uses a clean-room C++ implementation, an open-addressed transposition table, finite-shoe dealer-state memoization, and an exact two-card replacement draw for each split.
 
-CI has compared it against the existing JavaScript solver on:
+The player memo key is packed into 16 bytes:
+- 62 bits for the ten remaining-card depletion counters (six bits for each of A–9, eight bits for ten-valued cards);
+- four 12-bit hand descriptors for total, soft status, done/locked status, resplit eligibility, decision-relevant card count and doubled wager;
+- active-hand index and hand count.
 
-| Fixture | Result |
+Completed hands may be canonicalized because their order no longer affects future decisions. The order of all pending hands is retained. A prior attempt to sort pending hands produced an independent physical-card EV mismatch; future-hand order is not discarded.
+
+The key was expanded after finding that a total-only pending-hand representation could merge states with different pair, lock, done and double/split rights. The current representation keeps these distinctions.
+
+## Differential exactness fixtures
+
+The native prototype is compared against the JavaScript solver and finite-shoe physical-card references on:
+
+| Fixture | Native EV |
 |---|---:|
-| Small finite shoe, pair 8 vs 6, two hands | EV 0.02387014991181669 |
-| Six-deck shoe, pair 8 vs 6, two hands | EV 0.3278636599296761 |
-| Small finite shoe, split-Ace re-split-limit regression, three hands | EV -0.0913612313612317 |
+| Small finite shoe, pair 8 vs 6, two hands | 0.02387014991181669 |
+| Six-deck shoe, pair 8 vs 6, two hands | 0.3278636599296761 |
+| Eight-deck shoe, pair 8 vs 6, two hands | 0.3272779839067581 |
+| Split-Ace re-split-limit regression | -0.0913612313612317 |
+| Non-Ace re-split regression | 0.1573582050665382 |
+| Sequential three-hand finite-shoe regression | 1.3996031746031747 |
 
-All three comparisons matched the JavaScript exact result within (10^{-10}). These tests validate those fixtures only; they do not prove every rule combination.
+These fixtures match the JavaScript/reference values within 1e-10. They validate these cases only, not every rules combination.
 
-The Ace fixture specifically checks that one hand consuming the remaining split slot prevents another locked split-Ace hand from re-splitting. The solver preserves the active hand and only canonicalizes the untouched pending-hand suffix. A more aggressive attempt to permute the active hand with future hands failed a small-shoe comparison and was reverted.
+## Full six-deck, three-hand computation
 
-## Six-deck three-hand diagnostic
+The native solver completed the six-deck pair-8 vs dealer-6 case with a three-hand maximum:
 
-The same six-deck pair-8 vs dealer-6 case was also tested with a three-hand maximum. The research budget for this tier is 12 million player states. The run reached 10 million states and then reported `player state budget exceeded` at the 12-million limit. No EV was returned.
+- EV: **0.39476350388923642**
+- Player states: **17,800,598**
+- Dealer compositions memoized: **622,246**
+- Dealer graph nodes: **102**
+- Maximum dealer draw depth: **8**
+- Runtime: **19,403 ms**
+
+This is a completed exact dynamic-programming result for the prototype's ENHC/S17/DAS/any-two-double model. It has not been independently cross-checked against a second full-shoe implementation; the differential tests above validate the implementation on tractable finite-shoe cases.
+
+The three-hand full-shoe computation is now a required CI step rather than a continue-on-error diagnostic.
 
 ## Full six-deck, four-hand benchmark
 
 The diagnostic case is pair 8 vs dealer 6, six decks, S17, DAS, double on any two cards, one card after splitting Aces, no re-splitting Aces, ENHC settlement, and a four-hand maximum.
 
-The native solver was run with increasing state budgets:
+With a 128-million player-state budget, the progress log reached 125 million states and then reported `player state budget exceeded`. No EV was returned. The run took approximately 3 minutes 37 seconds from the first 5-million-state progress marker to the budget error.
 
-- 8 million: exceeded.
-- 16 million: exceeded.
-- 32 million: exceeded.
-- 64 million: exceeded.
-- 128 million: exceeded after reaching the configured limit.
+The latest research branch raises this diagnostic-only budget to 160 million. This is an experiment, not a production setting. The 16-byte key lowers memo storage, but the total state count remains the limiting factor. The full four-hand benchmark continues to be explicitly marked continue-on-error so it cannot hide failures in correctness tests.
 
-At the 128-million limit, the progress log reached 125 million states and then reported `player state budget exceeded`. The run took approximately 5 minutes 35 seconds from the first 5-million-state progress marker to the budget error. No EV was returned.
+## Interpretation and limitations
 
-The 128-million-entry configuration reserves approximately 4.1 GB for the memo table's slot array, 16-byte keys, and double values. This is a capacity estimate from the data structures, not a measured peak-RSS figure. The benchmark does not include hole-card/peek posterior handling; its dealer-natural settlement is ENHC.
+This does not prove that an exact four-hand solution is mathematically impossible. It shows that the current implementation needs more than 128 million player states for this representative six-deck case, with multi-minute native execution and multi-gigabyte memory requirements.
 
-## Interpretation
-
-This is not evidence that an exact solution is mathematically impossible. It is evidence that this implementation needs more than 128 million player states for this representative six-deck four-hand case, with multi-minute native execution and multi-gigabyte memory reservation. That is not an acceptable general-purpose browser budget, particularly for mobile devices.
+The prototype currently models ENHC settlement. It does not implement the hole-card/peek posterior, and it is not wired into the live-table solver or the browser application. No production integration is justified by these results.
 
 The published retrograde-analysis reference also reports state graphs in the hundreds of millions and memory requirements in the multi-gigabyte range. Its source is GPL-3; no source code from it has been copied into this prototype.
 
@@ -51,6 +68,6 @@ The published retrograde-analysis reference also reports state graphs in the hun
 - Do not raise the production JavaScript state cap to arbitrary values.
 - Keep the existing explicit fallback when an exact split EV cannot finish.
 - Never expose a partial EV as exact.
-- Continue to label exact results, approximations, and unavailable results distinctly.
+- Keep exact results, approximations and unavailable results distinctly labeled.
 
-A genuinely general exact four-hand solution will require a substantially more compact algorithm, an offline/high-memory execution path, or a separately justified resource tier. None is validated by this prototype.
+A general exact four-hand solution still requires a substantial algorithmic improvement or a separately justified high-resource execution path. Neither is validated yet.
