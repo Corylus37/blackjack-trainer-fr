@@ -1065,7 +1065,7 @@ const engine = (() => {
         if(found>0)return;
         const slot=-found-1,countsOffset=slot*10;
         const meta=dealerTotal|(soft?32:0);
-        dealerMemoHashes[slot]=dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
+        dealerMemoHashes[slot]=dealerMemoHash(dealerTotal,soft,canonicalBustCount,cs,highestSafeValue);
         dealerMemoMeta[slot]=meta;
         dealerMemoBustCounts[slot]=canonicalBustCount;
         for(let i=0;i<10;i++)dealerMemoCounts[countsOffset+i]=highestSafeValue>=i+1?cs[i]:0;
