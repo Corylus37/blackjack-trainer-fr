@@ -1147,7 +1147,7 @@ const engine = (() => {
             if(immediateBustCount)distribution[offset+1]+=immediateBustCount/cardsLeft;
           }
         }
-        dealerMemoStore(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue,encoded);return encoded;
+        if(n!==2)dealerMemoStore(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue,encoded);return encoded;
       }
       function dealerJointEV(cs,raw,aces,n,hands,cardsLeft){
         const allBust=hands.every(h=>total(h.raw,h.aces)>21);
