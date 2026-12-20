@@ -820,7 +820,7 @@ private:
                     bool complete=true;
                     double remainingUpperForPass=remainingUpper;
                     for(int i=0;i<outcomeCount;i++) {
-                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){complete=false;break;}
+                        if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
                         if(partitionEach){memo_.clear();playerStates_=0;}
                         Result child;
@@ -833,7 +833,7 @@ private:
                         if(partitionEach)partitionStates+=playerStates_;
                         ev+=outcome.probability*child.ev;
                         insurance+=outcome.probability*child.insurance;
-                        remainingUpper-=outcome.probability*outcome.upper;
+                        remainingUpperForPass-=outcome.probability*outcome.upper;
                     }
                     if(partitionEach)playerStates_=partitionStates;
                     return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
@@ -894,7 +894,7 @@ private:
                     bool complete=true;
                     double remainingUpperForPass=remainingUpper;
                     for(int i=0;i<outcomeCount;i++) {
-                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){complete=false;break;}
+                        if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
                         if(partitionEach){memo_.clear();playerStates_=0;}
                         Result child;
@@ -907,7 +907,7 @@ private:
                         if(partitionEach)partitionStates+=playerStates_;
                         ev+=outcome.probability*child.ev;
                         insurance+=outcome.probability*child.insurance;
-                        remainingUpper-=outcome.probability*outcome.upper;
+                        remainingUpperForPass-=outcome.probability*outcome.upper;
                     }
                     if(partitionEach)playerStates_=partitionStates;
                     return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
