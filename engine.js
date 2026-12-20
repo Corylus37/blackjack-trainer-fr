@@ -1065,6 +1065,23 @@ const engine = (() => {
       }
       const compactOutcomeChunks=[],fullOutcomeChunks=[];
       let compactOutcomeCount=0,fullOutcomeCount=0;
+      // Terminal dealer outcomes are one-hot and independent of the shoe.
+      // Intern them once per vector width instead of hashing/storing one
+      // dealer memo state for every terminal composition.
+      const compactTerminalSlots=new Int32Array(7).fill(-1);
+      const fullTerminalSlots=new Int32Array(24).fill(-1);
+      function terminalDealerOutcome(outcome,compact){
+        const slots=compact?compactTerminalSlots:fullTerminalSlots;
+        if(slots[outcome]>=0)return slots[outcome]*2+(compact?1:0);
+        const width=compact?7:24;
+        const slot=compact?compactOutcomeCount++:fullOutcomeCount++;
+        const chunkIndex=slot>>>12,offset=(slot&4095)*width;
+        const chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
+        if(!chunks[chunkIndex])chunks[chunkIndex]=new Float64Array(4096*width);
+        chunks[chunkIndex][offset+outcome]=1;
+        slots[outcome]=slot;
+        return slot*2+(compact?1:0);
+      }
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
       const trackInsurance=dealerRank==='A';
@@ -1095,11 +1112,14 @@ const engine = (() => {
       }
       function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=6){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
-        // Dealer bust-equivalent values are canonicalized: once a hard hand
-        // reaches total T, every remaining card above 21-T is an immediate bust.
-        const highestSafeValue=soft?10:21-dealerTotal;
-        let canonicalBustCount=0;
-        if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
+        if(dealerTotal>21)return terminalDealerOutcome(1,compact);
+        if(n===2&&dealerTotal===21)return terminalDealerOutcome(0,compact);
+        const mustHit=dealerTotal<17||(dealerTotal===17&&soft&&profile.dealerSoft17==='hit');
+        if(!mustHit)return terminalDealerOutcome(compact?dealerTotal-15:dealerTotal+2,compact);
+        if(!cardsLeft){
+          if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
+          return terminalDealerOutcome(compact?dealerTotal-15:dealerTotal+2,compact);
+        }
         const memoSlot=dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
         if(memoSlot>0)return dealerMemoValues[memoSlot-1]-1;
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
@@ -1108,15 +1128,7 @@ const engine = (() => {
         const chunkIndex=slot>>>12,offset=(slot&4095)*width;
         if(!chunks[chunkIndex])chunks[chunkIndex]=new Float64Array(4096*width);
         const distribution=chunks[chunkIndex],encoded=slot*2+(compact?1:0);
-        if(dealerTotal>21)distribution[offset+1]=1;
-        else if(n===2&&dealerTotal===21)distribution[offset]=1;
-        else{
-          const mustHit=dealerTotal<17||(dealerTotal===17&&soft&&profile.dealerSoft17==='hit');
-          if(!mustHit)distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
-          else if(!cardsLeft){
-            if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
-            distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
-          }else{
+        {
             let immediateBustCount=0;
             for(let i=0;i<cs.length;i++)if(cs[i]){
               const amount=cs[i],drawValue=cardRaw(i),nextRaw=raw+drawValue,nextAces=aces+cardAce(i);
@@ -1137,7 +1149,6 @@ const engine = (() => {
               for(let outcome=0;outcome<width;outcome++)distribution[offset+outcome]+=probability*nextChunk[nextOffset+outcome];
             }
             if(immediateBustCount)distribution[offset+1]+=immediateBustCount/cardsLeft;
-          }
         }
         dealerMemoStore(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue,encoded);return encoded;
       }
