@@ -872,7 +872,7 @@ static bool selfTestRecursivePartition() {
     rules.doubleAnyTwo=false;
     SplitSolver baseline(8,6,counts,rules);
     const Result expected=baseline.solve();
-    SplitSolver partitioned(8,6,counts,rules,2);
+    SplitSolver partitioned(8,6,counts,rules,1);
     const Result actual=partitioned.solve();
     if(partitioned.partitionRetries()==0) {
         std::cerr<<"recursive partition self-test did not trigger a retry\\n";
