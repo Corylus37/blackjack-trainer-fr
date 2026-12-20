@@ -163,6 +163,7 @@ public:
                 const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
                 const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
                 std::vector<Hand> hands(2);
+                hands.reserve(rules_.maxHands);
                 hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
                 hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
                 Result value=solveHands(hands,0);
@@ -373,44 +374,6 @@ private:
             hand.done=oldDone;hasBest=true;
         }
 
-        bool canDouble=doubleAllowed(hand);
-        int bustCount=0;
-        for(int i=0;i<10;i++)if(cs_[i]&&handTotal(hand.raw+cardRaw(i),hand.aces+cardAce(i))>21)bustCount+=cs_[i];
-        const double bustProbability=left?static_cast<double>(bustCount)/left:1.0;
-        const double otherUpperBound=otherHandsUpperBound(hands,index);
-        const double doubleUpperBound=otherUpperBound+2*hand.bet*(1-2*bustProbability);
-
-        if(!aceLocked&&canDouble&&doubleUpperBound>best.ev+1e-12) {
-            double ev=0,insurance=0;
-            const int oldRaw=hand.raw,oldAces=hand.aces,oldCount=hand.count,oldBet=hand.bet;
-            const bool oldDone=hand.done;const int oldPair=hand.pair;
-            for(int i=0;i<10;i++)if(cs_[i]) {
-                const double p=static_cast<double>(cs_[i])/left;
-                const int nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i);
-                cs_[i]--;hand.raw=nextRaw;hand.aces=nextAces;hand.count=oldCount+1;hand.bet=oldBet*2;hand.done=true;hand.pair=0;
-                Result child=solveHands(hands,index+1);
-                cs_[i]++;hand.raw=oldRaw;hand.aces=oldAces;hand.count=oldCount;hand.bet=oldBet;hand.done=oldDone;hand.pair=oldPair;
-                ev+=p*child.ev;insurance+=p*child.insurance;
-            }
-            if(ev>best.ev){best={ev,insurance};hasBest=true;}
-        }
-
-        const double hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
-        if(!aceLocked&&hitUpperBound>best.ev+1e-12) {
-            double ev=0,insurance=0;
-            const int oldRaw=hand.raw,oldAces=hand.aces,oldCount=hand.count,oldBet=hand.bet,oldPair=hand.pair;
-            const bool oldDone=hand.done;
-            for(int i=0;i<10;i++)if(cs_[i]) {
-                const double p=static_cast<double>(cs_[i])/left;
-                const int nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i),nextTotal=handTotal(nextRaw,nextAces);
-                cs_[i]--;hand.raw=nextRaw;hand.aces=nextAces;hand.count=oldCount+1;hand.bet=oldBet;hand.done=nextTotal>=21;hand.pair=0;
-                Result child=solveHands(hands,hand.done?index+1:index);
-                cs_[i]++;hand.raw=oldRaw;hand.aces=oldAces;hand.count=oldCount;hand.bet=oldBet;hand.done=oldDone;hand.pair=oldPair;
-                ev+=p*child.ev;insurance+=p*child.insurance;
-            }
-            if(ev>best.ev){best={ev,insurance};hasBest=true;}
-        }
-
         if(hand.count==2&&hand.pair!=0&&canResplit&&(hand.pair!=1||rules_.resplitAces)) {
             double ev=0,insurance=0;
             const Hand original=hand;
@@ -444,6 +407,47 @@ private:
             }
             if(ev>best.ev||!hasBest){best={ev,insurance};hasBest=true;}
         }
+
+        Hand& active=hands[index];
+        bool canDouble=doubleAllowed(active);
+        int bustCount=0;
+        for(int i=0;i<10;i++)if(cs_[i]&&handTotal(active.raw+cardRaw(i),active.aces+cardAce(i))>21)bustCount+=cs_[i];
+        const double bustProbability=left?static_cast<double>(bustCount)/left:1.0;
+        const double otherUpperBound=otherHandsUpperBound(hands,index);
+        const double doubleUpperBound=otherUpperBound+2*active.bet*(1-2*bustProbability);
+
+        if(!aceLocked&&canDouble&&doubleUpperBound>best.ev+1e-12) {
+            double ev=0,insurance=0;
+            const int oldRaw=active.raw,oldAces=active.aces,oldCount=active.count,oldBet=active.bet;
+            const bool oldDone=active.done;const int oldPair=active.pair;
+            for(int i=0;i<10;i++)if(cs_[i]) {
+                const double p=static_cast<double>(cs_[i])/left;
+                const int nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i);
+                cs_[i]--;active.raw=nextRaw;active.aces=nextAces;active.count=oldCount+1;active.bet=oldBet*2;active.done=true;active.pair=0;
+                Result child=solveHands(hands,index+1);
+                cs_[i]++;active.raw=oldRaw;active.aces=oldAces;active.count=oldCount;active.bet=oldBet;active.done=oldDone;active.pair=oldPair;
+                ev+=p*child.ev;insurance+=p*child.insurance;
+            }
+            if(ev>best.ev){best={ev,insurance};hasBest=true;}
+        }
+
+        const double hitUpperBound=otherUpperBound+active.bet*(1-2*bustProbability);
+        if(!aceLocked&&hitUpperBound>best.ev+1e-12) {
+            double ev=0,insurance=0;
+            const int oldRaw=active.raw,oldAces=active.aces,oldCount=active.count,oldBet=active.bet,oldPair=active.pair;
+            const bool oldDone=active.done;
+            for(int i=0;i<10;i++)if(cs_[i]) {
+                const double p=static_cast<double>(cs_[i])/left;
+                const int nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i),nextTotal=handTotal(nextRaw,nextAces);
+                cs_[i]--;active.raw=nextRaw;active.aces=nextAces;active.count=oldCount+1;active.bet=oldBet;active.done=nextTotal>=21;active.pair=0;
+                Result child=solveHands(hands,active.done?index+1:index);
+                cs_[i]++;active.raw=oldRaw;active.aces=oldAces;active.count=oldCount;active.bet=oldBet;active.done=oldDone;active.pair=oldPair;
+                ev+=p*child.ev;insurance+=p*child.insurance;
+            }
+            if(ev>best.ev){best={ev,insurance};hasBest=true;}
+        }
+
+
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
         memo_.insert(key,best);
