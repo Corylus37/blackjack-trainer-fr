@@ -1022,6 +1022,7 @@ const engine = (() => {
       const playerMemoHashes=new Uint32Array(playerMemoCapacity);
       const playerMemoWords=new Uint32Array(playerMemoCapacity*5);
       const playerMemoValues=new Float64Array(playerMemoCapacity);
+      const playerMemoInsurance=new Float64Array(playerMemoCapacity);
       function playerMemoHash(a,b,c,d,e){
         let hash=0x9e3779b9;
         hash=Math.imul(hash^a,0x85ebca6b);
@@ -1311,7 +1312,7 @@ const engine = (() => {
         const key0=c0>>>0,key1=c1>>>0,key2=completedPacked>>>0,key3=pendingLow>>>0,key4=pendingHigh>>>0;
         const keyHash=playerMemoHash(key0,key1,key2,key3,key4);
         const memoSlot=playerMemoFind(key0,key1,key2,key3,key4,keyHash);
-        if(memoSlot>0)return playerMemoValues[memoSlot-1];
+        if(memoSlot>0){const memoIndex=memoSlot-1;return trackInsurance?{ev:playerMemoValues[memoIndex],insuranceProbability:playerMemoInsurance[memoIndex]}:playerMemoValues[memoIndex];}
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
         const left=cardsLeft;
@@ -1401,7 +1402,8 @@ const engine = (() => {
         const slot=storedSlot>0?storedSlot-1:-storedSlot-1,offset=slot*5;
         playerMemoHashes[slot]=keyHash;
         playerMemoWords[offset]=key0;playerMemoWords[offset+1]=key1;playerMemoWords[offset+2]=key2;playerMemoWords[offset+3]=key3;playerMemoWords[offset+4]=key4;
-        playerMemoValues[slot]=best;return best;
+        if(trackInsurance){playerMemoValues[slot]=best.ev;playerMemoInsurance[slot]=best.insuranceProbability;}else playerMemoValues[slot]=best;
+        return best;
       }
       const left=counts.reduce((a,b)=>a+b,0);
       if(left<2)return null;
