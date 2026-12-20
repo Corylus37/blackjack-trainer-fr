@@ -1012,7 +1012,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=2000000;
+      const MAX_STATES=2500000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const compactOutcomeChunks=[],fullOutcomeChunks=[];
