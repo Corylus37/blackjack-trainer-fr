@@ -1164,20 +1164,11 @@ const engine = (() => {
           let bustCount=0;
           for(let i=0;i<cs.length;i++)if(cs[i]&&total(hand.raw+cardRaw(i),hand.aces+cardAce(i))>21)bustCount+=cs[i];
           const bustProbability=bustCount/left;
-          let otherUpperBound=0,otherCanResplit=false;
-          for(let i=0;i<hands.length;i++)if(i!==index){
-            const other=hands[i],otherTotal=total(other.raw,other.aces);
-            if(otherTotal>21)otherUpperBound-=other.bet;
-            else otherUpperBound+=other.bet*(splitDoubleAllowed(other)?2:1);
-            if(!other.done&&other.count===2&&other.pairValue!==null&&
-              (other.pairValue!==1||profile.resplitAces)&&hands.length<profile.maxSplitHands&&left>=2){
-              otherCanResplit=true;
-            }
-          }
-          // Other hands may still double or consume remaining split slots.
-          // Bound each additional hand at twice a unit bet (one split bet plus
-          // a possible DAS double); this intentionally overestimates exposure.
-          if(otherCanResplit)otherUpperBound+=(profile.maxSplitHands-hands.length)*(profile.doubleAfterSplit?2:1);
+          // Any other split hand can win at most twice its unit wager when
+          // DAS is enabled, and each remaining split slot can add at most one
+          // such hand. This deliberately broad bound includes every future
+          // double and re-split regardless of the current hand arrangement.
+          const otherUpperBound=(profile.maxSplitHands-1)*(profile.doubleAfterSplit?2:1);
           const currentBest=resultEV(best);
           const hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
           const hitCanBeat=hitUpperBound>currentBest+1e-12;
