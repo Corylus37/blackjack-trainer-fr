@@ -385,6 +385,18 @@ private:
         }
         if(index>=static_cast<int>(hands.size()))return dealerEV(hands,cs_);
 
+        // Future hands are exchangeable for additive total EV. Preserve the
+        // active hand, but process the untouched suffix in canonical order.
+        const int remainingForHands=cardsLeft(cs_);
+        auto pendingOrderKey=[&](const Hand& h){
+            const int total=std::min(handTotal(h.raw,h.aces),22);
+            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&remainingForHands>=2;
+            const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
+            const bool terminal=h.done||total>=21||lockedCannotResplit;
+            return terminal?total:(handSoft(h.raw,h.aces)?-total:total);
+        };
+        std::sort(hands.begin()+index+1,hands.end(),[&](const Hand& a,const Hand& b){return pendingOrderKey(a)<pendingOrderKey(b);});
+
         const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
