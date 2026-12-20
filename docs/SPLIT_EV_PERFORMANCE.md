@@ -126,3 +126,26 @@ Le seuil de six cartes pour le vecteur compact est exact et conservateur : dans 
 Le plafond ENHC est donc différencié : 250 000 états lorsque la limite configurée est de quatre mains ou plus, et 1 000 000 lorsque la limite est inférieure à quatre. Ce choix garde le fallback quatre mains rapide tout en permettant le calcul exact du scénario deux mains dans le budget de réactivité testé. Les durées CI dépendent du runner et ne sont pas des garanties sur tous les appareils.
 
 **Limite importante :** le cas complet à quatre mains du profil France reste plafonné et n'affiche aucune EV de split. Cette modification ne résout donc pas encore le cas maximal du profil français par défaut. Elle ne modifie ni les règles, ni les probabilités, ni les résultats de règlement ; aucune approximation n'est présentée comme exacte. Le solveur hole-card et le solveur de table en cours de manche ne sont pas remplacés par cette optimisation.
+
+
+### État du moteur après les optimisations de décembre 2026
+
+Les optimisations exactes fusionnées depuis le diagnostic initial comprennent désormais :
+
+- un vecteur compact à sept issues utilisable dès six cartes restantes, avec vérification par énumération physique indépendante au seuil et sur sabot plus long ;
+- le règlement des mains séparées sans copie ni tri préalable, l'ordre des mains n'affectant pas la somme des paiements ;
+- des bornes supérieures mathématiques pour écarter des actions de tirage ou de double qui ne peuvent pas battre la meilleure action déjà connue ;
+- une table de mémoïsation du croupier en tableaux typés, avec comparaison complète des clés après chaque correspondance de hash ;
+- un hash Zobrist déterministe des dix catégories de valeurs blackjack, sans modification de l'égalité exacte des états.
+
+La CI complète de la PR #199 a réussi : tests de règles, matrices de stratégie, EV contre énumération indépendante, intégrité du site et intégration de jeu. Les mesures sur le runner CI pour le commit testé sont :
+
+| Cas six jeux | Résultat | Durée mesurée |
+|---|---|---:|
+| ENHC, split initial, limite quatre mains | `split-cap`, sans EV partielle | 397 ms |
+| Hole-card/peek, split initial | `split-cap`, sans EV partielle | 523 ms |
+| ENHC, solveur exact de séparation à deux mains | `split-composition` | 1 032 ms |
+
+Ces temps sont des mesures de runner CI, pas des garanties sur les appareils. Le cas ENHC à quatre mains reste donc non résolu : le moteur retourne explicitement `split-cap` et n'affiche pas d'EV de split partielle. Les optimisations réduisent le temps d'attente et conservent le calcul exact pour les cas qui terminent, mais elles ne permettent pas encore de terminer le scénario maximal du profil français.
+
+Les hausses expérimentales du plafond jusqu'à 2,5 millions d'états ont été rejetées : elles n'ont pas permis de terminer ce cas et ont seulement accru la latence. Le plafond de 250 000 états pour les profils à quatre mains ou plus est conservé ; le budget inférieur à quatre mains reste celui défini dans le moteur. Les variantes d'internement des issues terminales et de réordonnancement des actions ont également été rejetées après régression de performance.
