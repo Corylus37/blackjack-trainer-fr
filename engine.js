@@ -1043,7 +1043,7 @@ const engine = (() => {
         }
         return result;
       }
-      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=12){
+      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=6){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
         // Dealer bust-equivalent values are canonicalized: once a hard hand
         // reaches total T, every remaining card above 21-T is an immediate bust.
@@ -1107,7 +1107,7 @@ const engine = (() => {
           const insuranceProbability=trackInsurance&&cardsLeft?cs[9]/cardsLeft:0;
           return makeResult(-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability);
         }
-        const compact=cardsLeft>=12;
+        const compact=cardsLeft>=6;
         const encoded=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
         if(encoded===null)return null;
         const slot=encoded>>>1,width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
