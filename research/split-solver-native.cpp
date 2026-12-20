@@ -226,7 +226,7 @@ class PlayerMemo {
 public:
     explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
-        while(capacity<maxStates*102/100)capacity<<=1;
+        while(capacity<2||capacity<maxStates*102/100)capacity<<=1;
         slots_.assign(capacity,0);
         mask_=capacity-1;
         keys_.reserve(maxStates);
