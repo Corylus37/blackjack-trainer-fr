@@ -1161,14 +1161,22 @@ const engine = (() => {
           else break;
         }
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
-        // Terminal future hands never draw: their order is irrelevant, but
-        // the order of future hands that can still draw must be preserved.
+        // Terminal hands contribute only a payout vector over dealer outcomes.
+        // Their positions are irrelevant; non-terminal future hands stay ordered.
         const futureHands=hands.slice(index+1),terminalFuture=futureHands.filter(h=>splitHandIsTerminal(h,hands.length,cardsLeft));
-        const activeKey=splitHandStateKey(hands[index],hands.length,cardsLeft);
         const pendingFuture=futureHands.filter(h=>!splitHandIsTerminal(h,hands.length,cardsLeft)).map(h=>splitHandStateKey(h,hands.length,cardsLeft)).join(';');
-        const completedKey=hands.slice(0,index).concat(terminalFuture).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const pendingKey=activeKey+'|'+pendingFuture;
-        const key=cs.join(',')+'|'+completedKey+'|'+pendingKey;
+        const completedVector=[0,0,0,0,0,0,0];
+        for(const h of hands.slice(0,index).concat(terminalFuture)){
+          const value=total(h.raw,h.aces),bet=h.bet;
+          if(value>21){for(let outcome=0;outcome<7;outcome++)completedVector[outcome]-=bet;}
+          else{
+            completedVector[0]-=bet;completedVector[1]+=bet;
+            for(let dealer=17;dealer<=21;dealer++)completedVector[dealer-15]+=value>dealer?bet:value<dealer?-bet:0;
+          }
+        }
+        const completedKey=String.fromCharCode(...completedVector.map(value=>value+32));
+        const activeKey=splitHandStateKey(hands[index],hands.length,cardsLeft);
+        const key=String.fromCharCode(...cs,hands.length)+completedKey+'|'+activeKey+'|'+pendingFuture;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(typeof console!=='undefined')console.log('ENHC split cap at player state: playerMemo='+playerStates.size+' dealerShoes='+dealerOutcomeMemo.size+' prefixMultisets='+dealerPrefixWaysMemo.size);return null;}
         const hand=hands[index];
