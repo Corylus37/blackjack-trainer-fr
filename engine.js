@@ -1095,6 +1095,45 @@ const engine = (() => {
         if(profile.doubleMode==='hard-10-11')return hand.raw>=10&&hand.raw<=11;
         return false;
       }
+      function handUpperBound(hand){
+        const playerTotal=total(hand.raw,hand.aces);
+        if(playerTotal>21)return -hand.bet;
+        if(hand.done||playerTotal>=21||hand.locked)return hand.bet;
+        return hand.bet*(splitDoubleAllowed(hand)?2:1);
+      }
+      function otherHandsUpperBound(hands,currentIndex){
+        let bound=0;
+        for(let i=0;i<hands.length;i++)if(i!==currentIndex)bound+=handUpperBound(hands[i]);
+        const freeSlots=profile.maxSplitHands-hands.length;
+        if(freeSlots>0)bound+=freeSlots*(profile.doubleAfterSplit?2:1);
+        return bound;
+      }
+      function splitActionUpperBound(hands,currentIndex,cs,left){
+        const original=hands[currentIndex];
+        let other=0;
+        for(let i=0;i<hands.length;i++)if(i!==currentIndex)other+=handUpperBound(hands[i]);
+        const freeSlots=profile.maxSplitHands-hands.length-1;
+        if(freeSlots>0)other+=freeSlots*(profile.doubleAfterSplit?2:1);
+        const aceSplit=original.pairValue===1;
+        let upper=0;
+        for(let first=0;first<cs.length;first++)if(cs[first]){
+          const firstProbability=cs[first]/left;
+          for(let second=0;second<cs.length;second++){
+            const availableSecond=cs[second]-(first===second?1:0);
+            if(availableSecond<=0)continue;
+            const probability=firstProbability*availableSecond/(left-1);
+            const firstRaw=original.pairValue+cardRaw(first),secondRaw=original.pairValue+cardRaw(second);
+            const firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
+            const firstTotal=total(firstRaw,firstAces),secondTotal=total(secondRaw,secondAces);
+            const firstPair=cardRaw(first)===original.pairValue,secondPair=cardRaw(second)===original.pairValue;
+            const locked=aceSplit&&profile.splitAcesOneCard;
+            const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:original.bet,done:firstTotal>=21,locked,pairValue:firstPair?original.pairValue:null};
+            const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:original.bet,done:secondTotal>=21,locked,pairValue:secondPair?original.pairValue:null};
+            upper+=probability*(other+handUpperBound(firstHand)+handUpperBound(secondHand));
+          }
+        }
+        return upper;
+      }
       function jointPayout(hands,dealerTotal,dealerBust,dealerNatural){
         // Settlement is additive: hand order cannot affect the sum of payouts.
         // Avoid allocating and sorting a copy for every dealer outcome.
@@ -1218,11 +1257,10 @@ const engine = (() => {
           let bustCount=0;
           for(let i=0;i<cs.length;i++)if(cs[i]&&total(hand.raw+cardRaw(i),hand.aces+cardAce(i))>21)bustCount+=cs[i];
           const bustProbability=bustCount/left;
-          // Any other split hand can win at most twice its unit wager when
-          // DAS is enabled, and each remaining split slot can add at most one
-          // such hand. This deliberately broad bound includes every future
-          // double and re-split regardless of the current hand arrangement.
-          const otherUpperBound=(profile.maxSplitHands-1)*(profile.doubleAfterSplit?2:1);
+          // Bound every other hand by its best possible payout, then add
+          // only the split slots that are still available. This is tighter
+          // than assuming every other hand can always double.
+          const otherUpperBound=otherHandsUpperBound(hands,index);
           const currentBest=resultEV(best);
           const hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
           const hitCanBeat=hitUpperBound>currentBest+1e-12;
@@ -1256,7 +1294,7 @@ const engine = (() => {
         // receive one card from the shared shoe before either hand is played.
         const acePairNow=hand.count===2&&hand.pairValue===1;
         const canResplit=hand.count===2&&hand.pairValue!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands;
-        if(canResplit&&left>=2){
+        if(canResplit&&left>=2&&(best===null||splitActionUpperBound(hands,index,cs,left)>resultEV(best)+1e-12)){
           let resplitEV=0,resplitInsurance=0;
           for(let first=0;first<cs.length;first++)if(cs[first]){
             const pFirst=cs[first]/left,afterFirst=add(cs,first),leftAfterFirst=left-1;

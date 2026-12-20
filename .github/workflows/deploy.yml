@@ -34,6 +34,9 @@ jobs:
         run: node tests/ev-reference.test.js
       - name: Vérifier l'intégrité de l'application et de la PWA
         run: node tests/site.test.js
+      - name: Benchmark production six-deck four-hand split solver
+        if: startsWith(github.head_ref, 'perf/split-ev-upper-bounds')
+        run: node research/benchmark-production-split.js
       - name: Simuler une manche avec partage et double
         run: node tests/integration.test.js
   deploy:
