@@ -330,16 +330,15 @@ public:
         const int left=cardsLeft(cs_);
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
-        std::size_t totalPlayerStates=0,peakPlayerStates=0,discardedPlayerStates=0;
+        std::size_t peakPlayerStates=0,discardedPlayerStates=0;
         peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
             const Result totalBefore=total;
-            const std::size_t statesBefore=totalPlayerStates;
             const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
             CardCountGuard firstCard(cs_[first]);
             const int leftAfterFirst=left-1;
-            auto evaluateSecond=[&](int second,double probability) {
+            auto evaluateSecond=[&](int second,double probability,bool isolateOutcomes=false) {
                 CardCountGuard secondCard(cs_[second]);
                 const bool aceSplit=pairValue_==1;
                 const int firstRaw=pairValue_+cardRaw(first), secondRaw=pairValue_+cardRaw(second);
@@ -354,8 +353,13 @@ public:
                 hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
                 hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
                 Result value;
-                try { value=solveHands(hands,0,false); }
-                catch(const PlayerStateBudgetExceeded&) { ++partitionRetries_; clearMemo(); value=solveHands(hands,0,true); }
+                try { value=solveHands(hands,0,isolateOutcomes); }
+                catch(const PlayerStateBudgetExceeded&) {
+                    if(isolateOutcomes)throw;
+                    ++partitionRetries_;
+                    clearMemo();
+                    value=solveHands(hands,0,true);
+                }
                 total.ev+=probability*value.ev;
                 total.insurance+=probability*value.insurance;
             };
@@ -365,24 +369,37 @@ public:
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                     evaluateSecond(second,probability);
                 }
-                totalPlayerStates+=playerStates_;
                 peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
-                std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
+                std::cerr<<"first replacement rank "<<first<<": "<<(totalPlayerStates_-exploredBefore)<<" explored states\n";
             } catch(const PlayerStateBudgetExceeded&) {
-                const std::size_t exploredFailed=totalPlayerStates_-exploredBefore;
+                discardedPlayerStates+=totalPlayerStates_-exploredBefore;
                 peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
-                total=totalBefore;
-                totalPlayerStates=statesBefore;
-                discardedPlayerStates+=exploredFailed;
-                std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying second-card partitions\n";
-                for(int second=0;second<10;second++) if(cs_[second]>0) {
-                    clearMemo();
-                    const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
-                    evaluateSecond(second,probability);
-                    totalPlayerStates+=playerStates_;
-                    peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
-                    std::cerr<<"first/second replacement ranks "<<first<<"/"<<second<<": "<<playerStates_<<" player states\n";
+                std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying grouped second-card partitions\\n";
+                bool completed=false;
+                for(const int groupSize:{4,2,1}) {
+                    total=totalBefore;
+                    const std::size_t groupAttemptStart=totalPlayerStates_;
+                    int groupIndex=0;
+                    try {
+                        for(int second=0;second<10;second++) if(cs_[second]>0) {
+                            if(groupIndex%groupSize==0)clearMemo();
+                            const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
+                            evaluateSecond(second,probability,true);
+                            ++groupIndex;
+                        }
+                        peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
+                        std::cerr<<"first replacement rank "<<first<<" completed with second-card groups of "<<groupSize
+                                 <<"; "<<(totalPlayerStates_-groupAttemptStart)<<" explored states\\n";
+                        completed=true;
+                        break;
+                    } catch(const PlayerStateBudgetExceeded&) {
+                        ++partitionRetries_;
+                        discardedPlayerStates+=totalPlayerStates_-groupAttemptStart;
+                        peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
+                        std::cerr<<"first replacement rank "<<first<<" retrying second-card groups of "<<(groupSize==4?2:1)<<"\\n";
+                    }
                 }
+                if(!completed)throw PlayerStateBudgetExceeded();
             }
         }
         playerStates_=totalPlayerStates_;
