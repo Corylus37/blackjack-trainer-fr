@@ -235,6 +235,7 @@ public:
         if(trackInsurance_)insurance_.reserve(maxStates);
         if(maxStates>=std::numeric_limits<std::uint32_t>::max())throw std::logic_error("memo index exceeds 32-bit slot encoding");
     }
+    std::size_t size() const noexcept { return keys_.size(); }
     void clear() {
         // A generation tag makes the whole table logically empty in O(1).
         // On the 8-bit generation wrap, clear only the tag array before reuse.
@@ -320,6 +321,7 @@ public:
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
         std::size_t totalPlayerStates=0,peakPlayerStates=0,discardedPlayerStates=0;
+        peakMemoStates_=0; playerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
             const Result totalBefore=total;
             const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
@@ -354,12 +356,12 @@ public:
                     evaluateSecond(second,probability);
                 }
                 totalPlayerStates+=playerStates_;
-                peakPlayerStates=std::max(peakPlayerStates,playerStates_);
+                peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
                 std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
             } catch(const PlayerStateBudgetExceeded&) {
                 const std::size_t failedStates=playerStates_;
                 discardedPlayerStates+=failedStates;
-                peakPlayerStates=std::max(peakBefore,failedStates);
+                peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
                 total=totalBefore;
                 totalPlayerStates=statesBefore;
                 std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying second-card partitions\n";
@@ -369,7 +371,7 @@ public:
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                     evaluateSecond(second,probability);
                     totalPlayerStates+=playerStates_;
-                    peakPlayerStates=std::max(peakPlayerStates,playerStates_);
+                    peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
                     std::cerr<<"first/second replacement ranks "<<first<<"/"<<second<<": "<<playerStates_<<" player states\n";
                 }
             }
@@ -403,6 +405,7 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
+    std::size_t peakMemoStates_=0;
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
     std::size_t partitionRetries_=0;
@@ -673,6 +676,7 @@ private:
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
         if(++playerStates_>stateLimit_)throw PlayerStateBudgetExceeded();
+        peakMemoStates_=std::max(peakMemoStates_,memo_.size()+1);
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
 
         Hand& active=hands[index];
