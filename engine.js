@@ -1228,6 +1228,7 @@ const engine = (() => {
           splitResult.insuranceProbability+=probability*value.insuranceProbability;
         }
       }
+      if(typeof console!=='undefined')console.log('ENHC split DP states='+states+' playerMemo='+playerStates.size+' dealerShoes='+dealerOutcomeMemo.size+' prefixMultisets='+dealerPrefixWaysMemo.size+' overflow='+overflow);
       return overflow?null:splitResult;
     }
     let raw=0,aces=0;
