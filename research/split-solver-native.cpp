@@ -234,7 +234,7 @@ class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          stateLimit_(cardsLeft(remaining)<30?250000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_))),
+          stateLimit_(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemoCompact_.reserve(1u<<16);
