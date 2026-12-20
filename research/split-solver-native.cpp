@@ -677,6 +677,11 @@ private:
 
         Hand& active=hands[index];
         std::size_t isolatedStates=0;
+        auto notePartitionRetry=[&]() {
+            ++partitionRetries_;
+            if(partitionRetries_%10000==0)
+                std::cerr<<"recursive exact partitions completed: "<<partitionRetries_<<"\\n";
+        };
         auto evaluateChild=[&](auto&& childFn)->Result {
             if(!isolateOutcomes)return childFn(false);
             memo_.clear();
@@ -686,12 +691,27 @@ private:
                 isolatedStates+=playerStates_;
                 return value;
             } catch(const PlayerStateBudgetExceeded&) {
-                ++partitionRetries_;
-                if(partitionRetries_%10000==0)
-                    std::cerr<<"recursive exact partitions completed: "<<partitionRetries_<<"\\n";
+                notePartitionRetry();
                 memo_.clear();
                 playerStates_=0;
                 Result value=childFn(true);
+                isolatedStates+=playerStates_;
+                return value;
+            }
+        };
+        auto evaluateChance=[&](auto&& evaluateAll)->Result {
+            if(!isolateOutcomes)return evaluateAll(false);
+            memo_.clear();
+            playerStates_=0;
+            try {
+                Result value=evaluateAll(false);
+                isolatedStates+=playerStates_;
+                return value;
+            } catch(const PlayerStateBudgetExceeded&) {
+                notePartitionRetry();
+                memo_.clear();
+                playerStates_=0;
+                Result value=evaluateAll(true);
                 isolatedStates+=playerStates_;
                 return value;
             }
@@ -744,22 +764,30 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                double ev=0,insurance=0;
-                bool pruned=false;
-                for(int i=0;i<outcomeCount;i++) {
-                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
-                    const auto& outcome=outcomes[i];
-                    Result child=evaluateChild([&](bool partition) {
-                        CardCountGuard cardGuard(cs_[outcome.card]);
-                        HandGuard handGuard(active);
-                        active=outcome.next;
-                        return solveHands(hands,index+1,partition);
-                    });
-                    ev+=outcome.probability*child.ev;
-                    insurance+=outcome.probability*child.insurance;
-                    remainingUpper-=outcome.probability*outcome.upper;
-                }
-                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+                Result chance=evaluateChance([&](bool partitionEach) {
+                    double ev=0,insurance=0;
+                    std::size_t partitionStates=0;
+                    bool pruned=false;
+                    for(int i=0;i<outcomeCount;i++) {
+                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                        const auto& outcome=outcomes[i];
+                        if(partitionEach){memo_.clear();playerStates_=0;}
+                        Result child;
+                        {
+                            CardCountGuard cardGuard(cs_[outcome.card]);
+                            HandGuard handGuard(active);
+                            active=outcome.next;
+                            child=solveHands(hands,index+1,partitionEach);
+                        }
+                        if(partitionEach)partitionStates+=playerStates_;
+                        ev+=outcome.probability*child.ev;
+                        insurance+=outcome.probability*child.insurance;
+                        remainingUpper-=outcome.probability*outcome.upper;
+                    }
+                    if(partitionEach)playerStates_=partitionStates;
+                    return Result{ev,insurance};
+                });
+                if(chance.ev>best.ev){best=chance;hasBest=true;}
             }
         }
 
@@ -785,23 +813,31 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                double ev=0,insurance=0;
-                bool pruned=false;
-                const Hand original=active;
-                for(int i=0;i<outcomeCount;i++) {
-                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
-                    const auto& outcome=outcomes[i];
-                    Result child=evaluateChild([&](bool partition) {
-                        CardCountGuard cardGuard(cs_[outcome.card]);
-                        HandGuard handGuard(active);
-                        active=outcome.next;
-                        return solveHands(hands,active.done?index+1:index,partition);
-                    });
-                    ev+=outcome.probability*child.ev;
-                    insurance+=outcome.probability*child.insurance;
-                    remainingUpper-=outcome.probability*outcome.upper;
-                }
-                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+                Result chance=evaluateChance([&](bool partitionEach) {
+                    double ev=0,insurance=0;
+                    std::size_t partitionStates=0;
+                    bool pruned=false;
+                    const Hand original=active;
+                    for(int i=0;i<outcomeCount;i++) {
+                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                        const auto& outcome=outcomes[i];
+                        if(partitionEach){memo_.clear();playerStates_=0;}
+                        Result child;
+                        {
+                            CardCountGuard cardGuard(cs_[outcome.card]);
+                            HandGuard handGuard(active);
+                            active=outcome.next;
+                            child=solveHands(hands,active.done?index+1:index,partitionEach);
+                        }
+                        if(partitionEach)partitionStates+=playerStates_;
+                        ev+=outcome.probability*child.ev;
+                        insurance+=outcome.probability*child.insurance;
+                        remainingUpper-=outcome.probability*outcome.upper;
+                    }
+                    if(partitionEach)playerStates_=partitionStates;
+                    return Result{ev,insurance};
+                });
+                if(chance.ev>best.ev){best=chance;hasBest=true;}
             }
         }
 
@@ -851,22 +887,30 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                double ev=0,insurance=0;
-                bool pruned=false;
-                for(int i=0;i<outcomeCount;i++) {
-                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
-                    const auto& outcome=outcomes[i];
-                    Result child=evaluateChild([&](bool partition) {
-                        CardCountGuard firstCard(cs_[outcome.first]);
-                        CardCountGuard secondCard(cs_[outcome.second]);
-                        SplitHandsGuard splitGuard(hands,index,original,outcome.firstHand,outcome.secondHand);
-                        return solveHands(hands,index,partition);
-                    });
-                    ev+=outcome.probability*child.ev;
-                    insurance+=outcome.probability*child.insurance;
-                    remainingUpper-=outcome.probability*outcome.upper;
-                }
-                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+                Result chance=evaluateChance([&](bool partitionEach) {
+                    double ev=0,insurance=0;
+                    std::size_t partitionStates=0;
+                    bool pruned=false;
+                    for(int i=0;i<outcomeCount;i++) {
+                        if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                        const auto& outcome=outcomes[i];
+                        if(partitionEach){memo_.clear();playerStates_=0;}
+                        Result child;
+                        {
+                            CardCountGuard firstCard(cs_[outcome.first]);
+                            CardCountGuard secondCard(cs_[outcome.second]);
+                            SplitHandsGuard splitGuard(hands,index,original,outcome.firstHand,outcome.secondHand);
+                            child=solveHands(hands,index,partitionEach);
+                        }
+                        if(partitionEach)partitionStates+=playerStates_;
+                        ev+=outcome.probability*child.ev;
+                        insurance+=outcome.probability*child.insurance;
+                        remainingUpper-=outcome.probability*outcome.upper;
+                    }
+                    if(partitionEach)playerStates_=partitionStates;
+                    return Result{ev,insurance};
+                });
+                if(chance.ev>best.ev){best=chance;hasBest=true;}
             }
         }
 
