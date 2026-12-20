@@ -168,19 +168,18 @@ public:
         keys_.reserve(maxStates);
         values_.reserve(maxStates);
         if(trackInsurance_)insurance_.reserve(maxStates);
-        if(maxStates>=(std::size_t{1}<<28))throw std::logic_error("memo index exceeds 28-bit slot encoding");
+        if(maxStates>=std::numeric_limits<std::uint32_t>::max())throw std::logic_error("memo index exceeds 32-bit slot encoding");
     }
     void clear() {
+        std::fill(slots_.begin(),slots_.end(),0);
         keys_.clear();values_.clear();insurance_.clear();
-        epoch_=(epoch_+1)&0x0f;
-        if(epoch_==0) { std::fill(slots_.begin(),slots_.end(),0);epoch_=1; }
     }
     bool find(const CompactPlayerKey& key,Result& value) const {
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while((slots_[slot]>>28)==epoch_){
-            const std::size_t index=(slots_[slot]&0x0fffffffu)-1;
+        while(slots_[slot]){
+            const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){value.ev=values_[index];value.insurance=trackInsurance_?insurance_[index]:0.0;return true;}
             slot=(slot+step)&mask_;
         }
@@ -190,13 +189,13 @@ public:
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while((slots_[slot]>>28)==epoch_){
-            const std::size_t index=(slots_[slot]&0x0fffffffu)-1;
+        while(slots_[slot]){
+            const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){values_[index]=value.ev;if(trackInsurance_)insurance_[index]=value.insurance;return;}
             slot=(slot+step)&mask_;
         }
         keys_.push_back(key);values_.push_back(value.ev);if(trackInsurance_)insurance_.push_back(value.insurance);
-        slots_[slot]=(epoch_<<28)|static_cast<std::uint32_t>(keys_.size());
+        slots_[slot]=static_cast<std::uint32_t>(keys_.size());
     }
 private:
     std::vector<std::uint32_t> slots_;
@@ -205,7 +204,6 @@ private:
     std::vector<double> insurance_;
     bool trackInsurance_=false;
     std::size_t mask_=0;
-    std::uint32_t epoch_=1;
     static std::uint64_t hashKey(const CompactPlayerKey& key) noexcept {
         static_assert(sizeof(CompactPlayerKey)==11,"CompactPlayerKey must remain an 11-byte value");
         std::uint64_t h=1469598103934665603ull;
@@ -216,7 +214,7 @@ private:
     }
 };
 
-static bool selfTestMemoEpoch() {
+static bool selfTestMemoClear() {
     PlayerMemo memo(32,false);
     Result value{};
     for(int cycle=0;cycle<20;cycle++) {
@@ -756,7 +754,7 @@ private:
 
 int main(int argc,char** argv) {
     if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
-        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoEpoch()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
+        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoClear()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
         std::cout<<"Combinatorial rank, 20-card hand bound and memo-generation tests passed.\n";
         return 0;
     }
