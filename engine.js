@@ -1014,6 +1014,12 @@ const engine = (() => {
     function splitEVForPair(){
       const MAX_STATES=profile.maxSplitHands>=4?250000:1000000;
       let states=0,overflow=false;
+      const dealerCallsByDepth=new Uint32Array(16),dealerHitsByDepth=new Uint32Array(16);
+      let profileLogged=false;
+      function logDealerMemoProfile(){
+        if(profileLogged)return;profileLogged=true;
+        console.log('[split-dealer-memo-profile] calls='+Array.from(dealerCallsByDepth).join(',')+' hits='+Array.from(dealerHitsByDepth).join(','));
+      }
       const playerStates=new Map();
       // Dealer states dominate the split search. Store their fixed-width keys
       // and encoded distribution slots in typed arrays instead of allocating
@@ -1108,9 +1114,10 @@ const engine = (() => {
         const highestSafeValue=soft?10:21-dealerTotal;
         let canonicalBustCount=0;
         if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
+        if(n<dealerCallsByDepth.length)dealerCallsByDepth[n]++;
         const memoSlot=dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
-        if(memoSlot>0)return dealerMemoValues[memoSlot-1]-1;
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        if(memoSlot>0){if(n<dealerHitsByDepth.length)dealerHitsByDepth[n]++;return dealerMemoValues[memoSlot-1]-1;}
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;logDealerMemoProfile();return null;}
         const width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
         const slot=compact?compactOutcomeCount++:fullOutcomeCount++;
         const chunkIndex=slot>>>12,offset=(slot&4095)*width;
