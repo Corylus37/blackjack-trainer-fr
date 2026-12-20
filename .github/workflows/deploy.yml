@@ -42,7 +42,9 @@ jobs:
           node tests/native-split-reference.test.js
       - name: Benchmark exact six-deck three-hand split
         if: startsWith(github.head_ref, 'research/native-split-')
-        run: /tmp/split-solver-native 6 8 6 3 1 1 0 0 1 2 11 24 24 24 24 24 23 24 22 24 96
+        env:
+          LC_ALL: C
+        run: /usr/bin/time -v /tmp/split-solver-native 6 8 6 3 1 1 0 0 1 2 11 24 24 24 24 24 23 24 22 24 96
       - name: Tests des règles et de la stratégie
         run: node tests/engine.test.js
       - name: Vérifier les matrices de stratégie de référence
