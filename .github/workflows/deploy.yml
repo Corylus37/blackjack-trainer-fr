@@ -9,11 +9,14 @@ permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: pages-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+# Do not let a new PR commit cancel a long-running research diagnostic.
+# Cancellation is scoped per job: ordinary tests/deploys can be superseded,
+# while the bounded native diagnostic is allowed to finish.
 jobs:
   test:
+    concurrency:
+      group: tests-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     name: Tests du moteur et syntaxe
     runs-on: ubuntu-latest
     steps:
@@ -54,6 +57,9 @@ jobs:
       - name: Simuler une manche avec partage et double
         run: node tests/integration.test.js
   native-four-hand-diagnostic:
+    concurrency:
+      group: native-four-hand-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: false
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
     continue-on-error: true
     name: Diagnostic natif quatre mains (recherche)
@@ -67,6 +73,9 @@ jobs:
         run: /tmp/split-solver-native 6 8 6
 
   deploy:
+    concurrency:
+      group: pages-${{ github.ref }}
+      cancel-in-progress: true
     if: github.event_name != 'pull_request'
     needs: test
     name: Publication GitHub Pages
