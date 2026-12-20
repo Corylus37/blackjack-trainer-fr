@@ -275,7 +275,7 @@ public:
             }
             totalPlayerStates+=playerStates_;
             peakPlayerStates=std::max(peakPlayerStates,playerStates_);
-            std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\\n";
+            std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
             cs_[first]++;
         }
         playerStates_=totalPlayerStates;
@@ -756,8 +756,8 @@ private:
 
 int main(int argc,char** argv) {
     if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
-        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoEpoch()){std::cerr<<"native memo-key bound self-test failed\\n";return 1;}
-        std::cout<<"Combinatorial rank, 19-card hand bound and memo-generation tests passed.\\n";
+        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoEpoch()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
+        std::cout<<"Combinatorial rank, 20-card hand bound and memo-generation tests passed.\n";
         return 0;
     }
     int decks=6,pair=8,up=6;
