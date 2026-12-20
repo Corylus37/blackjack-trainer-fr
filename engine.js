@@ -1055,7 +1055,7 @@ const engine = (() => {
       function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft){
         const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n;
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(typeof console!=='undefined')console.log('ENHC split cap at dealer distribution: playerMemo='+playerStates.size+' dealerShoes='+dealerOutcomeMemo.size+' prefixMultisets='+dealerPrefixWaysMemo.size);return null;}
         const distribution=new Float64Array(24);
         if(!cardsLeft){
           distribution[total(raw,aces)+2]=1;
@@ -1138,7 +1138,7 @@ const engine = (() => {
         const pendingKey=hands.slice(index).map(h=>{const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0,countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
         const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(typeof console!=='undefined')console.log('ENHC split cap at player state: playerMemo='+playerStates.size+' dealerShoes='+dealerOutcomeMemo.size+' prefixMultisets='+dealerPrefixWaysMemo.size);return null;}
         const hand=hands[index];
         const left=cardsLeft;
         const aceLocked=!!hand.locked;
