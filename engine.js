@@ -1011,7 +1011,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=250000;
+      const MAX_STATES=1000000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
@@ -1049,9 +1049,12 @@ const engine = (() => {
         else{
           if(!cardsLeft)distribution[dealerTotal+2]=1;
           else for(let i=0;i<cs.length;i++)if(cs[i]){
-            const next=dealerOutcomeDistribution(add(cs,i),raw+cardRaw(i),aces+cardAce(i),n+1,cardsLeft-1);
+            const amount=cs[i];
+            cs[i]--;
+            const next=dealerOutcomeDistribution(cs,raw+cardRaw(i),aces+cardAce(i),n+1,cardsLeft-1);
+            cs[i]++;
             if(next===null)return null;
-            const probability=cs[i]/cardsLeft;
+            const probability=amount/cardsLeft;
             for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
           }
         }
