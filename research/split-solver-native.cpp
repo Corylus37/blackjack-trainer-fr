@@ -192,7 +192,7 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
-    static constexpr std::size_t maxStates_=16000000;
+    static constexpr std::size_t maxStates_=32000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
         return std::string(reinterpret_cast<const char*>(c.data()),c.size());
