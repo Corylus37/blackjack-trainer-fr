@@ -1011,7 +1011,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=2000000;
+      const MAX_STATES=250000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
@@ -1058,14 +1058,25 @@ const engine = (() => {
             // covers the worst H17 sequence (and is conservative for S17).
             if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
             distribution[compact?dealerTotal-15:dealerTotal+2]=1;
-          }else for(let i=0;i<cs.length;i++)if(cs[i]){
-            const amount=cs[i];
-            cs[i]--;
-            const next=dealerOutcomeDistribution(cs,raw+cardRaw(i),aces+cardAce(i),n+1,cardsLeft-1,compact);
-            cs[i]++;
-            if(next===null)return null;
-            const probability=amount/cardsLeft;
-            for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
+          }else{
+            let immediateBustCount=0;
+            for(let i=0;i<cs.length;i++)if(cs[i]){
+              const amount=cs[i],drawValue=cardRaw(i);
+              // From a hard total, every card above 21-total ends the dealer
+              // hand in the same bust outcome. Aggregate those cards directly
+              // instead of creating one terminal memo state per card value.
+              if(!soft&&dealerTotal+drawValue>21){
+                immediateBustCount+=amount;
+                continue;
+              }
+              cs[i]--;
+              const next=dealerOutcomeDistribution(cs,raw+drawValue,aces+cardAce(i),n+1,cardsLeft-1,compact);
+              cs[i]++;
+              if(next===null)return null;
+              const probability=amount/cardsLeft;
+              for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
+            }
+            if(immediateBustCount)distribution[1]+=immediateBustCount/cardsLeft;
           }
         }
         dealerOutcomeMemo.set(key,distribution);return distribution;
