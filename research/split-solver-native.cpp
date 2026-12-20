@@ -167,13 +167,19 @@ public:
         keys_.reserve(maxStates);
         values_.reserve(maxStates);
         if(trackInsurance_)insurance_.reserve(maxStates);
+        if(maxStates>=(std::size_t{1}<<28))throw std::logic_error("memo index exceeds 28-bit slot encoding");
+    }
+    void clear() {
+        keys_.clear();values_.clear();insurance_.clear();
+        epoch_=(epoch_+1)&0x0f;
+        if(epoch_==0) { std::fill(slots_.begin(),slots_.end(),0);epoch_=1; }
     }
     bool find(const CompactPlayerKey& key,Result& value) const {
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while(slots_[slot]){
-            const std::size_t index=slots_[slot]-1;
+        while((slots_[slot]>>28)==epoch_){
+            const std::size_t index=(slots_[slot]&0x0fffffffu)-1;
             if(keys_[index]==key){value.ev=values_[index];value.insurance=trackInsurance_?insurance_[index]:0.0;return true;}
             slot=(slot+step)&mask_;
         }
@@ -183,13 +189,13 @@ public:
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while(slots_[slot]){
-            const std::size_t index=slots_[slot]-1;
+        while((slots_[slot]>>28)==epoch_){
+            const std::size_t index=(slots_[slot]&0x0fffffffu)-1;
             if(keys_[index]==key){values_[index]=value.ev;if(trackInsurance_)insurance_[index]=value.insurance;return;}
             slot=(slot+step)&mask_;
         }
         keys_.push_back(key);values_.push_back(value.ev);if(trackInsurance_)insurance_.push_back(value.insurance);
-        slots_[slot]=static_cast<std::uint32_t>(keys_.size());
+        slots_[slot]=(epoch_<<28)|static_cast<std::uint32_t>(keys_.size());
     }
 private:
     std::vector<std::uint32_t> slots_;
@@ -198,6 +204,7 @@ private:
     std::vector<double> insurance_;
     bool trackInsurance_=false;
     std::size_t mask_=0;
+    std::uint32_t epoch_=1;
     static std::uint64_t hashKey(const CompactPlayerKey& key) noexcept {
         static_assert(sizeof(CompactPlayerKey)==10,"CompactPlayerKey must remain a 10-byte value");
         std::uint64_t h=1469598103934665603ull;
@@ -224,7 +231,10 @@ public:
         const int left=cardsLeft(cs_);
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
+        std::size_t totalPlayerStates=0,peakPlayerStates=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
+            memo_.clear();
+            playerStates_=0;
             const double pFirst=static_cast<double>(cs_[first])/left;
             cs_[first]--;
             const int leftAfterFirst=left-1;
@@ -248,12 +258,18 @@ public:
                 total.insurance+=probability*value.insurance;
                 cs_[second]++;
             }
+            totalPlayerStates+=playerStates_;
+            peakPlayerStates=std::max(peakPlayerStates,playerStates_);
+            std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\\n";
             cs_[first]++;
         }
+        playerStates_=totalPlayerStates;
+        peakPlayerStates_=peakPlayerStates;
         return total;
     }
 
     std::size_t playerStates() const { return playerStates_; }
+    std::size_t peakPlayerStates() const { return peakPlayerStates_; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
     int dealerMaxDraws() const { return dealerMaxDraws_; }
@@ -272,7 +288,8 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
-    static constexpr std::size_t maxStates_=256000000;
+    std::size_t peakPlayerStates_=0;
+    static constexpr std::size_t maxStates_=96000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
         return std::string(reinterpret_cast<const char*>(c.data()),c.size());
@@ -760,7 +777,7 @@ int main(int argc,char** argv) {
         std::cout.precision(17);
         std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
-                 <<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
+                 <<",\"peakPlayerStates\":"<<solver.peakPlayerStates()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
     } catch(const std::exception& e) {
         std::cerr<<"solver error: "<<e.what()<<"\n";
