@@ -1052,6 +1052,21 @@ const engine = (() => {
         }
         dealerPrefixWaysMemo.set(key,ways);return ways;
       }
+      const dealerPrefixStates=[],prefixCounts=Array(10).fill(0);
+      function buildDealerPrefixes(rank,remainingRaw,drawCount,prefixRaw,prefixAces){
+        if(rank===10){
+          const ways=dealerPrefixWays(prefixCounts,prefixRaw,prefixAces,drawCount);
+          if(ways)dealerPrefixStates.push({counts:prefixCounts.slice(),raw:prefixRaw,aces:prefixAces,drawCount,ways});
+          return;
+        }
+        const value=cardRaw(rank),maxCount=Math.floor(remainingRaw/value);
+        for(let count=0;count<=maxCount;count++){
+          prefixCounts[rank]=count;
+          buildDealerPrefixes(rank+1,remainingRaw-count*value,drawCount+count,prefixRaw+count*value,prefixAces+(rank===0?count:0));
+        }
+        prefixCounts[rank]=0;
+      }
+      buildDealerPrefixes(0,16-dealerRaw,0,dealerRaw,dealerAces);
       function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft){
         const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n;
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
@@ -1060,6 +1075,40 @@ const engine = (() => {
         if(!cardsLeft){
           distribution[total(raw,aces)+2]=1;
           dealerOutcomeMemo.set(key,distribution);return distribution;
+        }
+        const falling=Array(10),fallingCards=[1];
+        for(let i=0;i<10;i++){
+          falling[i]=[1];
+          for(let count=1;count<=Math.min(16,cs[i]);count++)falling[i][count]=falling[i][count-1]*(cs[i]-count+1);
+        }
+        for(let count=1;count<=Math.min(16,cardsLeft);count++)fallingCards[count]=fallingCards[count-1]*(cardsLeft-count+1);
+        for(const prefix of dealerPrefixStates){
+          const drawCount=prefix.drawCount;
+          if(drawCount>=cardsLeft)continue;
+          let physicalWays=1,possible=true;
+          for(let i=0;i<10;i++){
+            const count=prefix.counts[i];
+            if(count>cs[i]){possible=false;break;}
+            physicalWays*=falling[i][count];
+          }
+          if(!possible||!physicalWays)continue;
+          const denominator=fallingCards[drawCount+1];
+          if(!denominator)continue;
+          for(let finalRank=0;finalRank<10;finalRank++){
+            const amount=cs[finalRank]-prefix.counts[finalRank];
+            if(amount<=0)continue;
+            const nextRaw=prefix.raw+cardRaw(finalRank),nextAces=prefix.aces+cardAce(finalRank);
+            const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
+            const nextDrawCount=drawCount+1,nextDealerCards=n+nextDrawCount;
+            let outcome=-1;
+            if(nextTotal>21)outcome=1;
+            else if(nextDealerCards===2&&nextTotal===21)outcome=0;
+            else if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit'))outcome=nextTotal+2;
+            else if(nextDrawCount===cardsLeft)outcome=nextTotal+2;
+            if(outcome>=0)distribution[outcome]+=prefix.ways*physicalWays*amount/denominator;
+          }
+        }
+        dealerOutcomeMemo.set(key,distribution);return distribution;
         }
         // Once the player hands are complete, the dealer's stopping rule
         // depends only on the ordered prefixes of dealer draws. A prefix is
