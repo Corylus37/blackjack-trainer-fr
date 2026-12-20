@@ -1044,7 +1044,20 @@ const engine = (() => {
         // vector can therefore contain only natural, bust, and totals 17–21.
         // Include compact in the key because terminal child states may have
         // fewer than 12 cards while belonging to a compact parent distribution.
-        const key=String.fromCharCode(dealerTotal,soft?1:0,Math.min(n,3),compact?1:0,...cs);
+        // For a hard hand, every card value above 21-dealerTotal is an
+        // immediate bust. Those cards remain in the shoe, but their individual
+        // values can never affect a later dealer decision: only their combined
+        // count matters. The bust group is monotone as the dealer total rises.
+        const canonicalCounts=cs.slice();
+        let canonicalBustCount=0;
+        if(!soft){
+          const highestSafeValue=21-dealerTotal;
+          for(let i=0;i<canonicalCounts.length;i++)if(cardRaw(i)>highestSafeValue){
+            canonicalBustCount+=canonicalCounts[i];
+            canonicalCounts[i]=0;
+          }
+        }
+        const key=String.fromCharCode(dealerTotal,soft?1:0,Math.min(n,3),compact?1:0,canonicalBustCount,...canonicalCounts);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const distribution=new Float64Array(compact?7:24);
