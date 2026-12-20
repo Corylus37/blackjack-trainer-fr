@@ -1037,21 +1037,31 @@ const engine = (() => {
         }
         return result;
       }
-      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft){
+      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=12){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
-        const key=String.fromCharCode(dealerTotal,soft?1:0,Math.min(n,3),...cs);
+        // With at least 12 cards available, even the longest possible H17
+        // draw sequence terminates before the shoe is exhausted. The outcome
+        // vector can therefore contain only natural, bust, and totals 17–21.
+        // Include compact in the key because terminal child states may have
+        // fewer than 12 cards while belonging to a compact parent distribution.
+        const key=String.fromCharCode(dealerTotal,soft?1:0,Math.min(n,3),compact?1:0,...cs);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
-        const distribution=new Float64Array(24);
+        const distribution=new Float64Array(compact?7:24);
         if(dealerTotal>21)distribution[1]=1;
         else if(n===2&&dealerTotal===21)distribution[0]=1;
-        else if(dealerTotal>=17&&!(dealerTotal===17&&soft&&profile.dealerSoft17==='hit'))distribution[dealerTotal+2]=1;
         else{
-          if(!cardsLeft)distribution[dealerTotal+2]=1;
-          else for(let i=0;i<cs.length;i++)if(cs[i]){
+          const mustHit=dealerTotal<17||(dealerTotal===17&&soft&&profile.dealerSoft17==='hit');
+          if(!mustHit)distribution[compact?dealerTotal-15:dealerTotal+2]=1;
+          else if(!cardsLeft){
+            // A compact path cannot exhaust below 17: the 12-card bound
+            // covers the worst H17 sequence (and is conservative for S17).
+            if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
+            distribution[compact?dealerTotal-15:dealerTotal+2]=1;
+          }else for(let i=0;i<cs.length;i++)if(cs[i]){
             const amount=cs[i];
             cs[i]--;
-            const next=dealerOutcomeDistribution(cs,raw+cardRaw(i),aces+cardAce(i),n+1,cardsLeft-1);
+            const next=dealerOutcomeDistribution(cs,raw+cardRaw(i),aces+cardAce(i),n+1,cardsLeft-1,compact);
             cs[i]++;
             if(next===null)return null;
             const probability=amount/cardsLeft;
@@ -1069,12 +1079,13 @@ const engine = (() => {
           const insuranceProbability=dealerRank==='A'&&cardsLeft?cs[9]/cardsLeft:0;
           return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
         }
-        const distribution=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft);
+        const compact=cardsLeft>=12;
+        const distribution=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
         if(distribution===null)return null;
         let ev=0;
         for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
           const dealerNatural=outcome===0,dealerBust=outcome===1;
-          const dealerTotal=dealerNatural?21:dealerBust?22:outcome-2;
+          const dealerTotal=dealerNatural?21:dealerBust?22:compact?outcome+15:outcome-2;
           ev+=distribution[outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
         }
         return {ev,insuranceProbability:distribution[0]||0};
