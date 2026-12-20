@@ -1217,7 +1217,21 @@ const engine = (() => {
           // DAS is enabled, and each remaining split slot can add at most one
           // such hand. This deliberately broad bound includes every future
           // double and re-split regardless of the current hand arrangement.
-          const otherUpperBound=(profile.maxSplitHands-1)*(profile.doubleAfterSplit?2:1);
+          // Bound every already-created hand by its own best possible
+          // settlement, rather than assuming that every hand can still win
+          // twice its wager. Finished/busted hands have a fixed upper bound;
+          // pending hands can only double when the live rules allow it.
+          let otherUpperBound=0;
+          for(let otherIndex=0;otherIndex<hands.length;otherIndex++){
+            if(otherIndex===index)continue;
+            const other=hands[otherIndex],otherTotal=total(other.raw,other.aces);
+            if(otherTotal>21)otherUpperBound-=other.bet;
+            else if(other.done||otherTotal>=21)otherUpperBound+=other.bet;
+            else otherUpperBound+=other.bet*(splitDoubleAllowed(other)?2:1);
+          }
+          // Reserve the maximum possible contribution of any not-yet-created
+          // split hands. Each new hand starts at one unit and may double once.
+          otherUpperBound+=(profile.maxSplitHands-hands.length)*(profile.doubleAfterSplit?2:1);
           const currentBest=resultEV(best);
           const hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
           const hitCanBeat=hitUpperBound>currentBest+1e-12;
