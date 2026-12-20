@@ -325,6 +325,7 @@ public:
         for(int first=0;first<10;first++) if(cs_[first]>0) {
             const Result totalBefore=total;
             const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
+            const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
             CardCountGuard firstCard(cs_[first]);
             const int leftAfterFirst=left-1;
@@ -360,9 +361,11 @@ public:
             } catch(const PlayerStateBudgetExceeded&) {
                 const std::size_t failedStates=playerStates_;
                 discardedPlayerStates+=failedStates;
+                const std::size_t exploredFailed=totalPlayerStates_-exploredBefore;
                 peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
                 total=totalBefore;
                 totalPlayerStates=statesBefore;
+                discardedPlayerStates+=exploredFailed;
                 std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying second-card partitions\n";
                 for(int second=0;second<10;second++) if(cs_[second]>0) {
                     clearMemo();
@@ -374,8 +377,8 @@ public:
                 }
             }
         }
-        totalPlayerStates_=totalPlayerStates;
         playerStates_=totalPlayerStates_;
+        peakPlayerStates_=peakPlayerStates;
         peakPlayerStates_=peakPlayerStates;
         discardedPlayerStates_=discardedPlayerStates;
         return total;
