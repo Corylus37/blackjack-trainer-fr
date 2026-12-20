@@ -1155,48 +1155,65 @@ const engine = (() => {
           if(best===null)return null;
         }
         if(left&&!aceLocked){
-          let hitEV=0,hitInsurance=0,doubleEV=0,doubleInsurance=0;
           const canDouble=splitDoubleAllowed(hand);
-          // Rigorous action upper bounds: after a hit, a non-busted hand can
-          // win at most its current bet; after a double, at most twice its bet.
-          // Every other hand can contribute at most its own bet. If this bound
-          // cannot beat standing, the entire action subtree is safely pruned.
-          let bustCount=0;
-          for(let i=0;i<cs.length;i++)if(cs[i]&&total(hand.raw+cardRaw(i),hand.aces+cardAce(i))>21)bustCount+=cs[i];
-          const bustProbability=bustCount/left;
-          // Any other split hand can win at most twice its unit wager when
-          // DAS is enabled, and each remaining split slot can add at most one
-          // such hand. This deliberately broad bound includes every future
-          // double and re-split regardless of the current hand arrangement.
-          const otherUpperBound=(profile.maxSplitHands-1)*(profile.doubleAfterSplit?2:1);
-          const currentBest=resultEV(best);
-          const hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
-          const hitCanBeat=hitUpperBound>currentBest+1e-12;
-          const doubleUpperBound=otherUpperBound+2*hand.bet*(1-2*bustProbability);
-          const doubleCanBeat=canDouble&&doubleUpperBound>currentBest+1e-12;
-          if(hitCanBeat||doubleCanBeat){
-            for(let i=0;i<cs.length;i++)if(cs[i]){
-              const probability=cs[i]/left,nextCounts=add(cs,i);
-              const nextRaw=hand.raw+cardRaw(i),nextAces=hand.aces+cardAce(i),nextTotal=total(nextRaw,nextAces);
-              const nextHand={raw:nextRaw,aces:nextAces,count:hand.count+1,bet:hand.bet,done:nextTotal>=21,pairValue:null};
-              if(hitCanBeat){
-                const hitHands=hands.slice();hitHands[index]=nextHand;
-                const hitValue=solveHands(hitHands,nextHand.done?index+1:index,nextCounts,cardsLeft-1);
-                if(hitValue===null)return null;
-                hitEV+=probability*resultEV(hitValue);
-                hitInsurance+=probability*resultInsurance(hitValue);
-              }
-              if(doubleCanBeat){
-                const doubledHands=hands.slice();doubledHands[index]={...nextHand,bet:hand.bet*2,done:true};
-                const doubleValue=solveHands(doubledHands,index+1,nextCounts,cardsLeft-1);
-                if(doubleValue===null)return null;
-                doubleEV+=probability*resultEV(doubleValue);
-                doubleInsurance+=probability*resultInsurance(doubleValue);
-              }
+          // Upper bound the maximum payout of all other hands, including every
+          // future double and every remaining re-split slot. A new split hand
+          // can win at most twice its unit wager when DAS is enabled.
+          let otherUpperBound=0,otherCanResplit=false;
+          for(let i=0;i<hands.length;i++)if(i!==index){
+            const other=hands[i],otherTotal=total(other.raw,other.aces);
+            if(otherTotal>21)otherUpperBound-=other.bet;
+            else otherUpperBound+=other.bet*(other.done?1:splitDoubleAllowed(other)?2:1);
+            if(!other.done&&other.count===2&&other.pairValue!==null&&
+              (other.pairValue!==1||profile.resplitAces)&&hands.length<profile.maxSplitHands&&left>=2){
+              otherCanResplit=true;
             }
           }
-          if(hitCanBeat&&hitEV>currentBest)best=makeResult(hitEV,hitInsurance);
-          if(doubleCanBeat&&doubleEV>resultEV(best))best=makeResult(doubleEV,doubleInsurance);
+          if(otherCanResplit)otherUpperBound+=(profile.maxSplitHands-hands.length)*(profile.doubleAfterSplit?2:1);
+          const branches=[];
+          let remainingHitUpper=0,remainingDoubleUpper=0;
+          for(let i=0;i<cs.length;i++)if(cs[i]){
+            const probability=cs[i]/left,nextRaw=hand.raw+cardRaw(i),nextAces=hand.aces+cardAce(i);
+            const nextTotal=total(nextRaw,nextAces),bust=nextTotal>21;
+            const hitUpper=otherUpperBound+(bust?-hand.bet:hand.bet);
+            const doubleUpper=otherUpperBound+(bust?-2*hand.bet:2*hand.bet);
+            branches.push({i,probability,nextRaw,nextAces,nextTotal,hitUpper,doubleUpper});
+            remainingHitUpper+=probability*hitUpper;
+            remainingDoubleUpper+=probability*doubleUpper;
+          }
+          // Evaluate the lowest upper-bound branches first (normally busts).
+          // After each exact branch, the unvisited probability mass retains
+          // its rigorous best-case payout. If even that cannot beat the best
+          // known action, the rest of the subtree is safely skipped.
+          branches.sort((a,b)=>a.hitUpper-b.hitUpper);
+          let hitEV=0,hitInsurance=0,hitPruned=false;
+          for(const branch of branches){
+            if(hitEV+remainingHitUpper<=resultEV(best)+1e-12){hitPruned=true;break;}
+            remainingHitUpper-=branch.probability*branch.hitUpper;
+            const nextCounts=add(cs,branch.i);
+            const nextHand={raw:branch.nextRaw,aces:branch.nextAces,count:hand.count+1,bet:hand.bet,done:branch.nextTotal>=21,pairValue:null};
+            const hitHands=hands.slice();hitHands[index]=nextHand;
+            const hitValue=solveHands(hitHands,nextHand.done?index+1:index,nextCounts,cardsLeft-1);
+            if(hitValue===null)return null;
+            hitEV+=branch.probability*resultEV(hitValue);
+            hitInsurance+=branch.probability*resultInsurance(hitValue);
+          }
+          if(!hitPruned&&hitEV>resultEV(best))best=makeResult(hitEV,hitInsurance);
+          if(canDouble){
+            let doubleEV=0,doubleInsurance=0,doublePruned=false;
+            for(const branch of branches){
+              if(doubleEV+remainingDoubleUpper<=resultEV(best)+1e-12){doublePruned=true;break;}
+              remainingDoubleUpper-=branch.probability*branch.doubleUpper;
+              const nextCounts=add(cs,branch.i);
+              const nextHand={raw:branch.nextRaw,aces:branch.nextAces,count:hand.count+1,bet:hand.bet*2,done:true,pairValue:null};
+              const doubledHands=hands.slice();doubledHands[index]=nextHand;
+              const doubleValue=solveHands(doubledHands,index+1,nextCounts,cardsLeft-1);
+              if(doubleValue===null)return null;
+              doubleEV+=branch.probability*resultEV(doubleValue);
+              doubleInsurance+=branch.probability*resultInsurance(doubleValue);
+            }
+            if(!doublePruned&&doubleEV>resultEV(best))best=makeResult(doubleEV,doubleInsurance);
+          }
         }
         // Re-split non-ace pairs and, when enabled, aces. Both new hands
         // receive one card from the shared shoe before either hand is played.
