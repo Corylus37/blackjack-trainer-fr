@@ -127,7 +127,8 @@ class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(maxStates_,upcard==1||upcard==10) {
+          stateLimit_(cardsLeft(remaining)<30?250000:(rules.maxHands<=2?2000000:(rules.maxHands==3?12000000:maxStates_))),
+          dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemo_.reserve(1u<<16);
         dealerProbScratch_.resize(dealerNodes_.size());
@@ -176,6 +177,7 @@ private:
     Counts cs_;
     Counts initialCounts_;
     Rules rules_;
+    std::size_t stateLimit_;
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
     int dealerMaxDraws_=0;
@@ -400,7 +402,7 @@ private:
         const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
-        if(++playerStates_>maxStates_)throw std::runtime_error("player state budget exceeded");
+        if(++playerStates_>stateLimit_)throw std::runtime_error("player state budget exceeded");
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\n";
 
         Hand& hand=hands[index];
