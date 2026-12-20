@@ -1203,6 +1203,37 @@ const engine = (() => {
           best=solveHands(stood,index+1,cs,cardsLeft);
           if(best===null)return null;
         }
+        // Re-split non-ace pairs and, when enabled, aces. Both new hands
+        // receive one card from the shared shoe before either hand is played.
+        const acePairNow=hand.count===2&&hand.pairValue===1;
+        const canResplit=hand.count===2&&hand.pairValue!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands;
+        if(canResplit&&left>=2){
+          let resplitEV=0,resplitInsurance=0;
+          for(let first=0;first<cs.length;first++)if(cs[first]){
+            const pFirst=cs[first]/left,afterFirst=add(cs,first),leftAfterFirst=left-1;
+            for(let second=0;second<afterFirst.length;second++)if(afterFirst[second]){
+              const probability=pFirst*(afterFirst[second]/leftAfterFirst),afterSecond=add(afterFirst,second);
+              const firstValue=cardRaw(first),secondValue=cardRaw(second);
+              const aceSplit=hand.pairValue===1;
+              const firstRaw=hand.pairValue+firstValue,secondRaw=hand.pairValue+secondValue;
+              const firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
+              const firstTotal=total(firstRaw,firstAces),secondTotal=total(secondRaw,secondAces);
+              const firstPair=firstValue===hand.pairValue,secondPair=secondValue===hand.pairValue;
+              const lockFirst=aceSplit&&profile.splitAcesOneCard,lockSecond=aceSplit&&profile.splitAcesOneCard;
+              const firstCanResplit=aceSplit&&firstPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
+              const secondCanResplit=aceSplit&&secondPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
+              const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null};
+              const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null};
+              const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
+              const value=solveHands(resplitHands,index,afterSecond,left-2);
+              if(value===null)return null;
+              resplitEV+=probability*resultEV(value);
+              resplitInsurance+=probability*resultInsurance(value);
+            }
+          }
+          const resplitResult=makeResult(resplitEV,resplitInsurance);
+          best=best===null||resplitEV>resultEV(best)?resplitResult:best;
+        }
         if(left&&!aceLocked){
           let hitEV=0,hitInsurance=0,doubleEV=0,doubleInsurance=0;
           const canDouble=splitDoubleAllowed(hand);
@@ -1246,37 +1277,6 @@ const engine = (() => {
           }
           if(hitCanBeat&&hitEV>currentBest)best=makeResult(hitEV,hitInsurance);
           if(doubleCanBeat&&doubleEV>resultEV(best))best=makeResult(doubleEV,doubleInsurance);
-        }
-        // Re-split non-ace pairs and, when enabled, aces. Both new hands
-        // receive one card from the shared shoe before either hand is played.
-        const acePairNow=hand.count===2&&hand.pairValue===1;
-        const canResplit=hand.count===2&&hand.pairValue!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands;
-        if(canResplit&&left>=2){
-          let resplitEV=0,resplitInsurance=0;
-          for(let first=0;first<cs.length;first++)if(cs[first]){
-            const pFirst=cs[first]/left,afterFirst=add(cs,first),leftAfterFirst=left-1;
-            for(let second=0;second<afterFirst.length;second++)if(afterFirst[second]){
-              const probability=pFirst*(afterFirst[second]/leftAfterFirst),afterSecond=add(afterFirst,second);
-              const firstValue=cardRaw(first),secondValue=cardRaw(second);
-              const aceSplit=hand.pairValue===1;
-              const firstRaw=hand.pairValue+firstValue,secondRaw=hand.pairValue+secondValue;
-              const firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
-              const firstTotal=total(firstRaw,firstAces),secondTotal=total(secondRaw,secondAces);
-              const firstPair=firstValue===hand.pairValue,secondPair=secondValue===hand.pairValue;
-              const lockFirst=aceSplit&&profile.splitAcesOneCard,lockSecond=aceSplit&&profile.splitAcesOneCard;
-              const firstCanResplit=aceSplit&&firstPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
-              const secondCanResplit=aceSplit&&secondPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
-              const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null};
-              const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null};
-              const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
-              const value=solveHands(resplitHands,index,afterSecond,left-2);
-              if(value===null)return null;
-              resplitEV+=probability*resultEV(value);
-              resplitInsurance+=probability*resultInsurance(value);
-            }
-          }
-          const resplitResult=makeResult(resplitEV,resplitInsurance);
-          best=best===null||resplitEV>resultEV(best)?resplitResult:best;
         }
         playerStates.set(key,best);return best;
       }
