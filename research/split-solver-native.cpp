@@ -865,14 +865,14 @@ private:
 
 static bool selfTestRecursivePartition() {
     Counts counts{};
-    counts.fill(1);
+    counts[3]=counts[4]=counts[5]=counts[6]=1; // Four-card finite shoe forces short, reproducible draw branches.
     Rules rules;
     rules.maxHands=2;
     rules.das=true;
     rules.doubleAnyTwo=true;
     SplitSolver baseline(8,6,counts,rules);
     const Result expected=baseline.solve();
-    SplitSolver partitioned(8,6,counts,rules,16);
+    SplitSolver partitioned(8,6,counts,rules,1);
     const Result actual=partitioned.solve();
     if(partitioned.partitionRetries()==0) {
         std::cerr<<"recursive partition self-test did not trigger a retry\\n";
