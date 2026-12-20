@@ -173,9 +173,11 @@ for(const rank of ['8','8','6']){
   assert.notEqual(index,-1,'Full-shoe split scenario must contain the known '+rank+' card');
   fullSplitShoe.splice(index,1);
 }
+const fullSplitStart=Date.now();
 const fullSplitAdvice=E.recommendComposition(c('8','8'),'6',fullSplitShoe,'france');
+const fullSplitElapsed=Date.now()-fullSplitStart;
 assert.ok(['split-composition','split-cap'].includes(fullSplitAdvice?.source),'A full six-deck split must return a complete EV or an explicit cap fallback');
-console.log('Full six-deck initial split (four-hand limit): '+fullSplitAdvice.source);
+console.log('Full six-deck initial split (four-hand limit): '+fullSplitElapsed+'ms; '+fullSplitAdvice.source);
 if(fullSplitAdvice.source==='split-composition')assert.ok(Number.isFinite(fullSplitAdvice.values.split),'A completed full-shoe split EV must be finite');
 else assert.equal(fullSplitAdvice.values,undefined,'A capped full-shoe split must not expose partial EV');
 
