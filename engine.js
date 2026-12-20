@@ -1013,9 +1013,7 @@ const engine = (() => {
     function splitEVForPair(){
       const MAX_STATES=1250000;
       let states=0,overflow=false;
-      const playerStates=new Map(),dealerOutcomeMemo=new Map();
-      const compactOutcomeChunks=[],fullOutcomeChunks=[];
-      let compactOutcomeCount=0,fullOutcomeCount=0;
+      const playerStates=new Map(),dealerMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
       const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank);
@@ -1039,82 +1037,62 @@ const engine = (() => {
         }
         return result;
       }
-      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=12){
+      function dealerEV(cs,raw,aces,n,hands,cardsLeft,payouts){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
-        // Dealer bust-equivalent values are canonicalized: once a hard hand
-        // reaches total T, every remaining card above 21-T is an immediate bust.
+        // A hard hand's immediate-bust card values are interchangeable.
         const highestSafeValue=soft?10:21-dealerTotal;
         let canonicalBustCount=0;
         if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
+        const finals=hands.map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const key=String.fromCharCode(
-          dealerTotal,soft?1:0,Math.min(n,3),compact?1:0,canonicalBustCount,
+          dealerTotal,soft?1:0,Math.min(n,3),canonicalBustCount,
           highestSafeValue>=1?cs[0]:0,highestSafeValue>=2?cs[1]:0,
           highestSafeValue>=3?cs[2]:0,highestSafeValue>=4?cs[3]:0,
           highestSafeValue>=5?cs[4]:0,highestSafeValue>=6?cs[5]:0,
           highestSafeValue>=7?cs[6]:0,highestSafeValue>=8?cs[7]:0,
           highestSafeValue>=9?cs[8]:0,highestSafeValue>=10?cs[9]:0
-        );
-        if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
+        )+'|'+finals;
+        if(dealerMemo.has(key))return dealerMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
-        const width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
-        const slot=compact?compactOutcomeCount++:fullOutcomeCount++;
-        const chunkIndex=slot>>>12,offset=(slot&4095)*width;
-        if(!chunks[chunkIndex])chunks[chunkIndex]=new Float64Array(4096*width);
-        const distribution=chunks[chunkIndex],encoded=slot*2+(compact?1:0);
-        if(dealerTotal>21)distribution[offset+1]=1;
-        else if(n===2&&dealerTotal===21)distribution[offset]=1;
+        let ev=0;
+        if(dealerTotal>21)ev=payouts[1];
+        else if(n===2&&dealerTotal===21)ev=payouts[0];
         else{
           const mustHit=dealerTotal<17||(dealerTotal===17&&soft&&profile.dealerSoft17==='hit');
-          if(!mustHit)distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
-          else if(!cardsLeft){
-            if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
-            distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
-          }else{
+          if(!mustHit)ev=payouts[dealerTotal+2];
+          else if(!cardsLeft)ev=payouts[dealerTotal+2];
+          else{
             let immediateBustCount=0;
             for(let i=0;i<cs.length;i++)if(cs[i]){
               const amount=cs[i],drawValue=cardRaw(i),nextRaw=raw+drawValue,nextAces=aces+cardAce(i);
               const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
               const probability=amount/cardsLeft;
-              // Resolve every one-card terminal branch directly in the parent.
               if(nextTotal>21){immediateBustCount+=amount;continue;}
-              if(n+1===2&&nextTotal===21){distribution[offset]+=probability;continue;}
+              if(n+1===2&&nextTotal===21){ev+=probability*payouts[0];continue;}
               if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit')){
-                distribution[offset+(compact?nextTotal-15:nextTotal+2)]+=probability;
+                ev+=probability*payouts[nextTotal+2];
                 continue;
               }
               cs[i]--;
-              const next=dealerOutcomeDistribution(cs,nextRaw,nextAces,n+1,cardsLeft-1,compact);
+              const next=dealerEV(cs,nextRaw,nextAces,n+1,hands,cardsLeft-1,payouts);
               cs[i]++;
               if(next===null)return null;
-              const nextSlot=next>>>1,nextChunk=chunks[nextSlot>>>12],nextOffset=(nextSlot&4095)*width;
-              for(let outcome=0;outcome<width;outcome++)distribution[offset+outcome]+=probability*nextChunk[nextOffset+outcome];
+              ev+=probability*next;
             }
-            if(immediateBustCount)distribution[offset+1]+=immediateBustCount/cardsLeft;
+            if(immediateBustCount)ev+=(immediateBustCount/cardsLeft)*payouts[1];
           }
         }
-        dealerOutcomeMemo.set(key,encoded);return encoded;
+        dealerMemo.set(key,ev);return ev;
       }
-      function dealerJointEV(cs,raw,aces,n,hands,cardsLeft){
-        const allBust=hands.every(h=>total(h.raw,h.aces)>21);
-        if(allBust){
-          // In ENHC the dealer still has only the upcard when player play ends.
-          // If every hand has busted, settlement is fixed; insurance still needs
-          // the exact natural probability, which is simply the next-card ten share.
-          const insuranceProbability=dealerRank==='A'&&cardsLeft?cs[9]/cardsLeft:0;
-          return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
-        }
-        const compact=cardsLeft>=12;
-        const encoded=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
-        if(encoded===null)return null;
-        const slot=encoded>>>1,width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
-        const distribution=chunks[slot>>>12],offset=(slot&4095)*width;
-        let ev=0;
-        for(let outcome=0;outcome<width;outcome++)if(distribution[offset+outcome]){
-          const dealerNatural=outcome===0,dealerBust=outcome===1;
-          const dealerTotal=dealerNatural?21:dealerBust?22:compact?outcome+15:outcome-2;
-          ev+=distribution[offset+outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
-        }
-        return {ev,insuranceProbability:distribution[offset]||0};
+      function dealerJointEV(cs,hands,cardsLeft){
+        const insuranceProbability=dealerRank==='A'&&cardsLeft?cs[9]/cardsLeft:0;
+        if(hands.every(h=>total(h.raw,h.aces)>21))return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
+        const payouts=new Float64Array(24);
+        payouts[0]=jointPayout(hands,21,false,true);
+        payouts[1]=jointPayout(hands,22,true,false);
+        for(let dealerTotal=0;dealerTotal<=21;dealerTotal++)payouts[dealerTotal+2]=jointPayout(hands,dealerTotal,false,false);
+        const value=dealerEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft,payouts);
+        return value===null?null:{ev:value,insuranceProbability};
       }
       function solveHands(hands,activeIndex,cs,cardsLeft){
         let index=activeIndex;
