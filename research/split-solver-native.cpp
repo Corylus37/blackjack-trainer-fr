@@ -236,6 +236,13 @@ public:
         if(maxStates>=std::numeric_limits<std::uint32_t>::max())throw std::logic_error("memo index exceeds 32-bit slot encoding");
     }
     std::size_t size() const noexcept { return keys_.size(); }
+    std::size_t allocatedBytes() const noexcept {
+        return slots_.capacity()*sizeof(slots_[0])
+             + epochs_.capacity()*sizeof(epochs_[0])
+             + keys_.capacity()*sizeof(keys_[0])
+             + values_.capacity()*sizeof(values_[0])
+             + insurance_.capacity()*sizeof(insurance_[0]);
+    }
     void clear() {
         // A generation tag makes the whole table logically empty in O(1).
         // On the 8-bit generation wrap, clear only the tag array before reuse.
@@ -324,7 +331,7 @@ public:
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
         std::size_t totalPlayerStates=0,peakPlayerStates=0,discardedPlayerStates=0;
-        peakMemoStates_=0; playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
+        peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
             const Result totalBefore=total;
             const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
@@ -391,6 +398,7 @@ public:
     std::size_t totalPlayerStates() const { return totalPlayerStates_; }
     std::size_t playerStates() const { return playerStates_; }
     std::size_t peakPlayerStates() const { return peakPlayerStates_; }
+    std::size_t peakMemoAllocatedBytes() const { return peakMemoAllocatedBytes_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
     std::size_t partitionRetries() const { return partitionRetries_; }
     void setStateLimitForTesting(std::size_t limit) { stateLimit_=limit; partitionRetries_=0; }
@@ -414,6 +422,7 @@ private:
     std::size_t playerStates_=0;
     std::size_t totalPlayerStates_=0;
     std::size_t peakMemoStates_=0;
+    std::size_t peakMemoAllocatedBytes_=0;
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
     std::size_t partitionRetries_=0;
@@ -916,6 +925,8 @@ private:
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
         memo_.insert(key,best);
+        peakMemoStates_=std::max(peakMemoStates_,memo_.size());
+        peakMemoAllocatedBytes_=std::max(peakMemoAllocatedBytes_,memo_.allocatedBytes());
         return best;
     }
 };
@@ -980,7 +991,7 @@ int main(int argc,char** argv) {
         std::cout.precision(17);
         std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
-                 <<",\"totalPlayerStates\":"<<solver.totalPlayerStates()<<",\"peakMemoStates\":"<<solver.peakPlayerStates()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
+                 <<",\"totalPlayerStates\":"<<solver.totalPlayerStates()<<",\"peakMemoStates\":"<<solver.peakPlayerStates()<<",\"peakMemoAllocatedBytes\":"<<solver.peakMemoAllocatedBytes()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
     } catch(const std::exception& e) {
         std::cerr<<"solver error: "<<e.what()<<"\n";
