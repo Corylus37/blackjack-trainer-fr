@@ -321,7 +321,7 @@ public:
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
         std::size_t totalPlayerStates=0,peakPlayerStates=0,discardedPlayerStates=0;
-        peakMemoStates_=0; playerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
+        peakMemoStates_=0; playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
             const Result totalBefore=total;
             const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
@@ -374,7 +374,8 @@ public:
                 }
             }
         }
-        playerStates_=totalPlayerStates;
+        totalPlayerStates_=totalPlayerStates;
+        playerStates_=totalPlayerStates_;
         peakPlayerStates_=peakPlayerStates;
         discardedPlayerStates_=discardedPlayerStates;
         return total;
@@ -384,6 +385,7 @@ public:
         memo_.clear();
         playerStates_=0;
     }
+    std::size_t totalPlayerStates() const { return totalPlayerStates_; }
     std::size_t playerStates() const { return playerStates_; }
     std::size_t peakPlayerStates() const { return peakPlayerStates_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
@@ -407,6 +409,7 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
+    std::size_t totalPlayerStates_=0;
     std::size_t peakMemoStates_=0;
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
@@ -678,6 +681,7 @@ private:
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
         if(++playerStates_>stateLimit_)throw PlayerStateBudgetExceeded();
+        ++totalPlayerStates_;
         peakMemoStates_=std::max(peakMemoStates_,memo_.size()+1);
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
 
