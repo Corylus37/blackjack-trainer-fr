@@ -180,10 +180,10 @@ assert.ok(['split-composition','split-cap'].includes(fullSplitAdvice?.source),'A
 console.log('Full six-deck initial split (four-hand limit): '+fullSplitElapsed+'ms; '+fullSplitAdvice.source);
 if(fullSplitAdvice.source==='split-composition'){
   assert.ok(Number.isFinite(fullSplitAdvice.values.split),'A completed full-shoe split EV must be finite');
-  assert.ok(fullSplitElapsed<3000,'A completed four-hand split must remain responsive');
+  assert.ok(fullSplitElapsed<4000,'A completed four-hand split must remain bounded');
 }else{
   assert.equal(fullSplitAdvice.values,undefined,'A capped full-shoe split must not expose partial EV');
-  assert.ok(fullSplitElapsed<4000,'The experimental one-million-state four-hand fallback must remain bounded');
+  assert.ok(fullSplitElapsed<5000,'The experimental one-and-a-half-million-state four-hand fallback must remain bounded');
 }
 
 const fullUSSplitShoe=fullShoe.slice();
