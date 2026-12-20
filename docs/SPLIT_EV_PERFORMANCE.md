@@ -113,7 +113,7 @@ Une nouvelle variante du solveur de séparation initial ENHC S17 a été testée
 - regroupement dans la clé des seules cartes qui provoqueraient immédiatement un bust sur une main dure ;
 - stockage des distributions dans des blocs typés alloués à la demande, au lieu d'un objet typed-array par état.
 
-Le seuil de douze cartes pour le vecteur compact est conservateur : l'énumération des transitions possibles du croupier donne au plus douze tirages avant arrêt en H17, et onze en S17. Le test physique dédié vérifie le chemin compact sur un sabot fini de quatorze cartes, avec douze cartes disponibles au début du jeu du croupier. L'EV de split et la probabilité d'assurance sont comparées à l'énumération indépendante sur cartes physiques, avec tolérance de \(10^{-10}\).
+Le seuil de six cartes pour le vecteur compact est exact et conservateur : dans le cas le plus défavorable (As visible et six As consécutifs), le croupier atteint 17 souple au plus tard à l'épuisement du sabot ; cette issue est représentée par le vecteur compact. Toute autre composition de six cartes atteint 17 ou dépasse 21 au moins aussi tôt. Le test physique dédié compare le seuil de six cartes et le cas de quatorze cartes à une énumération indépendante sur cartes physiques, avec tolérance de \\(10^{-10}\\).
 
 **Budget et résultats mesurés sur le runner CI :**
 

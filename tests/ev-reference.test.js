@@ -780,10 +780,12 @@ assert.ok(Math.abs(enhcSplitActual.insuranceProbability-enhcSplitReference.insur
 
 console.log('ENHC split insurance physical-reference test passed.');
 
-// The compact seven-outcome dealer vector is valid once at least twelve
-// cards remain: even the longest possible H17 dealer path terminates within
-// twelve draws, so a six-outcome-under-17 tail is impossible. Compare the
-// compact path against the independent physical-card split recursion.
+// The compact seven-outcome dealer vector is valid once at least six
+// cards remain. In the worst case (Ace upcard and six aces), the dealer can
+// exhaust the shoe at soft 17, which is still represented by the compact
+// vector; every other six-card composition reaches 17 or busts no later.
+// Compare both the six-card boundary and the older twelve-card case against
+// independent physical-card split recursion.
 const compactDealerPair=[{r:'8',s:'♠'},{r:'8',s:'♥'}];
 const compactDealerShoe=Array.from({length:14},(_,i)=>({r:'10',s:['♣','♦','♥','♠'][i%4]}));
 E.setMaxSplitHands(2);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
@@ -792,8 +794,14 @@ const compactDealerActual=E.recommendComposition(compactDealerPair,'6',compactDe
 assert.equal(compactDealerActual.source,'split-composition','The compact dealer outcome path must finish on a 14-card finite shoe');
 assert.ok(Math.abs(compactDealerActual.values.split-compactDealerReference.ev)<1e-10,'Compact dealer outcomes must match independent physical-card split EV');
 assert.ok(Math.abs((compactDealerActual.insuranceProbability??0)-compactDealerReference.insuranceProbability)<1e-10,'Compact dealer outcomes must preserve exact insurance probability');
+const sixCardBoundaryShoe=Array.from({length:8},(_,i)=>({r:'A',s:['♣','♦','♥','♠'][i%4]}));
+const sixCardBoundaryPair=[{r:'10',s:'♠'},{r:'10',s:'♥'}];
+const sixCardBoundaryReference=physicalSplitReferenceStats(sixCardBoundaryPair,'A',sixCardBoundaryShoe,'any-two',true,2);
+const sixCardBoundaryActual=E.recommendComposition(sixCardBoundaryPair,'A',sixCardBoundaryShoe,'france');
+assert.equal(sixCardBoundaryActual.source,'split-composition','The six-card compact boundary must complete exactly');
+assert.ok(Math.abs(sixCardBoundaryActual.values.split-sixCardBoundaryReference.ev)<1e-10,'Six-card compact boundary must match physical-card enumeration');
 E.setMaxSplitHands(4);
-console.log('Compact ENHC dealer distribution matches physical-card enumeration.');
+console.log('Compact ENHC dealer distribution matches physical-card enumeration at six- and fourteen-card boundaries.');
 
 
 
