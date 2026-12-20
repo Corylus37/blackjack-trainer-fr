@@ -366,6 +366,10 @@ private:
             const bool terminal=h.done||total>=21||lockedCannotResplit;
             key.hands[i]=static_cast<std::int8_t>(!terminal&&handSoft(h.raw,h.aces)?-total:total);
         }
+        // Future hands are an unordered set for total-EV purposes: their
+        // labels do not change card probabilities or additive settlement.
+        // Keep the active hand fixed, but canonicalize the untouched suffix.
+        std::sort(key.hands.begin()+index+1,key.hands.begin()+hands.size());
         return key;
     }
 
