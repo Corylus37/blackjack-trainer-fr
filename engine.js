@@ -1164,31 +1164,18 @@ const engine = (() => {
           const otherUpperBound=(profile.maxSplitHands-1)*(profile.doubleAfterSplit?2:1);
           const hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
           const doubleUpperBound=otherUpperBound+2*hand.bet*(1-2*bustProbability);
-          const doubleCanBeat=canDouble&&doubleUpperBound>resultEV(best)+1e-12;
           const hitCanBeat=hitUpperBound>resultEV(best)+1e-12;
-          if(doubleCanBeat||hitCanBeat){
+          if(hitCanBeat||canDouble&&doubleUpperBound>resultEV(best)+1e-12){
             const branches=[];
             for(let i=0;i<cs.length;i++)if(cs[i]){
               const probability=cs[i]/left,nextRaw=hand.raw+cardRaw(i),nextAces=hand.aces+cardAce(i);
               const nextTotal=total(nextRaw,nextAces);
               branches.push({probability,nextCounts:add(cs,i),nextRaw,nextAces,nextTotal});
             }
-            // Double first: it settles the active hand immediately. If its
-            // exact value improves the incumbent, the hit upper bound may no
-            // longer justify exploring the deeper hit subtree.
-            if(doubleCanBeat){
-              let doubleEV=0,doubleInsurance=0;
-              for(const branch of branches){
-                const nextHand={raw:branch.nextRaw,aces:branch.nextAces,count:hand.count+1,bet:hand.bet*2,done:true,pairValue:null};
-                const doubledHands=hands.slice();doubledHands[index]=nextHand;
-                const doubleValue=solveHands(doubledHands,index+1,branch.nextCounts,cardsLeft-1);
-                if(doubleValue===null)return null;
-                doubleEV+=branch.probability*resultEV(doubleValue);
-                doubleInsurance+=branch.probability*resultInsurance(doubleValue);
-              }
-              if(doubleEV>resultEV(best))best=makeResult(doubleEV,doubleInsurance);
-            }
-            if(hitUpperBound>resultEV(best)+1e-12){
+            // Preserve the established hit-before-double tie priority. Once
+            // hit has been evaluated, recheck the double upper bound against
+            // the stronger exact incumbent before entering the double tree.
+            if(hitCanBeat){
               let hitEV=0,hitInsurance=0;
               for(const branch of branches){
                 const nextHand={raw:branch.nextRaw,aces:branch.nextAces,count:hand.count+1,bet:hand.bet,done:branch.nextTotal>=21,pairValue:null};
@@ -1199,6 +1186,18 @@ const engine = (() => {
                 hitInsurance+=branch.probability*resultInsurance(hitValue);
               }
               if(hitEV>resultEV(best))best=makeResult(hitEV,hitInsurance);
+            }
+            if(canDouble&&doubleUpperBound>resultEV(best)+1e-12){
+              let doubleEV=0,doubleInsurance=0;
+              for(const branch of branches){
+                const nextHand={raw:branch.nextRaw,aces:branch.nextAces,count:hand.count+1,bet:hand.bet*2,done:true,pairValue:null};
+                const doubledHands=hands.slice();doubledHands[index]=nextHand;
+                const doubleValue=solveHands(doubledHands,index+1,branch.nextCounts,cardsLeft-1);
+                if(doubleValue===null)return null;
+                doubleEV+=branch.probability*resultEV(doubleValue);
+                doubleInsurance+=branch.probability*resultInsurance(doubleValue);
+              }
+              if(doubleEV>resultEV(best))best=makeResult(doubleEV,doubleInsurance);
             }
           }
         }
