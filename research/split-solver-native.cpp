@@ -471,39 +471,7 @@ private:
             hand.done=oldDone;hasBest=true;
         }
 
-        if(hand.count==2&&hand.pair!=0&&canResplit&&(hand.pair!=1||rules_.resplitAces)&&splitActionUpperBound(hands,index,left)>best.ev+1e-12) {
-            double ev=0,insurance=0;
-            const Hand original=hand;
-            Hand firstHand,secondHand;
-            for(int first=0;first<10;first++)if(cs_[first]) {
-                const double pFirst=static_cast<double>(cs_[first])/left;
-                cs_[first]--;
-                for(int second=0;second<10;second++)if(cs_[second]) {
-                    const double p=pFirst*static_cast<double>(cs_[second])/(left-1);
-                    const bool aceSplit=original.pair==1;
-                    const int firstRaw=original.pair+cardRaw(first),secondRaw=original.pair+cardRaw(second);
-                    const int firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
-                    const int firstTotal=handTotal(firstRaw,firstAces),secondTotal=handTotal(secondRaw,secondAces);
-                    const bool firstPair=cardRaw(first)==original.pair,secondPair=cardRaw(second)==original.pair;
-                    const bool locked=aceSplit&&rules_.splitAcesOneCard;
-                    const bool firstCanResplit=locked&&firstPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
-                    const bool secondCanResplit=locked&&secondPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
-                    firstHand={firstRaw,firstAces,2,original.bet,locked?!firstCanResplit:firstTotal>=21,locked,firstPair?original.pair:0};
-                    secondHand={secondRaw,secondAces,2,original.bet,locked?!secondCanResplit:secondTotal>=21,locked,secondPair?original.pair:0};
-                    cs_[second]--;
-                    hands.erase(hands.begin()+index);
-                    hands.insert(hands.begin()+index,secondHand);
-                    hands.insert(hands.begin()+index,firstHand);
-                    Result child=solveHands(hands,index);
-                    hands.erase(hands.begin()+index,hands.begin()+index+2);
-                    hands.insert(hands.begin()+index,original);
-                    cs_[second]++;
-                    ev+=p*child.ev;insurance+=p*child.insurance;
-                }
-                cs_[first]++;
-            }
-            if(ev>best.ev||!hasBest){best={ev,insurance};hasBest=true;}
-        }
+
 
         Hand& active=hands[index];
         bool canDouble=doubleAllowed(active);
@@ -542,6 +510,42 @@ private:
                 ev+=p*child.ev;insurance+=p*child.insurance;
             }
             if(ev>best.ev){best={ev,insurance};hasBest=true;}
+        }
+
+        // Evaluate the expensive split branch last, after stand/double/hit
+        // have established the strongest available lower bound.
+        if(hand.count==2&&hand.pair!=0&&canResplit&&(hand.pair!=1||rules_.resplitAces)&&splitActionUpperBound(hands,index,left)>best.ev+1e-12) {
+            double ev=0,insurance=0;
+            const Hand original=hand;
+            Hand firstHand,secondHand;
+            for(int first=0;first<10;first++)if(cs_[first]) {
+                const double pFirst=static_cast<double>(cs_[first])/left;
+                cs_[first]--;
+                for(int second=0;second<10;second++)if(cs_[second]) {
+                    const double p=pFirst*static_cast<double>(cs_[second])/(left-1);
+                    const bool aceSplit=original.pair==1;
+                    const int firstRaw=original.pair+cardRaw(first),secondRaw=original.pair+cardRaw(second);
+                    const int firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
+                    const int firstTotal=handTotal(firstRaw,firstAces),secondTotal=handTotal(secondRaw,secondAces);
+                    const bool firstPair=cardRaw(first)==original.pair,secondPair=cardRaw(second)==original.pair;
+                    const bool locked=aceSplit&&rules_.splitAcesOneCard;
+                    const bool firstCanResplit=locked&&firstPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
+                    const bool secondCanResplit=locked&&secondPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
+                    firstHand={firstRaw,firstAces,2,original.bet,locked?!firstCanResplit:firstTotal>=21,locked,firstPair?original.pair:0};
+                    secondHand={secondRaw,secondAces,2,original.bet,locked?!secondCanResplit:secondTotal>=21,locked,secondPair?original.pair:0};
+                    cs_[second]--;
+                    hands.erase(hands.begin()+index);
+                    hands.insert(hands.begin()+index,secondHand);
+                    hands.insert(hands.begin()+index,firstHand);
+                    Result child=solveHands(hands,index);
+                    hands.erase(hands.begin()+index,hands.begin()+index+2);
+                    hands.insert(hands.begin()+index,original);
+                    cs_[second]++;
+                    ev+=p*child.ev;insurance+=p*child.insurance;
+                }
+                cs_[first]++;
+            }
+            if(ev>best.ev||!hasBest){best={ev,insurance};hasBest=true;}
         }
 
 
