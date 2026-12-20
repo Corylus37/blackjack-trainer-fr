@@ -1012,7 +1012,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=profile.maxSplitHands>=4?250000:1000000;
+      const MAX_STATES=1000000;
       let states=0,overflow=false;
       const playerStates=new Map();
       // Dealer states dominate the split search. Store their fixed-width keys
@@ -1106,6 +1106,69 @@ const engine = (() => {
         }
         return result;
       }
+      // Dealer outcome probabilities can be evaluated directly from a small
+      // shoe-independent multiset table. A term represents all valid draw
+      // orders with the same rank counts; its probability is
+      // ways * product((shoeCount_i) falling factorial drawCount_i)
+      // / (cardsLeft falling factorial draws). This removes the dealer's
+      // recursive state graph for shoes large enough to complete every path.
+      const dealerFormulaTerms=[];
+      let dealerFormulaMaxDraws=0;
+      {
+        const zeroCounts=new Uint8Array(10);
+        let current=new Map([[String.fromCharCode(...zeroCounts),{counts:zeroCounts,raw:dealerRaw,aces:dealerAces,ways:1}]]);
+        const terminalTerms=new Map();
+        let depth=0;
+        while(current.size){
+          const next=new Map();
+          for(const state of current.values())for(let i=0;i<10;i++){
+            const childCounts=state.counts.slice();childCounts[i]++;
+            const childRaw=state.raw+cardRaw(i),childAces=state.aces+cardAce(i);
+            const childTotal=total(childRaw,childAces),childSoft=childAces>0&&childRaw+10<=21;
+            const draws=depth+1,natural=draws===1&&childTotal===21;
+            const mustHit=childTotal<17||(childTotal===17&&childSoft&&profile.dealerSoft17==='hit');
+            const key=String.fromCharCode(...childCounts);
+            if(childTotal>21||natural||!mustHit){
+              const outcome=childTotal>21?1:natural?0:childTotal-15;
+              const existing=terminalTerms.get(key);
+              if(existing)existing.ways+=state.ways;
+              else terminalTerms.set(key,{counts:childCounts,draws,ways:state.ways,outcome});
+              if(draws>dealerFormulaMaxDraws)dealerFormulaMaxDraws=draws;
+            }else{
+              const existing=next.get(key);
+              if(existing)existing.ways+=state.ways;
+              else next.set(key,{counts:childCounts,raw:childRaw,aces:childAces,ways:state.ways});
+            }
+          }
+          current=next;depth++;
+          if(depth>16)throw new Error('Dealer multiset formula exceeded its proven finite draw bound');
+        }
+        for(const term of terminalTerms.values())dealerFormulaTerms.push(term);
+      }
+      const dealerFormulaStride=dealerFormulaMaxDraws+1;
+      const dealerFormulaFalling=new Float64Array(10*dealerFormulaStride);
+      const dealerFormulaDenominators=new Float64Array(dealerFormulaStride);
+      const dealerFormulaDistributionScratch=new Float64Array(7);
+      function dealerFormulaDistribution(cs,cardsLeft){
+        if(cardsLeft<dealerFormulaMaxDraws)return null;
+        dealerFormulaDistributionScratch.fill(0);
+        dealerFormulaDenominators[0]=1;
+        for(let k=1;k<=dealerFormulaMaxDraws;k++)dealerFormulaDenominators[k]=dealerFormulaDenominators[k-1]*(cardsLeft-k+1);
+        for(let i=0;i<10;i++){
+          const offset=i*dealerFormulaStride;
+          dealerFormulaFalling[offset]=1;
+          for(let k=1;k<=dealerFormulaMaxDraws;k++)dealerFormulaFalling[offset+k]=dealerFormulaFalling[offset+k-1]*(cs[i]-k+1);
+        }
+        for(const term of dealerFormulaTerms){
+          let numerator=term.ways;
+          for(let i=0;i<10&&numerator;i++){
+            const count=term.counts[i];
+            if(count)numerator*=dealerFormulaFalling[i*dealerFormulaStride+count];
+          }
+          if(numerator)dealerFormulaDistributionScratch[term.outcome]+=numerator/dealerFormulaDenominators[term.draws];
+        }
+        return dealerFormulaDistributionScratch;
+      }
       function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=6){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
         // Dealer bust-equivalent values are canonicalized: once a hard hand
@@ -1162,6 +1225,16 @@ const engine = (() => {
           // the exact natural probability, which is simply the next-card ten share.
           const insuranceProbability=trackInsurance&&cardsLeft?cs[9]/cardsLeft:0;
           return makeResult(-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability);
+        }
+        const formulaDistribution=dealerFormulaDistribution(cs,cardsLeft);
+        if(formulaDistribution){
+          let ev=0;
+          for(let outcome=0;outcome<7;outcome++)if(formulaDistribution[outcome]){
+            const dealerNatural=outcome===0,dealerBust=outcome===1;
+            const dealerTotal=dealerNatural?21:dealerBust?22:outcome+15;
+            ev+=formulaDistribution[outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
+          }
+          return makeResult(ev,formulaDistribution[0]);
         }
         const compact=cardsLeft>=6;
         const encoded=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
