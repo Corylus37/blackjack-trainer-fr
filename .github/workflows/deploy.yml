@@ -70,7 +70,9 @@ jobs:
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
       - name: Benchmark full six-deck native split
-        run: /tmp/split-solver-native 6 8 6
+        env:
+          LC_ALL: C
+        run: /usr/bin/time -v /tmp/split-solver-native 6 8 6
 
   deploy:
     concurrency:
