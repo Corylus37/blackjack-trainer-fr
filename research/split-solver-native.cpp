@@ -946,6 +946,12 @@ static bool selfTestRecursivePartition() {
         std::cerr<<"recursive partition self-test did not trigger a retry\\n";
         return false;
     }
+    if(solver.peakPlayerStates()>1 || solver.totalPlayerStates()<solver.playerStates()
+        || solver.discardedPlayerStates()>solver.totalPlayerStates()
+        || solver.peakMemoAllocatedBytes()==0) {
+        std::cerr<<"recursive partition resource metrics are inconsistent\\n";
+        return false;
+    }
     const bool matches=std::isfinite(actual.ev)&&std::isfinite(expected.ev)
         &&std::abs(actual.ev-expected.ev)<1e-10
         &&std::abs(actual.insurance-expected.insurance)<1e-10;
