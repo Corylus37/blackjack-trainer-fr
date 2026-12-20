@@ -461,9 +461,10 @@ private:
         };
         auto encodePending=[&](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
+            if(h.bet!=1)throw std::logic_error("a doubled hand must be in the completed prefix");
             const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&cardsLeft(cs)>=2;
             const bool pairEligible=h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
-             std::uint16_t encoded=static_cast<std::uint16_t>(total);
+            std::uint16_t encoded=static_cast<std::uint16_t>(total);
             const bool terminal=h.done||total>=21||(h.locked&&!pairEligible);
             const bool inferredLocked=pairEligible&&h.pair==1&&rules_.splitAcesOneCard;
             if(terminal)encoded|=1u<<6;
@@ -484,7 +485,7 @@ private:
         for(int i=0;i<static_cast<int>(hands.size());i++)
             statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(9*i);
         statePacked|=static_cast<std::uint64_t>(index)<<36;
-                for(int i=0;i<static_cast<int>(hands.size());i++)if(descriptors[i]==0)throw std::logic_error("zero hand descriptor would make hand count ambiguous");
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(descriptors[i]==0)throw std::logic_error("zero hand descriptor would make hand count ambiguous");
         // The 42-bit depletion rank and 38-bit hand state fill 80 bits.
         for(int i=0;i<5;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
         key.packed[5]=static_cast<std::uint8_t>(((drawnPacked>>40)&0x03)|((statePacked&0x3f)<<2));
