@@ -26,6 +26,11 @@ jobs:
           node --check engine.js
           node --check i18n.js
           node --check app.js
+      - name: Benchmark native split solver research
+        if: startsWith(github.head_ref, 'research/native-split-solver')
+        run: |
+          g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
+          /tmp/split-solver-native 6 8 6
       - name: Tests des règles et de la stratégie
         run: node tests/engine.test.js
       - name: Vérifier les matrices de stratégie de référence
