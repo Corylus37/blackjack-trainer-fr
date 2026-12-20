@@ -17,14 +17,15 @@
 
 using Counts = std::array<int, 10>;
 
-// At most 74 player cards can be drawn after the original pair and dealer
-// upcard: at most four split hands, each with at most 19 cards. The maximum is
-// reached from pair 2 plus an Ace: draw seven more Aces to soft 20, a 2 to
-// become hard 12, then nine Aces to reach 21. The two original pair cards are
-// already absent from the initial shoe, so at most 4 * 19 - 2 = 74 are depleted.
+// At most 78 player cards can be drawn after the original pair and dealer
+// upcard: at most four split hands, each with at most 20 cards when split Aces
+// may be played normally. The maximum is pair Ace + replacement Ace: draw
+// eight more Aces to soft 20, a 2 to become hard 12, then nine Aces to reach 21.
+// The two original pair cards are already absent from the initial shoe, so
+// at most 4 * 20 - 2 = 78 are depleted. The one-card split-Ace rule is stricter.
 constexpr auto makeBinomialTable() {
-    std::array<std::array<std::uint64_t,11>,84> table{};
-    for(int n=0;n<84;n++) {
+    std::array<std::array<std::uint64_t,11>,88> table{};
+    for(int n=0;n<88;n++) {
         table[n][0]=1;
         for(int k=1;k<=10&&k<=n;k++)
             table[n][k]=(k==n)?1:table[n-1][k-1]+table[n-1][k];
@@ -32,7 +33,7 @@ constexpr auto makeBinomialTable() {
     return table;
 }
 constexpr auto BINOMIAL=makeBinomialTable();
-constexpr int MAX_PLAYER_DEPLETION=74;
+constexpr int MAX_PLAYER_DEPLETION=78;
 
 static std::uint64_t rankDepletion(const Counts& drawn) {
     int prefix=0;
@@ -40,7 +41,7 @@ static std::uint64_t rankDepletion(const Counts& drawn) {
     for(int i=0;i<10;i++) {
         if(drawn[i]<0)throw std::logic_error("negative player depletion count");
         prefix+=drawn[i];
-        if(prefix>MAX_PLAYER_DEPLETION)throw std::logic_error("player depletion exceeded proven 74-card bound");
+        if(prefix>MAX_PLAYER_DEPLETION)throw std::logic_error("player depletion exceeded proven 78-card bound");
         const int separator=prefix+i;
         rank+=BINOMIAL[separator][i+1];
     }
@@ -66,14 +67,14 @@ static int maxFutureDraws(int raw,int aces,int memo[32][32]) {
 
 static bool selfTestHandCardBound() {
     int maximumCards=0;
-    for(int pair=2;pair<=10;pair++)for(int replacement=1;replacement<=10;replacement++) {
+    for(int pair=1;pair<=10;pair++)for(int replacement=1;replacement<=10;replacement++) {
         int memo[32][32];
         for(int i=0;i<32;i++)for(int j=0;j<32;j++)memo[i][j]=-1;
         const int raw=pair+replacement;
-        const int aces=(replacement==1?1:0);
+        const int aces=(pair==1?1:0)+(replacement==1?1:0);
         maximumCards=std::max(maximumCards,2+maxFutureDraws(raw,aces,memo));
     }
-    return maximumCards==19;
+    return maximumCards==20;
 }
 
 static bool selfTestDepletionRank() {
@@ -93,10 +94,10 @@ static bool selfTestDepletionRank() {
         return true;
     };
     if(!enumerate(0,4)||visited!=1001)return false;
-    drawn.fill(0);drawn[0]=74;
+    drawn.fill(0);drawn[0]=78;
     const auto boundary=rankDepletion(drawn);
-    if(boundary>=BINOMIAL[83][10]+BINOMIAL[83][9])return false;
-    drawn[0]=75;
+    if(boundary>=BINOMIAL[87][10]+BINOMIAL[87][9])return false;
+    drawn[0]=79;
     try { (void)rankDepletion(drawn); return false; }
     catch(const std::logic_error&) {}
     return true;
@@ -151,7 +152,7 @@ struct CountsHash {
 };
 
 struct CompactPlayerKey {
-    std::array<std::uint8_t,10> packed{};
+    std::array<std::uint8_t,11> packed{};
     bool operator==(const CompactPlayerKey& o) const noexcept {
         return std::memcmp(this,&o,sizeof(CompactPlayerKey))==0;
     }
@@ -206,7 +207,7 @@ private:
     std::size_t mask_=0;
     std::uint32_t epoch_=1;
     static std::uint64_t hashKey(const CompactPlayerKey& key) noexcept {
-        static_assert(sizeof(CompactPlayerKey)==10,"CompactPlayerKey must remain a 10-byte value");
+        static_assert(sizeof(CompactPlayerKey)==11,"CompactPlayerKey must remain an 11-byte value");
         std::uint64_t h=1469598103934665603ull;
         for(std::uint8_t byte:key.packed){h^=byte;h*=1099511628211ull;}
         h^=h>>33;h*=0xff51afd7ed558ccdull;h^=h>>33;
@@ -546,11 +547,11 @@ private:
             statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(9*i);
         statePacked|=static_cast<std::uint64_t>(index)<<36;
         for(int i=0;i<static_cast<int>(hands.size());i++)if(descriptors[i]==0)throw std::logic_error("zero hand descriptor would make hand count ambiguous");
-        // The 42-bit depletion rank and 38-bit hand state fill 80 bits.
+        // The 43-bit depletion rank and 38-bit hand state fill 81 bits.
         for(int i=0;i<5;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
-        key.packed[5]=static_cast<std::uint8_t>(((drawnPacked>>40)&0x03)|((statePacked&0x3f)<<2));
-        const std::uint64_t stateTail=statePacked>>6;
-        for(int i=0;i<4;i++)key.packed[6+i]=static_cast<std::uint8_t>(stateTail>>(8*i));
+        key.packed[5]=static_cast<std::uint8_t>(((drawnPacked>>40)&0x07)|((statePacked&0x1f)<<3));
+        const std::uint64_t stateTail=statePacked>>5;
+        for(int i=0;i<5;i++)key.packed[6+i]=static_cast<std::uint8_t>(stateTail>>(8*i));
         return key;
     }
 
