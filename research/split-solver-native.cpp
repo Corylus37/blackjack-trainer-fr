@@ -695,7 +695,6 @@ private:
         if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         ++playerStates_;
         ++totalPlayerStates_;
-        peakMemoStates_=std::max(peakMemoStates_,memo_.size()+1);
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
 
         Hand& active=hands[index];
@@ -925,6 +924,7 @@ private:
         }
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
+        if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         memo_.insert(key,best);
         peakMemoStates_=std::max(peakMemoStates_,memo_.size());
         peakMemoAllocatedBytes_=std::max(peakMemoAllocatedBytes_,memo_.allocatedBytes());
