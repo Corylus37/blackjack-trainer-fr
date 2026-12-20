@@ -7,13 +7,71 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 using Counts = std::array<int, 10>;
+
+// At most 58 player cards can be drawn after the original pair and dealer
+// upcard: at most four split hands, each with at most 15 cards. The 15-card
+// maximum is reached by building hard 12 with six cards, then drawing nine
+// Aces counted as one. The two original pair cards are already absent from
+// the initial shoe, so at most 60 - 2 = 58 additional cards are depleted.
+constexpr auto makeBinomialTable() {
+    std::array<std::array<std::uint64_t,11>,68> table{};
+    for(int n=0;n<68;n++) {
+        table[n][0]=1;
+        for(int k=1;k<=10&&k<=n;k++)
+            table[n][k]=(k==n)?1:table[n-1][k-1]+table[n-1][k];
+    }
+    return table;
+}
+constexpr auto BINOMIAL=makeBinomialTable();
+constexpr int MAX_PLAYER_DEPLETION=58;
+
+static std::uint64_t rankDepletion(const Counts& drawn) {
+    int prefix=0;
+    std::uint64_t rank=0;
+    for(int i=0;i<10;i++) {
+        if(drawn[i]<0)throw std::logic_error("negative player depletion count");
+        prefix+=drawn[i];
+        if(prefix>MAX_PLAYER_DEPLETION)throw std::logic_error("player depletion exceeded proven 58-card bound");
+        const int separator=prefix+i;
+        rank+=BINOMIAL[separator][i+1];
+    }
+    return rank;
+}
+
+static bool selfTestDepletionRank() {
+    Counts drawn{};
+    std::unordered_set<std::uint64_t> ranks;
+    std::size_t visited=0;
+    std::function<bool(int,int)> enumerate=[&](int index,int remaining) {
+        if(index==10) {
+            if(!ranks.insert(rankDepletion(drawn)).second)return false;
+            ++visited;
+            return true;
+        }
+        for(int n=0;n<=remaining;n++) {
+            drawn[index]=n;
+            if(!enumerate(index+1,remaining-n))return false;
+        }
+        return true;
+    };
+    if(!enumerate(0,4)||visited!=1001)return false;
+    drawn.fill(0);drawn[0]=58;
+    const auto boundary=rankDepletion(drawn);
+    if(boundary>=BINOMIAL[67][10]+BINOMIAL[67][9])return false;
+    drawn[0]=59;
+    try { (void)rankDepletion(drawn); return false; }
+    catch(const std::logic_error&) {}
+    return true;
+}
 
 struct Rules {
     int maxHands = 4;
@@ -64,7 +122,7 @@ struct CountsHash {
 };
 
 struct CompactPlayerKey {
-    std::array<std::uint8_t,14> packed{};
+    std::array<std::uint8_t,11> packed{};
     bool operator==(const CompactPlayerKey& o) const noexcept {
         return std::memcmp(this,&o,sizeof(CompactPlayerKey))==0;
     }
@@ -112,7 +170,7 @@ private:
     bool trackInsurance_=false;
     std::size_t mask_=0;
     static std::uint64_t hashKey(const CompactPlayerKey& key) noexcept {
-        static_assert(sizeof(CompactPlayerKey)==14,"CompactPlayerKey must remain a 14-byte value");
+        static_assert(sizeof(CompactPlayerKey)==11,"CompactPlayerKey must remain an 11-byte value");
         std::uint64_t h=1469598103934665603ull;
         for(std::uint8_t byte:key.packed){h^=byte;h*=1099511628211ull;}
         h^=h>>33;h*=0xff51afd7ed558ccdull;h^=h>>33;
@@ -387,39 +445,32 @@ private:
 
     CompactPlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
         CompactPlayerKey key{};
-        std::uint64_t drawnPacked=0;
+        Counts drawn{};
+        for(int i=0;i<10;i++)drawn[i]=initialCounts_[i]-cs[i];
+        const std::uint64_t drawnPacked=rankDepletion(drawn);
         std::uint64_t statePacked=0;
-        // Exact 64-bit shoe packing: nine values use six bits each (0..32
-        // cards for eight decks), and ten-valued cards use eight bits (0..128).
-        for(int i=0;i<9;i++) {
-            const std::uint64_t drawn=static_cast<std::uint64_t>(initialCounts_[i]-cs[i]);
-            drawnPacked|=drawn<<(6*i);
-        }
-        const std::uint64_t drawnTens=static_cast<std::uint64_t>(initialCounts_[9]-cs[9]);
-        drawnPacked|=drawnTens<<54;
 
-        // Four 11-bit hand descriptors occupy bits 0..43. Bits 44..45 hold
-        // the active index and bits 46..47 hold the hand count minus one.
+        // Four 10-bit hand descriptors occupy bits 0..39. Bits 40..41 hold
+        // the active index and bits 42..43 hold the hand count minus one.
         // Completed hands need only total and wager; pending hands preserve
         // every decision-relevant flag; a locked split Ace is inferred from the
         // pair marker plus the global one-card-after-split rule.
         auto encodeCompleted=[](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
-            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<10:0));
+            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<9:0));
         };
         auto encodePending=[&](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
             const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&cardsLeft(cs)>=2;
             const bool pairEligible=h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
-            const int countKey=(doubleAllowed(h)||pairEligible)?std::min(h.count,3):0;
-            std::uint16_t encoded=static_cast<std::uint16_t>(total);
+             std::uint16_t encoded=static_cast<std::uint16_t>(total);
             const bool terminal=h.done||total>=21||(h.locked&&!pairEligible);
             const bool inferredLocked=pairEligible&&h.pair==1&&rules_.splitAcesOneCard;
             if(terminal)encoded|=1u<<6;
             if(pairEligible)encoded|=1u<<7;
-            const int compactCount=pairEligible?2:((!terminal&&!h.locked&&doubleAllowed(h))?std::min(h.count,3):0);
-            encoded|=static_cast<std::uint16_t>(compactCount)<<8;
-            if(h.bet>1)encoded|=1u<<10;
+            const bool countTwo=pairEligible||(!terminal&&!h.locked&&doubleAllowed(h));
+            if(countTwo)encoded|=1u<<8;
+            if(h.bet>1)encoded|=1u<<9;
             if(!terminal&&!inferredLocked&&handSoft(h.raw,h.aces))encoded|=1u<<5;
             return encoded;
         };
@@ -432,11 +483,14 @@ private:
         // Future-hand order is deliberately retained. Only completed hands
         // are exchangeable after their decisions have ended.
         for(int i=0;i<static_cast<int>(hands.size());i++)
-            statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(11*i);
-        statePacked|=static_cast<std::uint64_t>(index)<<44;
-        statePacked|=static_cast<std::uint64_t>(hands.size()-1)<<46;
-        for(int i=0;i<8;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
-        for(int i=0;i<6;i++)key.packed[8+i]=static_cast<std::uint8_t>(statePacked>>(8*i));
+            statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(10*i);
+        statePacked|=static_cast<std::uint64_t>(index)<<40;
+        statePacked|=static_cast<std::uint64_t>(hands.size()-1)<<42;
+        // The combinatorial depletion rank fits in 40 bits; the hand state
+        // occupies 44 bits. Pack the two values contiguously into 11 bytes.
+        for(int i=0;i<5;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
+        key.packed[5]=static_cast<std::uint8_t>(statePacked);
+        for(int i=0;i<5;i++)key.packed[6+i]=static_cast<std::uint8_t>(statePacked>>(8*(i+1)));
         return key;
     }
 
