@@ -228,6 +228,7 @@ public:
         std::size_t capacity=1;
         while(capacity<2||capacity<maxStates*102/100)capacity<<=1;
         slots_.assign(capacity,0);
+        epochs_.assign(capacity,0);
         mask_=capacity-1;
         keys_.reserve(maxStates);
         values_.reserve(maxStates);
@@ -235,14 +236,17 @@ public:
         if(maxStates>=std::numeric_limits<std::uint32_t>::max())throw std::logic_error("memo index exceeds 32-bit slot encoding");
     }
     void clear() {
-        std::fill(slots_.begin(),slots_.end(),0);
+        // A generation tag makes the whole table logically empty in O(1).
+        // On the 8-bit generation wrap, clear only the tag array before reuse.
+        ++epoch_;
+        if(epoch_==0){std::fill(epochs_.begin(),epochs_.end(),0);epoch_=1;}
         keys_.clear();values_.clear();insurance_.clear();
     }
     bool find(const CompactPlayerKey& key,Result& value) const {
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while(slots_[slot]){
+        while(epochs_[slot]==epoch_){
             const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){value.ev=values_[index];value.insurance=trackInsurance_?insurance_[index]:0.0;return true;}
             slot=(slot+step)&mask_;
@@ -253,16 +257,19 @@ public:
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while(slots_[slot]){
+        while(epochs_[slot]==epoch_){
             const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){values_[index]=value.ev;if(trackInsurance_)insurance_[index]=value.insurance;return;}
             slot=(slot+step)&mask_;
         }
         keys_.push_back(key);values_.push_back(value.ev);if(trackInsurance_)insurance_.push_back(value.insurance);
         slots_[slot]=static_cast<std::uint32_t>(keys_.size());
+        epochs_[slot]=epoch_;
     }
 private:
     std::vector<std::uint32_t> slots_;
+    std::vector<std::uint8_t> epochs_;
+    std::uint8_t epoch_=1;
     std::vector<CompactPlayerKey> keys_;
     std::vector<double> values_;
     std::vector<double> insurance_;
@@ -281,13 +288,17 @@ private:
 static bool selfTestMemoClear() {
     PlayerMemo memo(32,false);
     Result value{};
-    for(int cycle=0;cycle<20;cycle++) {
-        CompactPlayerKey key{};
-        key.packed[0]=static_cast<std::uint8_t>(cycle+1);
-        memo.insert(key,{static_cast<double>(cycle),0.0});
-        if(!memo.find(key,value)||value.ev!=cycle)return false;
+    for(int cycle=0;cycle<300;cycle++) {
+        std::array<CompactPlayerKey,16> keys{};
+        for(int item=0;item<static_cast<int>(keys.size());item++) {
+            keys[item].packed[0]=static_cast<std::uint8_t>(cycle+1);
+            keys[item].packed[1]=static_cast<std::uint8_t>(item);
+            memo.insert(keys[item],{static_cast<double>(cycle*16+item),0.0});
+        }
+        for(int item=0;item<static_cast<int>(keys.size());item++)
+            if(!memo.find(keys[item],value)||value.ev!=cycle*16+item)return false;
         memo.clear();
-        if(memo.find(key,value))return false;
+        for(const auto& key:keys)if(memo.find(key,value))return false;
     }
     return true;
 }
@@ -926,7 +937,7 @@ int main(int argc,char** argv) {
         std::cout.precision(17);
         std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
-                 <<",\"peakPlayerStates\":"<<solver.peakPlayerStates()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
+                 <<",\"peakPlayerStates\":"<<solver.peakPlayerStates()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
     } catch(const std::exception& e) {
         std::cerr<<"solver error: "<<e.what()<<"\n";
