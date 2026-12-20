@@ -1182,16 +1182,29 @@ const engine = (() => {
         }
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
-        const completedKey=hands.slice(0,index).map(h=>String.fromCharCode(Math.min(total(h.raw,h.aces),22),h.bet)).sort().join('');
-        const pendingKey=hands.slice(index).map(h=>{
-          const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
+        // Pack the canonical state into a BigInt instead of allocating a
+        // variable-length string for every memo lookup. Counts fit in one byte
+        // (the largest supported shoe has 128 ten-value cards); the remaining
+        // fields use fixed-width encodings matching the former string key.
+        const completedCodes=hands.slice(0,index)
+          .map(h=>(Math.min(total(h.raw,h.aces),22)<<2)|h.bet)
+          .sort((a,b)=>a-b);
+        const pendingCodes=hands.slice(index).map(h=>{
+          const value=Math.min(total(h.raw,h.aces),22),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
           const lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);
-          if(h.done||value>=21||lockedCannotResplit)return String.fromCharCode(1,Math.min(value,22),0,0,h.bet,0,0);
-          const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;
-          const countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;
-          return String.fromCharCode(0,value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,pair,h.locked?1:0);
-        }).join('');
-        const key=String.fromCharCode(...cs,index,hands.length)+completedKey+pendingKey;
+          const terminal=!!h.done||value>=21||lockedCannotResplit;
+          const pair=!terminal&&h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;
+          const countKey=!terminal&&(splitDoubleAllowed(h)||pair!==0)?Math.min(h.count,3):0;
+          const soft=!terminal&&h.aces>0&&h.raw+10<=21?1:0;
+          const locked=!terminal&&h.locked?1:0;
+          return (terminal?1<<15:0)|(value<<10)|(soft<<9)|(countKey<<7)|(h.bet<<5)|(pair<<1)|locked;
+        });
+        let key=0n;
+        for(let i=0;i<cs.length;i++)key=(key<<8n)|BigInt(cs[i]);
+        key=(key<<3n)|BigInt(index);
+        key=(key<<3n)|BigInt(hands.length);
+        for(const code of completedCodes)key=(key<<7n)|BigInt(code);
+        for(const code of pendingCodes)key=(key<<16n)|BigInt(code);
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
