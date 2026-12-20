@@ -134,6 +134,27 @@ const orderedArgs=['0','8','6','3','1','1','0','0','1','2','11',...orderedCounts
 const orderedNative=JSON.parse(execFileSync('/tmp/split-solver-native',orderedArgs,{encoding:'utf8'}));
 assert.ok(Math.abs(orderedNative.ev-orderedJs.values.split)<1e-10,
   'Native ordered three-hand split EV must match JS exact result: '+orderedNative.ev+' vs '+orderedJs.values.split);
+
 console.log('Native solver matches JS sequential three-hand regression:',orderedNative.ev);
+
+// Four-hand finite-shoe fixture with two additional eights available for
+// re-splitting. This independently checks the native four-hand transition
+// ordering and exact EV against the JavaScript composition solver.
+E.setMaxSplitHands(4);
+E.setResplitAces(false);
+E.setDoubleAfterSplit(true);
+E.setDoubleMode('any-two');
+const fourHandCounts=[1,2,2,2,2,1,2,2,2,2]; // A,2,...,9,10
+const fourHandShoe=[];
+for(let i=0;i<fourHandCounts.length;i++)for(let n=0;n<fourHandCounts[i];n++)
+  fourHandShoe.push({r:valueRanks[i],s:suits[(i+n)%4]});
+const fourHandJs=E.recommendComposition(hand,'6',fourHandShoe,'france');
+assert.equal(fourHandJs.source,'split-composition','JS four-hand finite-shoe split must solve exactly');
+const fourHandArgs=['0','8','6','4','1','1','0','0','1','2','11',...fourHandCounts.map(String)];
+const fourHandNative=JSON.parse(execFileSync('/tmp/split-solver-native',fourHandArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(fourHandNative.ev-fourHandJs.values.split)<1e-10,
+  'Native four-hand split EV must match JS exact result: '+fourHandNative.ev+' vs '+fourHandJs.values.split);
+console.log('Native solver matches JS exact finite-shoe four-hand regression:',fourHandNative.ev);
+
 
 
