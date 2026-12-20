@@ -1014,6 +1014,8 @@ const engine = (() => {
     function splitEVForPair(){
       const MAX_STATES=profile.maxSplitHands>=4?250000:1000000;
       let states=0,overflow=false;
+      let dealerStateCount=0,playerStateCount=0;
+      const dealerDepthCounts=new Uint32Array(16),playerHandsCounts=new Uint32Array(5);
       const playerStates=new Map();
       // Dealer states dominate the split search. Store their fixed-width keys
       // and encoded distribution slots in typed arrays instead of allocating
@@ -1110,6 +1112,7 @@ const engine = (() => {
         if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
         const memoSlot=dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
         if(memoSlot>0)return dealerMemoValues[memoSlot-1]-1;
+        dealerStateCount++;if(n<dealerDepthCounts.length)dealerDepthCounts[n]++;
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
         const slot=compact?compactOutcomeCount++:fullOutcomeCount++;
@@ -1193,6 +1196,7 @@ const engine = (() => {
         }).join('');
         const key=String.fromCharCode(...cs,index,hands.length)+completedKey+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
+        playerStateCount++;playerHandsCounts[Math.min(hands.length,4)]++;
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
         const left=cardsLeft;
@@ -1304,6 +1308,7 @@ const engine = (() => {
           splitInsurance+=probability*resultInsurance(value);
         }
       }
+      if(overflow)console.log('[split-state-profile] dealer='+dealerStateCount+' player='+playerStateCount+' dealerDepth='+Array.from(dealerDepthCounts).join(',')+' playerHands='+Array.from(playerHandsCounts).join(','));
       return overflow?null:{ev:splitEV,insuranceProbability:splitInsurance};
     }
     let raw=0,aces=0;
