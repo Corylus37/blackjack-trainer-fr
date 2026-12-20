@@ -129,6 +129,10 @@ struct Result {
     double insurance = 0.0;
 };
 
+struct PlayerStateBudgetExceeded : std::runtime_error {
+    PlayerStateBudgetExceeded() : std::runtime_error("player state budget exceeded") {}
+};
+
 static int cardRaw(int rank) { return rank == 9 ? 10 : rank + 1; }
 static int cardAce(int rank) { return rank == 0 ? 1 : 0; }
 static int handTotal(int raw, int aces) { return aces > 0 && raw + 10 <= 21 ? raw + 10 : raw; }
@@ -246,34 +250,61 @@ public:
         Result total{};
         std::size_t totalPlayerStates=0,peakPlayerStates=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
-            memo_.clear();
-            playerStates_=0;
+            const Result totalBefore=total;
+            const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
             const double pFirst=static_cast<double>(cs_[first])/left;
             cs_[first]--;
             const int leftAfterFirst=left-1;
-            for(int second=0;second<10;second++) if(cs_[second]>0) {
-                const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
+            auto evaluateSecond=[&](int second,double probability) {
                 cs_[second]--;
-                const bool aceSplit=pairValue_==1;
-                const int firstRaw=pairValue_+cardRaw(first), secondRaw=pairValue_+cardRaw(second);
-                const int firstAces=(aceSplit?1:0)+cardAce(first), secondAces=(aceSplit?1:0)+cardAce(second);
-                const int firstTotal=handTotal(firstRaw,firstAces), secondTotal=handTotal(secondRaw,secondAces);
-                const bool firstPair=cardRaw(first)==pairValue_, secondPair=cardRaw(second)==pairValue_;
-                const bool lock=aceSplit&&rules_.splitAcesOneCard;
-                const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
-                const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
-                std::vector<Hand> hands(2);
-                hands.reserve(rules_.maxHands);
-                hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
-                hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
-                Result value=solveHands(hands,0);
-                total.ev+=probability*value.ev;
-                total.insurance+=probability*value.insurance;
+                try {
+                    const bool aceSplit=pairValue_==1;
+                    const int firstRaw=pairValue_+cardRaw(first), secondRaw=pairValue_+cardRaw(second);
+                    const int firstAces=(aceSplit?1:0)+cardAce(first), secondAces=(aceSplit?1:0)+cardAce(second);
+                    const int firstTotal=handTotal(firstRaw,firstAces), secondTotal=handTotal(secondRaw,secondAces);
+                    const bool firstPair=cardRaw(first)==pairValue_, secondPair=cardRaw(second)==pairValue_;
+                    const bool lock=aceSplit&&rules_.splitAcesOneCard;
+                    const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
+                    const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
+                    std::vector<Hand> hands(2);
+                    hands.reserve(rules_.maxHands);
+                    hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
+                    hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
+                    const Result value=solveHands(hands,0);
+                    total.ev+=probability*value.ev;
+                    total.insurance+=probability*value.insurance;
+                } catch(...) {
+                    cs_[second]++;
+                    throw;
+                }
                 cs_[second]++;
+            };
+            memo_.clear();
+            playerStates_=0;
+            try {
+                for(int second=0;second<10;second++) if(cs_[second]>0) {
+                    const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
+                    evaluateSecond(second,probability);
+                }
+                totalPlayerStates+=playerStates_;
+                peakPlayerStates=std::max(peakPlayerStates,playerStates_);
+                std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
+            } catch(const PlayerStateBudgetExceeded&) {
+                // Retry an oversized first-card branch as exact second-card partitions.
+                total=totalBefore;
+                totalPlayerStates=statesBefore;
+                peakPlayerStates=peakBefore;
+                std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying second-card partitions\n";
+                for(int second=0;second<10;second++) if(cs_[second]>0) {
+                    memo_.clear();
+                    playerStates_=0;
+                    const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
+                    evaluateSecond(second,probability);
+                    totalPlayerStates+=playerStates_;
+                    peakPlayerStates=std::max(peakPlayerStates,playerStates_);
+                    std::cerr<<"first/second replacement ranks "<<first<<"/"<<second<<": "<<playerStates_<<" player states\n";
+                }
             }
-            totalPlayerStates+=playerStates_;
-            peakPlayerStates=std::max(peakPlayerStates,playerStates_);
-            std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
             cs_[first]++;
         }
         playerStates_=totalPlayerStates;
@@ -568,7 +599,7 @@ private:
         const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
-        if(++playerStates_>stateLimit_)throw std::runtime_error("player state budget exceeded");
+        if(++playerStates_>stateLimit_)throw PlayerStateBudgetExceeded();
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
 
         Hand& active=hands[index];
