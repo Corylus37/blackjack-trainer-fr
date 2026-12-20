@@ -1165,13 +1165,13 @@ const engine = (() => {
         // Their positions are irrelevant; non-terminal future hands stay ordered.
         const futureHands=hands.slice(index+1),terminalFuture=futureHands.filter(h=>splitHandIsTerminal(h,hands.length,cardsLeft));
         const pendingFuture=futureHands.filter(h=>!splitHandIsTerminal(h,hands.length,cardsLeft)).map(h=>splitHandStateKey(h,hands.length,cardsLeft)).join(';');
-        const completedVector=[0,0,0,0,0,0,0];
+        const completedVector=Array(24).fill(0);
         for(const h of hands.slice(0,index).concat(terminalFuture)){
           const value=total(h.raw,h.aces),bet=h.bet;
-          if(value>21){for(let outcome=0;outcome<7;outcome++)completedVector[outcome]-=bet;}
+          if(value>21){for(let outcome=0;outcome<24;outcome++)completedVector[outcome]-=bet;}
           else{
             completedVector[0]-=bet;completedVector[1]+=bet;
-            for(let dealer=17;dealer<=21;dealer++)completedVector[dealer-15]+=value>dealer?bet:value<dealer?-bet:0;
+            for(let dealer=0;dealer<=21;dealer++)completedVector[dealer+2]+=value>dealer?bet:value<dealer?-bet:0;
           }
         }
         const completedKey=String.fromCharCode(...completedVector.map(value=>value+32));
