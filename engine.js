@@ -1012,7 +1012,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=1000000;
+      const MAX_STATES=250000;
       let states=0,overflow=false;
       // Fixed-width open-addressed player memo: two words for the exact
       // shoe composition, one packed completed-hand multiset, and two words
