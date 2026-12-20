@@ -47,6 +47,8 @@ static std::uint64_t rankDepletion(const Counts& drawn) {
     return rank;
 }
 
+static int handTotal(int raw,int aces);
+
 static int maxFutureDraws(int raw,int aces,int memo[32][32]) {
     if(handTotal(raw,aces)>=21)return 0;
     int& cached=memo[raw][aces];
@@ -66,7 +68,7 @@ static bool selfTestHandCardBound() {
     int maximumCards=0;
     for(int pair=2;pair<=10;pair++)for(int replacement=1;replacement<=10;replacement++) {
         int memo[32][32];
-        for(auto& row:memo)std::fill(std::begin(row),std::end(row),-1);
+        for(int i=0;i<32;i++)for(int j=0;j<32;j++)memo[i][j]=-1;
         const int raw=pair+replacement;
         const int aces=(replacement==1?1:0);
         maximumCards=std::max(maximumCards,2+maxFutureDraws(raw,aces,memo));
