@@ -144,7 +144,7 @@ E.setMaxSplitHands(4);
 E.setResplitAces(false);
 E.setDoubleAfterSplit(true);
 E.setDoubleMode('any-two');
-const fourHandCounts=[1,2,2,2,2,1,2,2,2,2]; // A,2,...,9,10
+const fourHandCounts=[0,1,1,1,1,1,0,2,0,0]; // A,2,...,9,10
 const fourHandShoe=[];
 for(let i=0;i<fourHandCounts.length;i++)for(let n=0;n<fourHandCounts[i];n++)
   fourHandShoe.push({r:valueRanks[i],s:suits[(i+n)%4]});
