@@ -385,6 +385,7 @@ private:
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
         if(++playerStates_>maxStates_)throw std::runtime_error("player state budget exceeded");
+        if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\n";
 
         Hand& hand=hands[index];
         const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
