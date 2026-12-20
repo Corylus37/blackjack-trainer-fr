@@ -128,7 +128,7 @@ const engine = (() => {
     if(hands.length>=profile.maxSplitHands||cardsLeft<2)return false;
     return hands.slice(index+1).some(hand=>{
       const pair=pairOf(hand);
-      if(hand.done||hand.count!==2||pair===null||pair===0||pair==='')return false;
+      if(hand.done||hand.count!==2||handTotal(hand.raw,hand.aces)>=21||pair===null||pair===0||pair==='')return false;
       if(pair==='A'||pair===1)return !!profile.resplitAces;
       return true;
     });
