@@ -64,7 +64,7 @@ struct CountsHash {
 };
 
 struct CompactPlayerKey {
-    std::array<std::uint8_t,15> packed{};
+    std::array<std::uint8_t,14> packed{};
     bool operator==(const CompactPlayerKey& o) const noexcept {
         return std::memcmp(this,&o,sizeof(CompactPlayerKey))==0;
     }
@@ -112,7 +112,7 @@ private:
     bool trackInsurance_=false;
     std::size_t mask_=0;
     static std::uint64_t hashKey(const CompactPlayerKey& key) noexcept {
-        static_assert(sizeof(CompactPlayerKey)==15,"CompactPlayerKey must remain a 15-byte value");
+        static_assert(sizeof(CompactPlayerKey)==14,"CompactPlayerKey must remain a 14-byte value");
         std::uint64_t h=1469598103934665603ull;
         for(std::uint8_t byte:key.packed){h^=byte;h*=1099511628211ull;}
         h^=h>>33;h*=0xff51afd7ed558ccdull;h^=h>>33;
@@ -185,7 +185,7 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
-    static constexpr std::size_t maxStates_=224000000;
+    static constexpr std::size_t maxStates_=240000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
         return std::string(reinterpret_cast<const char*>(c.data()),c.size());
@@ -404,20 +404,20 @@ private:
         // every decision-relevant flag, including pair/lock/count/done.
         auto encodeCompleted=[](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
-            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<11:0));
+            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<10:0));
         };
         auto encodePending=[&](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
             const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&cardsLeft(cs)>=2;
             const bool pairEligible=h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
-            const int countKey=(doubleAllowed(h)||pairEligible)?std::min(h.count,3):0;
+            const bool countTwo=(doubleAllowed(h)||pairEligible)&&h.count==2;
             std::uint16_t encoded=static_cast<std::uint16_t>(total);
             if(handSoft(h.raw,h.aces))encoded|=1u<<5;
             if(h.done||total>=21)encoded|=1u<<6;
             if(h.locked)encoded|=1u<<7;
             if(pairEligible)encoded|=1u<<8;
-            encoded|=static_cast<std::uint16_t>(countKey)<<9;
-            if(h.bet>1)encoded|=1u<<11;
+            if(countTwo)encoded|=1u<<9;
+            if(h.bet>1)encoded|=1u<<10;
             return encoded;
         };
 
@@ -429,11 +429,11 @@ private:
         // Future-hand order is deliberately retained. Only completed hands
         // are exchangeable after their decisions have ended.
         for(int i=0;i<static_cast<int>(hands.size());i++)
-            statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(12*i);
-        statePacked|=static_cast<std::uint64_t>(index)<<48;
-        statePacked|=static_cast<std::uint64_t>(hands.size()-1)<<50;
+            statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(11*i);
+        statePacked|=static_cast<std::uint64_t>(index)<<44;
+        statePacked|=static_cast<std::uint64_t>(hands.size()-1)<<46;
         for(int i=0;i<8;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
-        for(int i=0;i<7;i++)key.packed[8+i]=static_cast<std::uint8_t>(statePacked>>(8*i));
+        for(int i=0;i<6;i++)key.packed[8+i]=static_cast<std::uint8_t>(statePacked>>(8*i));
         return key;
     }
 
