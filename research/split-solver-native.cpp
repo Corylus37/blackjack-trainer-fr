@@ -370,10 +370,9 @@ private:
         for(int i=0;i<index;i++)key.hands[i]=encodeCompleted(hands[i]);
         std::sort(key.hands.begin(),key.hands.begin()+index);
         for(int i=index;i<static_cast<int>(hands.size());i++)key.hands[i]=encodePending(hands[i]);
-        // Future hands are exchangeable for additive total EV. Their complete
-        // decision state is encoded before canonical sorting, preventing a
-        // pending re-split opportunity from colliding with an ordinary hand.
-        std::sort(key.hands.begin()+index+1,key.hands.begin()+hands.size());
+        // Preserve the future-hand order: changing it changes which cards are
+        // visible when each subsequent hand is played. Only completed hands
+        // are exchangeable after their decisions have ended.
         return key;
     }
 
@@ -389,17 +388,9 @@ private:
         }
         if(index>=static_cast<int>(hands.size()))return dealerEV(hands,cs_);
 
-        // Future hands are exchangeable for additive total EV. Preserve the
-        // active hand, but process the untouched suffix in canonical order.
-        const int remainingForHands=cardsLeft(cs_);
-        auto pendingOrderKey=[&](const Hand& h){
-            const int total=std::min(handTotal(h.raw,h.aces),22);
-            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&remainingForHands>=2;
-            const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
-            const bool terminal=h.done||total>=21||lockedCannotResplit;
-            return terminal?total:(handSoft(h.raw,h.aces)?-total:total);
-        };
-        std::sort(hands.begin()+index+1,hands.end(),[&](const Hand& a,const Hand& b){return pendingOrderKey(a)<pendingOrderKey(b);});
+        // The order of future hands is part of the information process:
+        // cards drawn on an earlier hand are observed before later decisions.
+        // Never reorder the untouched suffix, even when its hands look alike.
 
         const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
