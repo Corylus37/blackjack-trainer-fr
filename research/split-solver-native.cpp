@@ -85,14 +85,62 @@ struct PlayerKeyHash {
     }
 };
 
+class PlayerMemo {
+public:
+    explicit PlayerMemo(std::size_t maxStates) {
+        std::size_t capacity=1;
+        while(capacity<maxStates*3/2)capacity<<=1;
+        slots_.assign(capacity,0);
+        mask_=capacity-1;
+        keys_.reserve(maxStates);
+        values_.reserve(maxStates);
+    }
+    bool find(const PlayerKey& key,Result& value) const {
+        const std::uint32_t hash=hashKey(key);
+        std::size_t slot=hash&mask_;
+        while(slots_[slot]){
+            const std::size_t index=slots_[slot]-1;
+            if(keys_[index]==key){value=values_[index];return true;}
+            slot=(slot+1)&mask_;
+        }
+        return false;
+    }
+    void insert(const PlayerKey& key,const Result& value) {
+        const std::uint32_t hash=hashKey(key);
+        std::size_t slot=hash&mask_;
+        while(slots_[slot]){
+            const std::size_t index=slots_[slot]-1;
+            if(keys_[index]==key){values_[index]=value;return;}
+            slot=(slot+1)&mask_;
+        }
+        keys_.push_back(key);values_.push_back(value);
+        slots_[slot]=static_cast<std::uint32_t>(keys_.size());
+    }
+private:
+    std::vector<std::uint32_t> slots_;
+    std::vector<PlayerKey> keys_;
+    std::vector<Result> values_;
+    std::size_t mask_=0;
+    static std::uint32_t hashKey(const PlayerKey& key) noexcept {
+        std::uint32_t h=2166136261u;
+        auto mix=[&](std::uint32_t x){h^=x;h*=16777619u;};
+        for(auto x:key.counts)mix(x);
+        mix(key.completedCount);mix(key.pendingCount);
+        for(auto x:key.completed)mix(x);
+        for(auto x:key.pending){mix(x&255u);mix(x>>8);}
+        h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;
+        return h?h:1u;
+    }
+};
+
 class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), rules_(rules),
-          dealerRaw_(upcard), dealerAces_(upcard==1?1:0) {
+          dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(maxStates_) {
         buildDealerGraph();
-        memo_.reserve(1u<<20);
         dealerMemo_.reserve(1u<<16);
+        dealerProbScratch_.resize(dealerNodes_.size());
     }
 
     Result solve() {
@@ -140,7 +188,8 @@ private:
     std::vector<DealerNode> dealerNodes_;
     int dealerMaxDraws_=0;
     std::unordered_map<Counts,std::array<double,7>,CountsHash> dealerMemo_;
-    std::unordered_map<PlayerKey,Result,PlayerKeyHash> memo_;
+    PlayerMemo memo_;
+    std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
     static constexpr std::size_t maxStates_=8000000;
 
@@ -193,11 +242,11 @@ private:
         if(found!=dealerMemo_.end())return found->second;
         const int left=cardsLeft(cs);
         if(left<dealerMaxDraws_)throw std::runtime_error("dealer shoe too short for compact graph");
-        std::vector<double> probability(dealerNodes_.size(),0.0);
+        std::fill(dealerProbScratch_.begin(),dealerProbScratch_.end(),0.0);
         std::array<double,7> distribution{};
-        probability[0]=1.0;
+        dealerProbScratch_[0]=1.0;
         for(std::size_t n=0;n<dealerNodes_.size();n++) {
-            const double stateProbability=probability[n];
+            const double stateProbability=dealerProbScratch_[n];
             if(stateProbability==0)continue;
             const auto& node=dealerNodes_[n];
             const int remaining=left-node.depth;
@@ -205,7 +254,7 @@ private:
                 const int available=cs[edge.rank]-node.drawn[edge.rank];
                 if(available<=0)continue;
                 const double p=stateProbability*static_cast<double>(available)/remaining;
-                if(edge.target>=0)probability[edge.target]+=p;
+                if(edge.target>=0)dealerProbScratch_[edge.target]+=p;
                 else distribution[edge.outcome]+=p;
             }
         }
@@ -259,10 +308,8 @@ private:
         for(int i=0;i<10;i++)key.counts[i]=static_cast<std::uint8_t>(cs[i]);
         key.completedCount=static_cast<std::uint8_t>(index);
         key.pendingCount=static_cast<std::uint8_t>(hands.size()-index);
-        std::vector<int> completed;
-        for(int i=0;i<index;i++)completed.push_back((std::min(handTotal(hands[i].raw,hands[i].aces),22)<<2)|hands[i].bet);
-        std::sort(completed.begin(),completed.end());
-        for(std::size_t i=0;i<completed.size()&&i<4;i++)key.completed[i]=static_cast<std::uint8_t>(completed[i]);
+        for(int i=0;i<index;i++)key.completed[i]=static_cast<std::uint8_t>((std::min(handTotal(hands[i].raw,hands[i].aces),22)<<2)|hands[i].bet);
+        std::sort(key.completed.begin(),key.completed.begin()+index);
         const int left=cardsLeft(cs);
         for(int i=index;i<static_cast<int>(hands.size());i++) {
             const auto& h=hands[i];
@@ -293,8 +340,8 @@ private:
         if(index>=static_cast<int>(hands.size()))return dealerEV(hands,cs_);
 
         const PlayerKey key=makeKey(hands,index,cs_);
-        auto memoIt=memo_.find(key);
-        if(memoIt!=memo_.end())return memoIt->second;
+        Result memoValue;
+        if(memo_.find(key,memoValue))return memoValue;
         if(++playerStates_>maxStates_)throw std::runtime_error("player state budget exceeded");
 
         Hand& hand=hands[index];
@@ -383,7 +430,7 @@ private:
         }
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
-        memo_.emplace(key,best);
+        memo_.insert(key,best);
         return best;
     }
 };
