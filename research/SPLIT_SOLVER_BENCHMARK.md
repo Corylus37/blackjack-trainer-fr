@@ -7,10 +7,12 @@
 
 The prototype uses a clean-room C++ implementation, an open-addressed transposition table, finite-shoe dealer-state memoization, and an exact two-card replacement draw for each split.
 
-The player memo key is packed into 16 bytes:
-- 62 bits for the ten remaining-card depletion counters (six bits for each of A–9, eight bits for ten-valued cards);
-- four 12-bit hand descriptors for total, soft status, done/locked status, resplit eligibility, decision-relevant card count and doubled wager;
-- active-hand index and hand count.
+The player memo key is now packed into 11 bytes (81 used bits):
+- a 43-bit collision-free combinatorial rank of the ten-rank depletion vector, bounded by 78 player draws after the initial pair and dealer upcard;
+- four 9-bit descriptors, using 36 bits for completed/pending hand state;
+- a two-bit active-hand index. The hand count is inferred from the number of nonzero descriptors, which is safe because every live hand has a total of at least two.
+
+The 78-card depletion bound follows from a maximum of 20 cards per split hand when split Aces may be played normally (four hands = 80 cards, less the two original pair cards already absent from the starting shoe). The 20-card maximum is attained by a pair Ace receiving an Ace, drawing eight more Aces to soft 20, a 2 to convert to hard 12, then nine Aces to reach 21. The one-card-after-split-Aces rule is stricter. The rank maps a depletion vector to a ten-separator combination in an 88-position stars-and-bars space; its colex rank is the sum of binomial coefficients. C++ self-tests exhaustively check all vectors with total depletion up to four (1,001 vectors), verify the rank boundary, reject 79 cards, independently enumerate the maximum number of cards in any split hand, including unlocked split Aces (20), and exercise complete memo-slot resets across repeated partitions. Pending hands do not store a wager bit because a doubled hand is immediately moved to the completed prefix; completed descriptors use that bit in the same slot used for the pending `count == 2` predicate.
 
 Completed hands may be canonicalized because their order no longer affects future decisions. The order of all pending hands is retained. A prior attempt to sort pending hands produced an independent physical-card EV mismatch; future-hand order is not discarded.
 
@@ -50,15 +52,13 @@ The three-hand full-shoe computation is now a required CI step rather than a con
 
 The diagnostic case is pair 8 vs dealer 6, six decks, S17, DAS, double on any two cards, one card after splitting Aces, no re-splitting Aces, ENHC settlement, and a four-hand maximum.
 
-With a 128-million player-state budget, the progress log reached 125 million states and then reported `player state budget exceeded`. No EV was returned. The run took approximately 3 minutes 37 seconds from the first 5-million-state progress marker to the budget error.
-
-The latest research branch raises this diagnostic-only budget to 160 million. This is an experiment, not a production setting. The 16-byte key lowers memo storage, but the total state count remains the limiting factor. The full four-hand benchmark continues to be explicitly marked continue-on-error so it cannot hide failures in correctness tests.
+The monolithic 128-, 160-, 224- and 240-million state budgets did not complete the full six-deck case. The 256-million experiment with an 11-byte key reached 255 million states and then hit its cap without returning an EV. The current 11-byte prototype partitions the root expectation by the first replacement-card rank: it clears the player memo between the ten independent first-card branches while retaining all second-card branches within each partition. The hash-slot array is explicitly zeroed between partitions; this is a bounded 536 MB sequential clear at the four-hand cap, avoiding tombstone/epoch ambiguity with the solver's double-hash probing. This is exact decomposition of the root expectation, not pruning or approximation. The four-hand diagnostic now has a 256-million-state cap per partition and reports both total states across partitions and peak states in one partition.
 
 ## Interpretation and limitations
 
-This does not prove that an exact four-hand solution is mathematically impossible. It shows that the current implementation needs more than 128 million player states for this representative six-deck case, with multi-minute native execution and multi-gigabyte memory requirements.
+This does not prove that an exact four-hand solution is mathematically impossible. Earlier monolithic runs exceeded 240 million player states. The adaptive partitioned experiment first tries to share a memo across all second-card outcomes for each first card. If that exceeds 96 million states, it retries those second-card outcomes separately. Repeated states across partitions may be recomputed, increasing total work but reducing peak memo memory. This remains a diagnostic experiment, not a production setting.
 
-The prototype currently models ENHC settlement. It does not implement the hole-card/peek posterior, and it is not wired into the live-table solver or the browser application. No production integration is justified by these results.
+The prototype currently models ENHC settlement. The partitioned memo reset changes only cache lifetime: each first-card branch is still solved exactly, and its weighted EV/insurance contribution is accumulated before moving to the next branch. It does not implement the hole-card/peek posterior, and it is not wired into the live-table solver or the browser application. No production integration is justified by these results.
 
 The published retrograde-analysis reference also reports state graphs in the hundreds of millions and memory requirements in the multi-gigabyte range. Its source is GPL-3; no source code from it has been copied into this prototype.
 
