@@ -977,7 +977,7 @@ int main(int argc,char** argv) {
         std::cout.precision(17);
         std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
-                 <<",\"peakPlayerStates\":"<<solver.peakPlayerStates()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
+                 <<",\"totalPlayerStates\":"<<solver.totalPlayerStates()<<",\"peakMemoStates\":"<<solver.peakPlayerStates()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
     } catch(const std::exception& e) {
         std::cerr<<"solver error: "<<e.what()<<"\n";
