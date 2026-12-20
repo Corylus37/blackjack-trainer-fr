@@ -438,7 +438,7 @@ private:
     }
 
     Result solveHands(std::vector<Hand>& hands,int index) {
-        int left=cardsLeft(cs_);
+        const int left=cardsLeft(cs_);
         while(index<static_cast<int>(hands.size())) {
             const Hand& h=hands[index];
             const int value=handTotal(h.raw,h.aces);
@@ -449,80 +449,143 @@ private:
         }
         if(index>=static_cast<int>(hands.size()))return dealerEV(hands,cs_);
 
-        // The order of future hands is part of the information process:
-        // cards drawn on an earlier hand are observed before later decisions.
-        // Never reorder the untouched suffix, even when its hands look alike.
-
         const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
         if(++playerStates_>stateLimit_)throw std::runtime_error("player state budget exceeded");
-        if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\n";
+        if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
 
-        Hand& hand=hands[index];
+        Hand& active=hands[index];
         const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
-        const bool aceLocked=hand.locked;
+        const bool aceLocked=active.locked;
         Result best{-std::numeric_limits<double>::infinity(),0};
         bool hasBest=false;
 
+        // Standing is cheap and supplies the first exact lower bound.
         if(!aceLocked) {
-            const bool oldDone=hand.done;hand.done=true;
+            const bool oldDone=active.done;active.done=true;
             best=solveHands(hands,index+1);
-            hand.done=oldDone;hasBest=true;
+            active.done=oldDone;hasBest=true;
         }
 
+        // Build a safe upper bound for every one-card chance outcome. Evaluating
+        // the most restrictive outcomes first lets us stop a chance node once
+        // its remaining maximum contribution cannot beat the incumbent.
+        struct CardOutcome { int card; double probability; double upper; Hand next; };
+        double otherBase=0;
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=index)otherBase+=handUpperBound(hands[i]);
+        const int slotsAfterDraw=std::max(0,std::min(rules_.maxHands-static_cast<int>(hands.size()),(left-1)/2));
+        const double otherAfterDraw=otherBase+slotsAfterDraw*(rules_.das?2:1);
+        constexpr double pruneMargin=1e-10;
 
-
-        Hand& active=hands[index];
-        bool canDouble=doubleAllowed(active);
-        int bustCount=0;
-        for(int i=0;i<10;i++)if(cs_[i]&&handTotal(active.raw+cardRaw(i),active.aces+cardAce(i))>21)bustCount+=cs_[i];
-        const double bustProbability=left?static_cast<double>(bustCount)/left:1.0;
-        const double otherUpperBound=otherHandsUpperBound(hands,index);
-        const double doubleUpperBound=otherUpperBound+2*active.bet*(1-2*bustProbability);
-
-        if(!aceLocked&&canDouble&&doubleUpperBound>best.ev+1e-12) {
-            double ev=0,insurance=0;
+        const bool canDouble=!aceLocked&&doubleAllowed(active);
+        if(canDouble&&left>0) {
+            std::array<CardOutcome,10> outcomes{};
+            int outcomeCount=0;
             const int oldRaw=active.raw,oldAces=active.aces,oldCount=active.count,oldBet=active.bet;
-            const bool oldDone=active.done;const int oldPair=active.pair;
-            for(int i=0;i<10;i++)if(cs_[i]) {
-                const double p=static_cast<double>(cs_[i])/left;
-                const int nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i);
-                cs_[i]--;active.raw=nextRaw;active.aces=nextAces;active.count=oldCount+1;active.bet=oldBet*2;active.done=true;active.pair=0;
-                Result child=solveHands(hands,index+1);
-                cs_[i]++;active.raw=oldRaw;active.aces=oldAces;active.count=oldCount;active.bet=oldBet;active.done=oldDone;active.pair=oldPair;
-                ev+=p*child.ev;insurance+=p*child.insurance;
+            for(int card=0;card<10;card++)if(cs_[card]>0) {
+                Hand next=active;
+                next.raw=oldRaw+cardRaw(card);
+                next.aces=oldAces+cardAce(card);
+                next.count=oldCount+1;
+                next.bet=oldBet*2;
+                next.done=true;
+                next.pair=0;
+                const double probability=static_cast<double>(cs_[card])/left;
+                outcomes[outcomeCount++]={card,probability,otherAfterDraw+handUpperBound(next),next};
             }
-            if(ev>best.ev){best={ev,insurance};hasBest=true;}
+            std::sort(outcomes.begin(),outcomes.begin()+outcomeCount,[](const CardOutcome& a,const CardOutcome& b){
+                if(a.upper!=b.upper)return a.upper<b.upper;
+                return a.probability>b.probability;
+            });
+            double remainingUpper=0;
+            for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
+            if(!hasBest||remainingUpper>best.ev-pruneMargin) {
+                double ev=0,insurance=0;
+                bool pruned=false;
+                const Hand original=active;
+                for(int i=0;i<outcomeCount;i++) {
+                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                    const auto& outcome=outcomes[i];
+                    cs_[outcome.card]--;
+                    active=outcome.next;
+                    Result child=solveHands(hands,index+1);
+                    active=original;
+                    cs_[outcome.card]++;
+                    ev+=outcome.probability*child.ev;
+                    insurance+=outcome.probability*child.insurance;
+                    remainingUpper-=outcome.probability*outcome.upper;
+                }
+                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+            }
         }
 
-        const double hitUpperBound=otherUpperBound+active.bet*(1-2*bustProbability);
-        if(!aceLocked&&hitUpperBound>best.ev+1e-12) {
-            double ev=0,insurance=0;
-            const int oldRaw=active.raw,oldAces=active.aces,oldCount=active.count,oldBet=active.bet,oldPair=active.pair;
-            const bool oldDone=active.done;
-            for(int i=0;i<10;i++)if(cs_[i]) {
-                const double p=static_cast<double>(cs_[i])/left;
-                const int nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i),nextTotal=handTotal(nextRaw,nextAces);
-                cs_[i]--;active.raw=nextRaw;active.aces=nextAces;active.count=oldCount+1;active.bet=oldBet;active.done=nextTotal>=21;active.pair=0;
-                Result child=solveHands(hands,active.done?index+1:index);
-                cs_[i]++;active.raw=oldRaw;active.aces=oldAces;active.count=oldCount;active.bet=oldBet;active.done=oldDone;active.pair=oldPair;
-                ev+=p*child.ev;insurance+=p*child.insurance;
+        if(!aceLocked&&left>0) {
+            std::array<CardOutcome,10> outcomes{};
+            int outcomeCount=0;
+            const int oldRaw=active.raw,oldAces=active.aces,oldCount=active.count,oldBet=active.bet;
+            for(int card=0;card<10;card++)if(cs_[card]>0) {
+                Hand next=active;
+                next.raw=oldRaw+cardRaw(card);
+                next.aces=oldAces+cardAce(card);
+                next.count=oldCount+1;
+                next.bet=oldBet;
+                next.done=handTotal(next.raw,next.aces)>=21;
+                next.pair=0;
+                const double probability=static_cast<double>(cs_[card])/left;
+                outcomes[outcomeCount++]={card,probability,otherAfterDraw+handUpperBound(next),next};
             }
-            if(ev>best.ev){best={ev,insurance};hasBest=true;}
+            std::sort(outcomes.begin(),outcomes.begin()+outcomeCount,[](const CardOutcome& a,const CardOutcome& b){
+                if(a.upper!=b.upper)return a.upper<b.upper;
+                return a.probability>b.probability;
+            });
+            double remainingUpper=0;
+            for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
+            if(!hasBest||remainingUpper>best.ev-pruneMargin) {
+                double ev=0,insurance=0;
+                bool pruned=false;
+                const Hand original=active;
+                for(int i=0;i<outcomeCount;i++) {
+                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                    const auto& outcome=outcomes[i];
+                    cs_[outcome.card]--;
+                    active=outcome.next;
+                    Result child=solveHands(hands,active.done?index+1:index);
+                    active=original;
+                    cs_[outcome.card]++;
+                    ev+=outcome.probability*child.ev;
+                    insurance+=outcome.probability*child.insurance;
+                    remainingUpper-=outcome.probability*outcome.upper;
+                }
+                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+            }
         }
 
-        // Evaluate the expensive split branch last, after stand/double/hit
-        // have established the strongest available lower bound.
-        if(hand.count==2&&hand.pair!=0&&canResplit&&(hand.pair!=1||rules_.resplitAces)&&splitActionUpperBound(hands,index,left)>best.ev+1e-12) {
-            double ev=0,insurance=0;
-            const Hand original=hand;
-            Hand firstHand,secondHand;
-            for(int first=0;first<10;first++)if(cs_[first]) {
+        // Splits are the widest chance node (up to 100 ordered replacement
+        // pairs). Keep the physical draw order and bound each pair outcome
+        // independently before recursing into its exact continuation.
+        if(active.count==2&&active.pair!=0&&canResplit&&(active.pair!=1||rules_.resplitAces)&&left>=2) {
+            struct SplitOutcome {
+                int first;
+                int second;
+                double probability;
+                double upper;
+                Hand firstHand;
+                Hand secondHand;
+            };
+            std::array<SplitOutcome,100> outcomes{};
+            int outcomeCount=0;
+            const Hand original=active;
+            double otherSplit=0;
+            for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=index)otherSplit+=handUpperBound(hands[i]);
+            const int slotsAfterSplit=std::max(0,std::min(rules_.maxHands-static_cast<int>(hands.size())-1,(left-2)/2));
+            otherSplit+=slotsAfterSplit*(rules_.das?2:1);
+            for(int first=0;first<10;first++)if(cs_[first]>0) {
                 const double pFirst=static_cast<double>(cs_[first])/left;
-                cs_[first]--;
-                for(int second=0;second<10;second++)if(cs_[second]) {
-                    const double p=pFirst*static_cast<double>(cs_[second])/(left-1);
+                for(int second=0;second<10;second++) {
+                    const int availableSecond=cs_[second]-(first==second?1:0);
+                    if(availableSecond<=0)continue;
+                    const double probability=pFirst*static_cast<double>(availableSecond)/(left-1);
                     const bool aceSplit=original.pair==1;
                     const int firstRaw=original.pair+cardRaw(first),secondRaw=original.pair+cardRaw(second);
                     const int firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
@@ -531,24 +594,41 @@ private:
                     const bool locked=aceSplit&&rules_.splitAcesOneCard;
                     const bool firstCanResplit=locked&&firstPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
                     const bool secondCanResplit=locked&&secondPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
-                    firstHand={firstRaw,firstAces,2,original.bet,locked?!firstCanResplit:firstTotal>=21,locked,firstPair?original.pair:0};
-                    secondHand={secondRaw,secondAces,2,original.bet,locked?!secondCanResplit:secondTotal>=21,locked,secondPair?original.pair:0};
-                    cs_[second]--;
+                    Hand firstHand{firstRaw,firstAces,2,original.bet,locked?!firstCanResplit:firstTotal>=21,locked,firstPair?original.pair:0};
+                    Hand secondHand{secondRaw,secondAces,2,original.bet,locked?!secondCanResplit:secondTotal>=21,locked,secondPair?original.pair:0};
+                    const double upper=otherSplit+handUpperBound(firstHand)+handUpperBound(secondHand);
+                    outcomes[outcomeCount++]={first,second,probability,upper,firstHand,secondHand};
+                }
+            }
+            std::sort(outcomes.begin(),outcomes.begin()+outcomeCount,[](const SplitOutcome& a,const SplitOutcome& b){
+                if(a.upper!=b.upper)return a.upper<b.upper;
+                return a.probability>b.probability;
+            });
+            double remainingUpper=0;
+            for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
+            if(!hasBest||remainingUpper>best.ev-pruneMargin) {
+                double ev=0,insurance=0;
+                bool pruned=false;
+                for(int i=0;i<outcomeCount;i++) {
+                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                    const auto& outcome=outcomes[i];
+                    cs_[outcome.first]--;
+                    cs_[outcome.second]--;
                     hands.erase(hands.begin()+index);
-                    hands.insert(hands.begin()+index,secondHand);
-                    hands.insert(hands.begin()+index,firstHand);
+                    hands.insert(hands.begin()+index,outcome.secondHand);
+                    hands.insert(hands.begin()+index,outcome.firstHand);
                     Result child=solveHands(hands,index);
                     hands.erase(hands.begin()+index,hands.begin()+index+2);
                     hands.insert(hands.begin()+index,original);
-                    cs_[second]++;
-                    ev+=p*child.ev;insurance+=p*child.insurance;
+                    cs_[outcome.second]++;
+                    cs_[outcome.first]++;
+                    ev+=outcome.probability*child.ev;
+                    insurance+=outcome.probability*child.insurance;
+                    remainingUpper-=outcome.probability*outcome.upper;
                 }
-                cs_[first]++;
+                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
             }
-            if(ev>best.ev||!hasBest){best={ev,insurance};hasBest=true;}
         }
-
-
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
         memo_.insert(key,best);
