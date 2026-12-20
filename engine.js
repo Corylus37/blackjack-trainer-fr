@@ -1227,14 +1227,19 @@ const engine = (() => {
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
         const completedKey=hands.slice(0,index).map(h=>String.fromCharCode(Math.min(total(h.raw,h.aces),22),h.bet)).sort().join('');
-        const pendingKey=hands.slice(index).map(h=>{
+        const pendingDescriptors=hands.slice(index).map(h=>{
           const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
           const lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);
           if(h.done||value>=21||lockedCannotResplit)return String.fromCharCode(1,Math.min(value,22),0,0,h.bet,0,0);
           const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;
           const countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;
           return String.fromCharCode(0,value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,pair,h.locked?1:0);
-        }).join('');
+        });
+        // The active hand stays first; only untouched future hands are
+        // exchangeable and sorted to merge equivalent memo states.
+        const pendingKey=pendingDescriptors.length>1
+          ?pendingDescriptors[0]+pendingDescriptors.slice(1).sort().join('')
+          :pendingDescriptors[0];
         const key=String.fromCharCode(...cs,index,hands.length)+completedKey+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
