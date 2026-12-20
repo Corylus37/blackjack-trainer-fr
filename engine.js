@@ -1012,8 +1012,8 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=profile.maxSplitHands>=4?250000:1000000;
-      let states=0,overflow=false;
+      const MAX_STATES=profile.maxSplitHands>=4?1000000:1000000;
+      let states=0,overflow=false,dealerStates=0,playerStateCount=0;
       const playerStates=new Map();
       // Dealer states dominate the split search. Store their fixed-width keys
       // and encoded distribution slots in typed arrays instead of allocating
@@ -1110,7 +1110,8 @@ const engine = (() => {
         if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
         const memoSlot=dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
         if(memoSlot>0)return dealerMemoValues[memoSlot-1]-1;
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        dealerStates++;
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;console.log('[split-tight-count] total='+states+' dealer='+dealerStates+' player='+playerStateCount);return null;}
         const width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
         const slot=compact?compactOutcomeCount++:fullOutcomeCount++;
         const chunkIndex=slot>>>12,offset=(slot&4095)*width;
@@ -1193,7 +1194,8 @@ const engine = (() => {
         }).join('');
         const key=String.fromCharCode(...cs,index,hands.length)+completedKey+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
-        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
+        playerStateCount++;
+        if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;console.log('[split-tight-count] total='+states+' dealer='+dealerStates+' player='+playerStateCount);return null;}
         const hand=hands[index];
         const left=cardsLeft;
         const aceLocked=!!hand.locked;
@@ -1318,6 +1320,7 @@ const engine = (() => {
           splitInsurance+=probability*resultInsurance(value);
         }
       }
+      console.log('[split-tight-count] completed total='+states+' dealer='+dealerStates+' player='+playerStateCount);
       return overflow?null:{ev:splitEV,insuranceProbability:splitInsurance};
     }
     let raw=0,aces=0;
