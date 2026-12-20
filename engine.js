@@ -1013,9 +1013,7 @@ const engine = (() => {
     function splitEVForPair(){
       const MAX_STATES=profile.maxSplitHands>=4?250000:1000000;
       let states=0,overflow=false;
-      const playerStates=new Map(),dealerOutcomeMemo=new Map();
-      const compactOutcomeChunks=[],fullOutcomeChunks=[];
-      let compactOutcomeCount=0,fullOutcomeCount=0;
+      const playerStates=new Map(),dealerOutcomeMemo=new Map(),dealerPrefixWaysMemo=new Map();
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
       const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank);
@@ -1039,60 +1037,72 @@ const engine = (() => {
         }
         return result;
       }
-      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=12){
-        const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
-        // Dealer bust-equivalent values are canonicalized: once a hard hand
-        // reaches total T, every remaining card above 21-T is an immediate bust.
-        const highestSafeValue=soft?10:21-dealerTotal;
-        let canonicalBustCount=0;
-        if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
-        const key=String.fromCharCode(
-          dealerTotal,soft?1:0,Math.min(n,3),compact?1:0,canonicalBustCount,
-          highestSafeValue>=1?cs[0]:0,highestSafeValue>=2?cs[1]:0,
-          highestSafeValue>=3?cs[2]:0,highestSafeValue>=4?cs[3]:0,
-          highestSafeValue>=5?cs[4]:0,highestSafeValue>=6?cs[5]:0,
-          highestSafeValue>=7?cs[6]:0,highestSafeValue>=8?cs[7]:0,
-          highestSafeValue>=9?cs[8]:0,highestSafeValue>=10?cs[9]:0
-        );
+      function dealerPrefixWays(drawn,raw,aces,drawCount){
+        const key=drawn.join(',');
+        if(dealerPrefixWaysMemo.has(key))return dealerPrefixWaysMemo.get(key);
+        const value=total(raw,aces),soft=aces>0&&raw+10<=21;
+        const terminal=value>21||(drawCount===1&&value===21)||(value>=17&&!(value===17&&soft&&profile.dealerSoft17==='hit'));
+        if(terminal){dealerPrefixWaysMemo.set(key,0);return 0;}
+        if(drawCount===0){dealerPrefixWaysMemo.set(key,1);return 1;}
+        let ways=0;
+        for(let i=0;i<drawn.length;i++)if(drawn[i]){
+          drawn[i]--;
+          ways+=dealerPrefixWays(drawn,raw-cardRaw(i),aces-cardAce(i),drawCount-1);
+          drawn[i]++;
+        }
+        dealerPrefixWaysMemo.set(key,ways);return ways;
+      }
+      function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft){
+        const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n;
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
-        const width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
-        const slot=compact?compactOutcomeCount++:fullOutcomeCount++;
-        const chunkIndex=slot>>>12,offset=(slot&4095)*width;
-        if(!chunks[chunkIndex])chunks[chunkIndex]=new Float64Array(4096*width);
-        const distribution=chunks[chunkIndex],encoded=slot*2+(compact?1:0);
-        if(dealerTotal>21)distribution[offset+1]=1;
-        else if(n===2&&dealerTotal===21)distribution[offset]=1;
-        else{
-          const mustHit=dealerTotal<17||(dealerTotal===17&&soft&&profile.dealerSoft17==='hit');
-          if(!mustHit)distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
-          else if(!cardsLeft){
-            if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
-            distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
-          }else{
-            let immediateBustCount=0;
-            for(let i=0;i<cs.length;i++)if(cs[i]){
-              const amount=cs[i],drawValue=cardRaw(i),nextRaw=raw+drawValue,nextAces=aces+cardAce(i);
-              const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
-              const probability=amount/cardsLeft;
-              // Resolve every one-card terminal branch directly in the parent.
-              if(nextTotal>21){immediateBustCount+=amount;continue;}
-              if(n+1===2&&nextTotal===21){distribution[offset]+=probability;continue;}
-              if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit')){
-                distribution[offset+(compact?nextTotal-15:nextTotal+2)]+=probability;
-                continue;
-              }
-              cs[i]--;
-              const next=dealerOutcomeDistribution(cs,nextRaw,nextAces,n+1,cardsLeft-1,compact);
-              cs[i]++;
-              if(next===null)return null;
-              const nextSlot=next>>>1,nextChunk=chunks[nextSlot>>>12],nextOffset=(nextSlot&4095)*width;
-              for(let outcome=0;outcome<width;outcome++)distribution[offset+outcome]+=probability*nextChunk[nextOffset+outcome];
-            }
-            if(immediateBustCount)distribution[offset+1]+=immediateBustCount/cardsLeft;
-          }
+        const distribution=new Float64Array(24);
+        if(!cardsLeft){
+          distribution[total(raw,aces)+2]=1;
+          dealerOutcomeMemo.set(key,distribution);return distribution;
         }
-        dealerOutcomeMemo.set(key,encoded);return encoded;
+        // Once the player hands are complete, the dealer's stopping rule
+        // depends only on the ordered prefixes of dealer draws. A prefix is
+        // non-terminal only while its raw total is at most 16. There are just
+        // 870 possible ten-rank multisets in that range.
+        const drawn=Array(10).fill(0),falling=Array(10),fallingCards=[1];
+        for(let i=0;i<10;i++){
+          falling[i]=[1];
+          for(let count=1;count<=Math.min(16,cs[i]);count++)falling[i][count]=falling[i][count-1]*(cs[i]-count+1);
+        }
+        for(let count=1;count<=Math.min(16,cardsLeft);count++)fallingCards[count]=fallingCards[count-1]*(cardsLeft-count+1);
+        const maxPrefixLength=cardsLeft-1;
+        function enumerate(rank,remainingRaw,drawCount,prefixRaw,prefixAces,physicalWays){
+          if(rank===10){
+            const validOrders=dealerPrefixWays(drawn,prefixRaw,prefixAces,drawCount);
+            if(!validOrders)return;
+            const denominator=fallingCards[drawCount+1];
+            if(!denominator)return;
+            for(let finalRank=0;finalRank<10;finalRank++){
+              const amount=cs[finalRank]-drawn[finalRank];
+              if(amount<=0)continue;
+              const nextRaw=prefixRaw+cardRaw(finalRank),nextAces=prefixAces+cardAce(finalRank);
+              const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
+              const nextDrawCount=drawCount+1,nextDealerCards=n+nextDrawCount;
+              let outcome=-1;
+              if(nextTotal>21)outcome=1;
+              else if(nextDealerCards===2&&nextTotal===21)outcome=0;
+              else if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit'))outcome=nextTotal+2;
+              else if(nextDrawCount===cardsLeft)outcome=nextTotal+2;
+              if(outcome>=0)distribution[outcome]+=validOrders*physicalWays*amount/denominator;
+            }
+            return;
+          }
+          const value=cardRaw(rank);
+          const maxCount=Math.min(cs[rank],Math.floor(remainingRaw/value),maxPrefixLength-drawCount);
+          for(let count=0;count<=maxCount;count++){
+            drawn[rank]=count;
+            enumerate(rank+1,remainingRaw-count*value,drawCount+count,prefixRaw+count*value,prefixAces+(rank===0?count:0),physicalWays*falling[rank][count]);
+          }
+          drawn[rank]=0;
+        }
+        enumerate(0,16-raw,0,raw,aces,1);
+        dealerOutcomeMemo.set(key,distribution);return distribution;
       }
       function dealerJointEV(cs,raw,aces,n,hands,cardsLeft){
         const allBust=hands.every(h=>total(h.raw,h.aces)>21);
@@ -1103,18 +1113,15 @@ const engine = (() => {
           const insuranceProbability=dealerRank==='A'&&cardsLeft?cs[9]/cardsLeft:0;
           return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
         }
-        const compact=cardsLeft>=12;
-        const encoded=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
-        if(encoded===null)return null;
-        const slot=encoded>>>1,width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
-        const distribution=chunks[slot>>>12],offset=(slot&4095)*width;
+        const distribution=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft);
+        if(distribution===null)return null;
         let ev=0;
-        for(let outcome=0;outcome<width;outcome++)if(distribution[offset+outcome]){
+        for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
           const dealerNatural=outcome===0,dealerBust=outcome===1;
-          const dealerTotal=dealerNatural?21:dealerBust?22:compact?outcome+15:outcome-2;
-          ev+=distribution[offset+outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
+          const dealerTotal=dealerNatural?21:dealerBust?22:outcome-2;
+          ev+=distribution[outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
         }
-        return {ev,insuranceProbability:distribution[offset]||0};
+        return {ev,insuranceProbability:distribution[0]||0};
       }
       function solveHands(hands,activeIndex,cs,cardsLeft){
         let index=activeIndex;
