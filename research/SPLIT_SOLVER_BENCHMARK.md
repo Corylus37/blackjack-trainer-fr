@@ -19,6 +19,10 @@ All three comparisons matched the JavaScript exact result within (10^{-10}). The
 
 The Ace fixture specifically checks that one hand consuming the remaining split slot prevents another locked split-Ace hand from re-splitting. The solver preserves the active hand and only canonicalizes the untouched pending-hand suffix. A more aggressive attempt to permute the active hand with future hands failed a small-shoe comparison and was reverted.
 
+## Six-deck three-hand diagnostic
+
+The same six-deck pair-8 vs dealer-6 case was also tested with a three-hand maximum. The research budget for this tier is 12 million player states. The run reached 10 million states and then reported `player state budget exceeded` at the 12-million limit. No EV was returned.
+
 ## Full six-deck, four-hand benchmark
 
 The diagnostic case is pair 8 vs dealer 6, six decks, S17, DAS, double on any two cards, one card after splitting Aces, no re-splitting Aces, ENHC settlement, and a four-hand maximum.
