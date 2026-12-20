@@ -344,12 +344,11 @@ public:
                 hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
                 Result value;
                 try { value=solveHands(hands,0,false); }
-                catch(const PlayerStateBudgetExceeded&) { ++partitionRetries_; memo_.clear(); playerStates_=0; value=solveHands(hands,0,true); }
+                catch(const PlayerStateBudgetExceeded&) { ++partitionRetries_; clearMemo(); value=solveHands(hands,0,true); }
                 total.ev+=probability*value.ev;
                 total.insurance+=probability*value.insurance;
             };
-            memo_.clear();
-            playerStates_=0;
+            clearMemo();
             try {
                 for(int second=0;second<10;second++) if(cs_[second]>0) {
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
@@ -366,8 +365,7 @@ public:
                 totalPlayerStates=statesBefore;
                 std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying second-card partitions\n";
                 for(int second=0;second<10;second++) if(cs_[second]>0) {
-                    memo_.clear();
-                    playerStates_=0;
+                    clearMemo();
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                     evaluateSecond(second,probability);
                     totalPlayerStates+=playerStates_;
@@ -382,6 +380,10 @@ public:
         return total;
     }
 
+    void clearMemo() {
+        memo_.clear();
+        playerStates_=0;
+    }
     std::size_t playerStates() const { return playerStates_; }
     std::size_t peakPlayerStates() const { return peakPlayerStates_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
@@ -680,7 +682,6 @@ private:
         if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
 
         Hand& active=hands[index];
-        std::size_t isolatedStates=0;
         auto notePartitionRetry=[&]() {
             ++partitionRetries_;
             if(partitionRetries_%10000==0)
@@ -688,25 +689,21 @@ private:
         };
         auto evaluateChild=[&](auto&& childFn)->Result {
             if(!isolateOutcomes)return childFn(false);
-            memo_.clear();
-            playerStates_=0;
+            clearMemo();
             try {
                 Result value=childFn(false);
-                isolatedStates+=playerStates_;
                 return value;
             } catch(const PlayerStateBudgetExceeded&) {
                 notePartitionRetry();
                 memo_.clear();
                 playerStates_=0;
                 Result value=childFn(true);
-                isolatedStates+=playerStates_;
                 return value;
             }
         };
         auto evaluateChance=[&](auto&& evaluateAll)->Result {
             if(!isolateOutcomes)return evaluateAll(false);
-            memo_.clear();
-            playerStates_=0;
+            clearMemo();
             try {
                 Result value=evaluateAll(false);
                 isolatedStates+=playerStates_;
@@ -776,7 +773,7 @@ private:
                     for(int i=0;i<outcomeCount;i++) {
                         if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
-                        if(partitionEach){memo_.clear();playerStates_=0;}
+                        if(partitionEach){clearMemo();}
                         Result child;
                         {
                             CardCountGuard cardGuard(cs_[outcome.card]);
@@ -826,7 +823,7 @@ private:
                     for(int i=0;i<outcomeCount;i++) {
                         if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
-                        if(partitionEach){memo_.clear();playerStates_=0;}
+                        if(partitionEach){clearMemo();}
                         Result child;
                         {
                             CardCountGuard cardGuard(cs_[outcome.card]);
@@ -900,7 +897,7 @@ private:
                     for(int i=0;i<outcomeCount;i++) {
                         if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
-                        if(partitionEach){memo_.clear();playerStates_=0;}
+                        if(partitionEach){clearMemo();}
                         Result child;
                         {
                             CardCountGuard firstCard(cs_[outcome.first]);
@@ -921,7 +918,6 @@ private:
         }
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
-        if(isolateOutcomes)playerStates_=isolatedStates+1;
         memo_.insert(key,best);
         return best;
     }
