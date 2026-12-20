@@ -925,7 +925,7 @@ private:
 
 static bool selfTestRecursivePartition() {
     Counts counts{};
-    counts[3]=24; // One-rank finite shoe keeps dealer evaluation on the compact path.
+    counts[3]=12; counts[4]=12; // Two-rank finite shoe exercises sibling chance partitions on the compact dealer path.
     Rules rules;
     rules.maxHands=2;
     rules.das=true;
