@@ -1022,49 +1022,43 @@ const engine = (() => {
       const dealerMemoMask=dealerMemoCapacity-1;
       const dealerMemoHashes=new Uint32Array(dealerMemoCapacity);
       const dealerMemoValues=new Uint32Array(dealerMemoCapacity);
-      const dealerMemoMeta=new Uint8Array(dealerMemoCapacity*4);
+      const dealerMemoMeta=new Uint8Array(dealerMemoCapacity);
       const dealerMemoCounts=new Uint8Array(dealerMemoCapacity*10);
       const dealerMemoBustCounts=new Uint16Array(dealerMemoCapacity);
-      function dealerMemoHash(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue){
+      // The dealer card count is intentionally absent from the key: every
+      // nonterminal state has total <17 (or soft 17 under H17), so a natural
+      // blackjack is impossible. Natural detection is handled before memo lookup.
+      function dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue){
         let hash=2166136261;
-        hash=Math.imul(hash^dealerTotal,16777619)>>>0;
-        hash=Math.imul(hash^(soft?1:0),16777619)>>>0;
-        hash=Math.imul(hash^Math.min(n,3),16777619)>>>0;
-        hash=Math.imul(hash^(compact?1:0),16777619)>>>0;
+        const meta=dealerTotal|(soft?32:0)|(compact?64:0);
+        hash=Math.imul(hash^meta,16777619)>>>0;
         hash=Math.imul(hash^canonicalBustCount,16777619)>>>0;
         for(let i=0;i<10;i++)hash=Math.imul(hash^(highestSafeValue>=i+1?cs[i]:0),16777619)>>>0;
         return hash||1;
       }
-      function dealerMemoFind(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue){
-        const hash=dealerMemoHash(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue);
+      function dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue){
+        const meta=dealerTotal|(soft?32:0)|(compact?64:0);
+        const hash=dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
         let slot=hash&dealerMemoMask;
         while(true){
           const storedHash=dealerMemoHashes[slot];
           if(storedHash===0)return -(slot+1);
-          if(storedHash===hash){
-            const metaOffset=slot*4,countsOffset=slot*10;
-            if(dealerMemoMeta[metaOffset]===dealerTotal&&
-              dealerMemoMeta[metaOffset+1]===(soft?1:0)&&
-              dealerMemoMeta[metaOffset+2]===Math.min(n,3)&&
-              dealerMemoMeta[metaOffset+3]===(compact?1:0)&&
-              dealerMemoBustCounts[slot]===canonicalBustCount){
-              let equal=true;
-              for(let i=0;i<10;i++)if(dealerMemoCounts[countsOffset+i] !== (highestSafeValue>=i+1?cs[i]:0)){equal=false;break;}
-              if(equal)return slot+1;
-            }
+          if(storedHash===hash&&dealerMemoMeta[slot]===meta&&dealerMemoBustCounts[slot]===canonicalBustCount){
+            const countsOffset=slot*10;
+            let equal=true;
+            for(let i=0;i<10;i++)if(dealerMemoCounts[countsOffset+i] !== (highestSafeValue>=i+1?cs[i]:0)){equal=false;break;}
+            if(equal)return slot+1;
           }
           slot=(slot+1)&dealerMemoMask;
         }
       }
-      function dealerMemoStore(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue,encoded){
-        const found=dealerMemoFind(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue);
+      function dealerMemoStore(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue,encoded){
+        const found=dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
         if(found>0)return;
-        const slot=-found-1,metaOffset=slot*4,countsOffset=slot*10;
-        dealerMemoHashes[slot]=dealerMemoHash(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue);
-        dealerMemoMeta[metaOffset]=dealerTotal;
-        dealerMemoMeta[metaOffset+1]=soft?1:0;
-        dealerMemoMeta[metaOffset+2]=Math.min(n,3);
-        dealerMemoMeta[metaOffset+3]=compact?1:0;
+        const slot=-found-1,countsOffset=slot*10;
+        const meta=dealerTotal|(soft?32:0)|(compact?64:0);
+        dealerMemoHashes[slot]=dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
+        dealerMemoMeta[slot]=meta;
         dealerMemoBustCounts[slot]=canonicalBustCount;
         for(let i=0;i<10;i++)dealerMemoCounts[countsOffset+i]=highestSafeValue>=i+1?cs[i]:0;
         dealerMemoValues[slot]=encoded+1;
@@ -1106,7 +1100,7 @@ const engine = (() => {
         const highestSafeValue=soft?10:21-dealerTotal;
         let canonicalBustCount=0;
         if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
-        const memoSlot=dealerMemoFind(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue);
+        const memoSlot=dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
         if(memoSlot>0)return dealerMemoValues[memoSlot-1]-1;
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
@@ -1145,7 +1139,7 @@ const engine = (() => {
             if(immediateBustCount)distribution[offset+1]+=immediateBustCount/cardsLeft;
           }
         }
-        dealerMemoStore(dealerTotal,soft,n,compact,canonicalBustCount,cs,highestSafeValue,encoded);return encoded;
+        dealerMemoStore(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue,encoded);return encoded;
       }
       function dealerJointEV(cs,raw,aces,n,hands,cardsLeft){
         const allBust=hands.every(h=>total(h.raw,h.aces)>21);
