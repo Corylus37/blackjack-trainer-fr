@@ -678,7 +678,6 @@ private:
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
                 double ev=0,insurance=0;
                 bool pruned=false;
-                const Hand original=active;
                 for(int i=0;i<outcomeCount;i++) {
                     if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
                     const auto& outcome=outcomes[i];
