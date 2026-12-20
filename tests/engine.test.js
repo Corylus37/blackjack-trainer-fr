@@ -183,7 +183,7 @@ if(fullSplitAdvice.source==='split-composition'){
   assert.ok(fullSplitElapsed<3000,'A completed four-hand split must remain responsive');
 }else{
   assert.equal(fullSplitAdvice.values,undefined,'A capped full-shoe split must not expose partial EV');
-  assert.ok(fullSplitElapsed<10000,'Diagnostic four-hand fallback must remain bounded while measuring two million states');
+  assert.ok(fullSplitElapsed<15000,'Diagnostic four-hand fallback must remain bounded while measuring four million states');
 }
 
 const fullUSSplitShoe=fullShoe.slice();
