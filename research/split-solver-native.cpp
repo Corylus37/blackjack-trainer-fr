@@ -373,6 +373,7 @@ public:
     std::size_t peakPlayerStates() const { return peakPlayerStates_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
     std::size_t partitionRetries() const { return partitionRetries_; }
+    void setStateLimitForTesting(std::size_t limit) { stateLimit_=limit; partitionRetries_=0; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
     int dealerMaxDraws() const { return dealerMaxDraws_; }
@@ -870,11 +871,11 @@ static bool selfTestRecursivePartition() {
     rules.maxHands=2;
     rules.das=true;
     rules.doubleAnyTwo=false;
-    SplitSolver baseline(8,6,counts,rules);
-    const Result expected=baseline.solve();
-    SplitSolver partitioned(8,6,counts,rules,1);
-    const Result actual=partitioned.solve();
-    if(partitioned.partitionRetries()==0) {
+    SplitSolver solver(8,6,counts,rules,1024);
+    const Result expected=solver.solve();
+    solver.setStateLimitForTesting(1);
+    const Result actual=solver.solve();
+    if(solver.partitionRetries()==0) {
         std::cerr<<"recursive partition self-test did not trigger a retry\\n";
         return false;
     }
