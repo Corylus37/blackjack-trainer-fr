@@ -178,8 +178,13 @@ const fullSplitAdvice=E.recommendComposition(c('8','8'),'6',fullSplitShoe,'franc
 const fullSplitElapsed=Date.now()-fullSplitStart;
 assert.ok(['split-composition','split-cap'].includes(fullSplitAdvice?.source),'A full six-deck split must return a complete EV or an explicit cap fallback');
 console.log('Full six-deck initial split (four-hand limit): '+fullSplitElapsed+'ms; '+fullSplitAdvice.source);
-if(fullSplitAdvice.source==='split-composition')assert.ok(Number.isFinite(fullSplitAdvice.values.split),'A completed full-shoe split EV must be finite');
-else assert.equal(fullSplitAdvice.values,undefined,'A capped full-shoe split must not expose partial EV');
+if(fullSplitAdvice.source==='split-composition'){
+  assert.ok(Number.isFinite(fullSplitAdvice.values.split),'A completed full-shoe split EV must be finite');
+  assert.ok(fullSplitElapsed<3000,'A completed four-hand split must remain responsive');
+}else{
+  assert.equal(fullSplitAdvice.values,undefined,'A capped full-shoe split must not expose partial EV');
+  assert.ok(fullSplitElapsed<1500,'The four-hand fallback must be returned promptly when the exact state cap is reached');
+}
 
 const fullUSSplitShoe=fullShoe.slice();
 const takeFullCard=rank=>{
@@ -404,7 +409,6 @@ const benchmarkSplit=E.recommendComposition(benchmarkKnown.slice(0,2),'6',benchm
 const splitElapsed=Date.now()-splitStarted;
 console.log('Six-deck split solver bounded runtime:',splitElapsed+'ms; result:',benchmarkSplit?.source);
 assert.ok(splitElapsed<3000,'The six-deck split calculation must not block the interface for more than three seconds');
-assert.ok(benchmarkSplit?.source==='split-composition'||benchmarkSplit?.source==='split-cap','A capped calculation must return a complete exact result or a chart fallback, never a partial EV');
-if(benchmarkSplit.source==='split-composition')assert.ok(Number.isFinite(benchmarkSplit.values.split),'A completed six-deck split EV must be finite');
-else assert.equal(Object.hasOwn(benchmarkSplit.values||{},'split'),false,'A state-cap fallback must not expose a partial split EV');
+assert.equal(benchmarkSplit?.source,'split-composition','A six-deck split with a two-hand limit must complete its exact finite-shoe EV');
+assert.ok(Number.isFinite(benchmarkSplit.values.split),'A completed six-deck split EV must be finite');
 E.setMaxSplitHands(4);
