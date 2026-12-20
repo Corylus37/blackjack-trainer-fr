@@ -1168,7 +1168,7 @@ const engine = (() => {
         const pendingFuture=futureHands.filter(h=>!splitHandIsTerminal(h,hands.length,cardsLeft)).map(h=>splitHandStateKey(h,hands.length,cardsLeft)).join(';');
         const completedKey=hands.slice(0,index).concat(terminalFuture).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
         const pendingKey=activeKey+'|'+pendingFuture;
-        const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
+        const key=cs.join(',')+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(typeof console!=='undefined')console.log('ENHC split cap at player state: playerMemo='+playerStates.size+' dealerShoes='+dealerOutcomeMemo.size+' prefixMultisets='+dealerPrefixWaysMemo.size);return null;}
         const hand=hands[index];
