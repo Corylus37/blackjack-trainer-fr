@@ -63,25 +63,13 @@ struct CountsHash {
     }
 };
 
-struct PlayerKey {
-    std::array<std::uint8_t,10> counts{};
-    std::uint8_t completedCount=0, pendingCount=0;
-    std::array<std::uint8_t,4> completed{};
-    std::array<std::uint16_t,4> pending{};
-    bool operator==(const PlayerKey& o) const noexcept {
-        return std::memcmp(this,&o,sizeof(PlayerKey))==0;
-    }
-};
-struct PlayerKeyHash {
-    std::size_t operator()(const PlayerKey& k) const noexcept {
-        std::uint64_t h=0x9e3779b97f4a7c15ull;
-        auto mix=[&](std::uint64_t x){h^=x+0x9e3779b97f4a7c15ull+(h<<6)+(h>>2);};
-        for(auto x:k.counts)mix(x);
-        mix(k.completedCount);mix(k.pendingCount);
-        for(auto x:k.completed)mix(x);
-        for(auto x:k.pending)mix(x);
-        h^=h>>30;h*=0xbf58476d1ce4e5b9ull;h^=h>>27;h*=0x94d049bb133111ebull;h^=h>>31;
-        return static_cast<std::size_t>(h);
+struct CompactPlayerKey {
+    std::array<std::uint8_t,10> drawn{};
+    std::array<std::int8_t,4> hands{};
+    std::uint8_t current=0;
+    std::uint8_t meta=0;
+    bool operator==(const CompactPlayerKey& o) const noexcept {
+        return std::memcmp(this,&o,sizeof(CompactPlayerKey))==0;
     }
 };
 
@@ -95,7 +83,7 @@ public:
         keys_.reserve(maxStates);
         values_.reserve(maxStates);
     }
-    bool find(const PlayerKey& key,Result& value) const {
+    bool find(const CompactPlayerKey& key,Result& value) const {
         const std::uint32_t hash=hashKey(key);
         std::size_t slot=hash&mask_;
         while(slots_[slot]){
@@ -105,7 +93,7 @@ public:
         }
         return false;
     }
-    void insert(const PlayerKey& key,const Result& value) {
+    void insert(const CompactPlayerKey& key,const Result& value) {
         const std::uint32_t hash=hashKey(key);
         std::size_t slot=hash&mask_;
         while(slots_[slot]){
@@ -118,12 +106,12 @@ public:
     }
 private:
     std::vector<std::uint32_t> slots_;
-    std::vector<PlayerKey> keys_;
+    std::vector<CompactPlayerKey> keys_;
     std::vector<Result> values_;
     std::size_t mask_=0;
-    static std::uint32_t hashKey(const PlayerKey& key) noexcept {
-        static_assert(sizeof(PlayerKey)==24,"PlayerKey must remain a packed 24-byte value");
-        std::uint32_t words[6];
+    static std::uint32_t hashKey(const CompactPlayerKey& key) noexcept {
+        static_assert(sizeof(CompactPlayerKey)==16,"CompactPlayerKey must remain a 16-byte value");
+        std::uint32_t words[4];
         std::memcpy(words,&key,sizeof(key));
         std::uint32_t h=2166136261u;
         for(std::uint32_t word:words){h^=word;h*=16777619u;}
@@ -135,7 +123,7 @@ private:
 class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
-        : pairValue_(pairValue), upcard_(upcard), cs_(remaining), rules_(rules),
+        : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(maxStates_) {
         buildDealerGraph();
         dealerMemo_.reserve(1u<<16);
@@ -183,6 +171,7 @@ public:
 private:
     int pairValue_, upcard_;
     Counts cs_;
+    Counts initialCounts_;
     Rules rules_;
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
@@ -343,7 +332,7 @@ private:
         return bound;
     }
 
-    PlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
+    CompactPlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
         PlayerKey key;
         for(int i=0;i<10;i++)key.counts[i]=static_cast<std::uint8_t>(cs[i]);
         key.completedCount=static_cast<std::uint8_t>(index);
@@ -379,7 +368,7 @@ private:
         }
         if(index>=static_cast<int>(hands.size()))return dealerEV(hands,cs_);
 
-        const PlayerKey key=makeKey(hands,index,cs_);
+        const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
         if(++playerStates_>maxStates_)throw std::runtime_error("player state budget exceeded");
