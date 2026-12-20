@@ -431,3 +431,14 @@ assert.ok(splitElapsed<3500,'The exact two-hand six-deck split calculation must 
 assert.equal(benchmarkSplit?.source,'split-composition','A six-deck split with a two-hand limit must complete its exact finite-shoe EV');
 assert.ok(Number.isFinite(benchmarkSplit.values.split),'A completed six-deck split EV must be finite');
 E.setMaxSplitHands(4);
+
+// Eight-deck packed-key boundary: the ten-value bucket reaches 128 cards,
+// exercising the high bit of the final packed byte without hash-key loss.
+const benchmarkEightDeck=E.SUITS.flatMap(s=>Array.from({length:8},()=>E.RANKS.map(r=>({r,s}))).flat());
+const benchmarkEightRemaining=benchmarkEightDeck.filter(card=>!benchmarkKnown.some(known=>known.r===card.r&&known.s===card.s));
+const eightDeckStarted=Date.now();
+const eightDeckSplit=E.recommendComposition(benchmarkKnown.slice(0,2),'6',benchmarkEightRemaining,'france');
+const eightDeckElapsed=Date.now()-eightDeckStarted;
+console.log('Eight-deck packed split-key boundary:',eightDeckElapsed+'ms; result:',eightDeckSplit?.source);
+assert.ok(eightDeckElapsed<3500,'Eight-deck four-hand fallback must remain responsive');
+assert.equal(eightDeckSplit?.source,'split-cap','The eight-deck boundary must preserve explicit no-partial-EV fallback');
