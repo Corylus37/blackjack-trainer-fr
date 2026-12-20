@@ -75,7 +75,7 @@ class PlayerMemo {
 public:
     explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
-        while(capacity<maxStates*3/2)capacity<<=1;
+        while(capacity<maxStates*5/4)capacity<<=1;
         slots_.assign(capacity,0);
         mask_=capacity-1;
         keys_.reserve(maxStates);
@@ -128,7 +128,8 @@ public:
           stateLimit_(cardsLeft(remaining)<30?250000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
-        dealerMemo_.reserve(1u<<16);
+        dealerMemoCompact_.reserve(1u<<16);
+        dealerMemoFull_.reserve(1u<<10);
         dealerProbScratch_.resize(dealerNodes_.size());
     }
 
@@ -166,7 +167,7 @@ public:
     }
 
     std::size_t playerStates() const { return playerStates_; }
-    std::size_t dealerCompositions() const { return dealerMemo_.size(); }
+    std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
     int dealerMaxDraws() const { return dealerMaxDraws_; }
 
@@ -179,11 +180,12 @@ private:
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
     int dealerMaxDraws_=0;
-    std::unordered_map<Counts,std::array<double,24>,CountsHash> dealerMemo_;
+    std::unordered_map<std::uint64_t,std::array<double,7>> dealerMemoCompact_;
+    std::unordered_map<std::uint64_t,std::array<double,24>> dealerMemoFull_;
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
-    static constexpr std::size_t maxStates_=160000000;
+    static constexpr std::size_t maxStates_=192000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
         return std::string(reinterpret_cast<const char*>(c.data()),c.size());
@@ -229,9 +231,17 @@ private:
         }
     }
 
-    std::array<double,24> dealerDistribution(const Counts& cs) {
-        auto found=dealerMemo_.find(cs);
-        if(found!=dealerMemo_.end())return found->second;
+    static std::uint64_t packCounts(const Counts& cs) {
+        std::uint64_t key=0;
+        for(int i=0;i<9;i++)key|=static_cast<std::uint64_t>(cs[i])<<(6*i);
+        key|=static_cast<std::uint64_t>(cs[9])<<54;
+        return key;
+    }
+
+    std::array<double,24> dealerDistributionFull(const Counts& cs) {
+        const std::uint64_t key=packCounts(cs);
+        auto found=dealerMemoFull_.find(key);
+        if(found!=dealerMemoFull_.end())return found->second;
         const int left=cardsLeft(cs);
         std::fill(dealerProbScratch_.begin(),dealerProbScratch_.end(),0.0);
         std::array<double,24> distribution{};
@@ -251,7 +261,41 @@ private:
                 else distribution[edge.outcome]+=p;
             }
         }
-        dealerMemo_.emplace(cs,distribution);
+        dealerMemoFull_.emplace(key,distribution);
+        return distribution;
+    }
+
+    // With at least dealerMaxDraws_ cards remaining, the dealer cannot run
+    // out before standing. Only natural, bust, and totals 17..21 are possible.
+    // Store these seven outcomes instead of 24 doubles for the overwhelmingly
+    // common full-shoe compositions.
+    std::array<double,7> dealerDistributionCompact(const Counts& cs) {
+        const std::uint64_t key=packCounts(cs);
+        auto found=dealerMemoCompact_.find(key);
+        if(found!=dealerMemoCompact_.end())return found->second;
+        const int left=cardsLeft(cs);
+        if(left<dealerMaxDraws_)throw std::logic_error("compact dealer distribution used with an insufficient shoe");
+        std::fill(dealerProbScratch_.begin(),dealerProbScratch_.end(),0.0);
+        std::array<double,7> distribution{};
+        dealerProbScratch_[0]=1.0;
+        for(std::size_t n=0;n<dealerNodes_.size();n++) {
+            const double stateProbability=dealerProbScratch_[n];
+            if(stateProbability==0)continue;
+            const auto& node=dealerNodes_[n];
+            const int remaining=left-node.depth;
+            if(remaining<=0)throw std::logic_error("dealer graph exceeded its proven draw bound");
+            for(const auto& edge:node.edges) {
+                const int available=cs[edge.rank]-node.drawn[edge.rank];
+                if(available<=0)continue;
+                const double p=stateProbability*static_cast<double>(available)/remaining;
+                if(edge.target>=0)dealerProbScratch_[edge.target]+=p;
+                else if(edge.outcome==0)distribution[0]+=p;
+                else if(edge.outcome==1)distribution[1]+=p;
+                else if(edge.outcome>=19&&edge.outcome<=23)distribution[edge.outcome-17]+=p;
+                else throw std::logic_error("unexpected nonterminal dealer outcome in compact distribution");
+            }
+        }
+        dealerMemoCompact_.emplace(key,distribution);
         return distribution;
     }
 
@@ -278,7 +322,13 @@ private:
             else if(upcard_==10&&left>0)natural=static_cast<double>(cs[0])/left;
             return {-static_cast<double>(wager),natural};
         }
-        const auto dist=dealerDistribution(cs);
+        if(left>=dealerMaxDraws_) {
+            const auto dist=dealerDistributionCompact(cs);
+            double ev=dist[0]*payout(hands,21,false,true)+dist[1]*payout(hands,22,true,false);
+            for(int dealer=17;dealer<=21;dealer++)ev+=dist[dealer-15]*payout(hands,dealer,false,false);
+            return {ev,dist[0]};
+        }
+        const auto dist=dealerDistributionFull(cs);
         double ev=0;
         for(int o=0;o<24;o++)if(dist[o]) {
             const bool natural=o==0,bust=o==1;
