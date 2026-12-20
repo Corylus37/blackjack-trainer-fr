@@ -1014,6 +1014,8 @@ const engine = (() => {
       const MAX_STATES=1250000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
+      const compactOutcomeChunks=[],fullOutcomeChunks=[];
+      let compactOutcomeCount=0,fullOutcomeCount=0;
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
       const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank);
@@ -1039,15 +1041,8 @@ const engine = (() => {
       }
       function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact=cardsLeft>=12){
         const dealerTotal=total(raw,aces),soft=aces>0&&raw+10<=21;
-        // With at least 12 cards available, even the longest possible H17
-        // draw sequence terminates before the shoe is exhausted. The outcome
-        // vector can therefore contain only natural, bust, and totals 17–21.
-        // Include compact in the key because terminal child states may have
-        // fewer than 12 cards while belonging to a compact parent distribution.
-        // For a hard hand, every card value above 21-dealerTotal is an
-        // immediate bust. Those cards remain in the shoe, but their individual
-        // values can never affect a later dealer decision: only their combined
-        // count matters. The bust group is monotone as the dealer total rises.
+        // Dealer bust-equivalent values are canonicalized: once a hard hand
+        // reaches total T, every remaining card above 21-T is an immediate bust.
         const highestSafeValue=soft?10:21-dealerTotal;
         let canonicalBustCount=0;
         if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
@@ -1061,48 +1056,43 @@ const engine = (() => {
         );
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
-        const distribution=new Float64Array(compact?7:24);
-        if(dealerTotal>21)distribution[1]=1;
-        else if(n===2&&dealerTotal===21)distribution[0]=1;
+        const width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
+        const slot=compact?compactOutcomeCount++:fullOutcomeCount++;
+        const chunkIndex=slot>>>12,offset=(slot&4095)*width;
+        if(!chunks[chunkIndex])chunks[chunkIndex]=new Float64Array(4096*width);
+        const distribution=chunks[chunkIndex],encoded=slot*2+(compact?1:0);
+        if(dealerTotal>21)distribution[offset+1]=1;
+        else if(n===2&&dealerTotal===21)distribution[offset]=1;
         else{
           const mustHit=dealerTotal<17||(dealerTotal===17&&soft&&profile.dealerSoft17==='hit');
-          if(!mustHit)distribution[compact?dealerTotal-15:dealerTotal+2]=1;
+          if(!mustHit)distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
           else if(!cardsLeft){
-            // A compact path cannot exhaust below 17: the 12-card bound
-            // covers the worst H17 sequence (and is conservative for S17).
             if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
-            distribution[compact?dealerTotal-15:dealerTotal+2]=1;
+            distribution[offset+(compact?dealerTotal-15:dealerTotal+2)]=1;
           }else{
             let immediateBustCount=0;
             for(let i=0;i<cs.length;i++)if(cs[i]){
               const amount=cs[i],drawValue=cardRaw(i),nextRaw=raw+drawValue,nextAces=aces+cardAce(i);
               const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
               const probability=amount/cardsLeft;
-              // Resolve every one-card terminal branch in the parent state.
-              // This avoids recursive calls, cache entries and allocations for
-              // dealer busts, naturals, and immediate stands.
-              if(nextTotal>21){
-                immediateBustCount+=amount;
-                continue;
-              }
-              if(n+1===2&&nextTotal===21){
-                distribution[0]+=probability;
-                continue;
-              }
+              // Resolve every one-card terminal branch directly in the parent.
+              if(nextTotal>21){immediateBustCount+=amount;continue;}
+              if(n+1===2&&nextTotal===21){distribution[offset]+=probability;continue;}
               if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit')){
-                distribution[compact?nextTotal-15:nextTotal+2]+=probability;
+                distribution[offset+(compact?nextTotal-15:nextTotal+2)]+=probability;
                 continue;
               }
               cs[i]--;
               const next=dealerOutcomeDistribution(cs,nextRaw,nextAces,n+1,cardsLeft-1,compact);
               cs[i]++;
               if(next===null)return null;
-              for(let outcome=0;outcome<next.length;outcome++)distribution[outcome]+=probability*next[outcome];
+              const nextSlot=next>>>1,nextChunk=chunks[nextSlot>>>12],nextOffset=(nextSlot&4095)*width;
+              for(let outcome=0;outcome<width;outcome++)distribution[offset+outcome]+=probability*nextChunk[nextOffset+outcome];
             }
-            if(immediateBustCount)distribution[1]+=immediateBustCount/cardsLeft;
+            if(immediateBustCount)distribution[offset+1]+=immediateBustCount/cardsLeft;
           }
         }
-        dealerOutcomeMemo.set(key,distribution);return distribution;
+        dealerOutcomeMemo.set(key,encoded);return encoded;
       }
       function dealerJointEV(cs,raw,aces,n,hands,cardsLeft){
         const allBust=hands.every(h=>total(h.raw,h.aces)>21);
@@ -1114,13 +1104,15 @@ const engine = (() => {
           return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
         }
         const compact=cardsLeft>=12;
-        const distribution=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
-        if(distribution===null)return null;
+        const encoded=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
+        if(encoded===null)return null;
+        const slot=encoded>>>1,width=compact?7:24,chunks=compact?compactOutcomeChunks:fullOutcomeChunks;
+        const distribution=chunks[slot>>>12],offset=(slot&4095)*width;
         let ev=0;
-        for(let outcome=0;outcome<distribution.length;outcome++)if(distribution[outcome]){
+        for(let outcome=0;outcome<width;outcome++)if(distribution[offset+outcome]){
           const dealerNatural=outcome===0,dealerBust=outcome===1;
           const dealerTotal=dealerNatural?21:dealerBust?22:compact?outcome+15:outcome-2;
-          ev+=distribution[outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
+          ev+=distribution[offset+outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
         }
         return {ev,insuranceProbability:distribution[0]||0};
       }
