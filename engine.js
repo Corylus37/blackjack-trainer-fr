@@ -1028,13 +1028,21 @@ const engine = (() => {
       // The dealer card count is intentionally absent from the key: every
       // nonterminal state has total <17 (or soft 17 under H17), so a natural
       // blackjack is impossible. Natural detection is handled before memo lookup.
+      // Zobrist contributions make dealer-state hashing a small fixed set
+      // of typed-array reads/XORs. Full key equality is still checked after a
+      // hash match, so collisions cannot merge distinct probability states.
+      const dealerZobrist=new Uint32Array(10*512);
+      let dealerZobristSeed=0x9e3779b9;
+      for(let i=0;i<dealerZobrist.length;i++){
+        dealerZobristSeed^=dealerZobristSeed<<13;
+        dealerZobristSeed^=dealerZobristSeed>>>17;
+        dealerZobristSeed^=dealerZobristSeed<<5;
+        dealerZobrist[i]=dealerZobristSeed>>>0;
+      }
       function dealerMemoHash(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue){
-        let hash=2166136261;
-        const meta=dealerTotal|(soft?32:0)|(compact?64:0);
-        hash=Math.imul(hash^meta,16777619)>>>0;
-        hash=Math.imul(hash^canonicalBustCount,16777619)>>>0;
-        for(let i=0;i<10;i++)hash=Math.imul(hash^(highestSafeValue>=i+1?cs[i]:0),16777619)>>>0;
-        return hash||1;
+        let hash=(dealerTotal|(soft?32:0)|(compact?64:0))^Math.imul(canonicalBustCount,0x45d9f3b9);
+        for(let i=0;i<10;i++)hash^=dealerZobrist[i*512+(highestSafeValue>=i+1?cs[i]:0)];
+        return hash>>>0||1;
       }
       function dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue){
         const meta=dealerTotal|(soft?32:0)|(compact?64:0);
