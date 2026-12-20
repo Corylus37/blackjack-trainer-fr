@@ -930,7 +930,7 @@ static bool selfTestRecursivePartition() {
     rules.maxHands=2;
     rules.das=true;
     rules.doubleAnyTwo=false;
-    SplitSolver solver(8,6,counts,rules,1024);
+    SplitSolver solver(8,6,counts,rules,2000000);
     const Result expected=solver.solve();
     solver.setStateLimitForTesting(1);
     const Result actual=solver.solve();
