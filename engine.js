@@ -986,7 +986,7 @@ const engine = (() => {
         const payoff=playerNatural?(natural?0:profile.blackjackPayout):bust?1:natural?-1:dealerTotal>playerTotal?-1:dealerTotal<playerTotal?1:0;
         ev+=distribution[outcome]*payoff;
       }
-      return {ev,insuranceProbability:distribution[0]||0};
+      return {ev,insuranceProbability:distribution[offset]||0};
     }
     function standStats(cs,raw,aces,playerNatural=false){
       return dealerStats(cs,dealerUpRaw,dealerUpAces,1,total(raw,aces),playerNatural);
