@@ -124,6 +124,33 @@ struct Hand {
     int pair = 0;
 };
 
+struct CardCountGuard {
+    int& count;
+    explicit CardCountGuard(int& value) : count(value) { --count; }
+    ~CardCountGuard() { ++count; }
+};
+struct HandGuard {
+    Hand& hand;
+    Hand original;
+    explicit HandGuard(Hand& value) : hand(value), original(value) {}
+    ~HandGuard() { hand=original; }
+};
+struct SplitHandsGuard {
+    std::vector<Hand>& hands;
+    std::size_t index;
+    Hand original;
+    SplitHandsGuard(std::vector<Hand>& value,std::size_t at,const Hand& oldHand,const Hand& first,const Hand& second)
+        : hands(value),index(at),original(oldHand) {
+        hands.erase(hands.begin()+index);
+        hands.insert(hands.begin()+index,second);
+        hands.insert(hands.begin()+index,first);
+    }
+    ~SplitHandsGuard() {
+        hands.erase(hands.begin()+index,hands.begin()+index+2);
+        hands.insert(hands.begin()+index,original);
+    }
+};
+
 struct Result {
     double ev = 0.0;
     double insurance = 0.0;
@@ -248,36 +275,30 @@ public:
         const int left=cardsLeft(cs_);
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
-        std::size_t totalPlayerStates=0,peakPlayerStates=0;
+        std::size_t totalPlayerStates=0,peakPlayerStates=0,discardedPlayerStates=0;
         for(int first=0;first<10;first++) if(cs_[first]>0) {
             const Result totalBefore=total;
             const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
             const double pFirst=static_cast<double>(cs_[first])/left;
-            cs_[first]--;
+            CardCountGuard firstCard(cs_[first]);
             const int leftAfterFirst=left-1;
             auto evaluateSecond=[&](int second,double probability) {
-                cs_[second]--;
-                try {
-                    const bool aceSplit=pairValue_==1;
-                    const int firstRaw=pairValue_+cardRaw(first), secondRaw=pairValue_+cardRaw(second);
-                    const int firstAces=(aceSplit?1:0)+cardAce(first), secondAces=(aceSplit?1:0)+cardAce(second);
-                    const int firstTotal=handTotal(firstRaw,firstAces), secondTotal=handTotal(secondRaw,secondAces);
-                    const bool firstPair=cardRaw(first)==pairValue_, secondPair=cardRaw(second)==pairValue_;
-                    const bool lock=aceSplit&&rules_.splitAcesOneCard;
-                    const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
-                    const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
-                    std::vector<Hand> hands(2);
-                    hands.reserve(rules_.maxHands);
-                    hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
-                    hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
-                    const Result value=solveHands(hands,0);
-                    total.ev+=probability*value.ev;
-                    total.insurance+=probability*value.insurance;
-                } catch(...) {
-                    cs_[second]++;
-                    throw;
-                }
-                cs_[second]++;
+                CardCountGuard secondCard(cs_[second]);
+                const bool aceSplit=pairValue_==1;
+                const int firstRaw=pairValue_+cardRaw(first), secondRaw=pairValue_+cardRaw(second);
+                const int firstAces=(aceSplit?1:0)+cardAce(first), secondAces=(aceSplit?1:0)+cardAce(second);
+                const int firstTotal=handTotal(firstRaw,firstAces), secondTotal=handTotal(secondRaw,secondAces);
+                const bool firstPair=cardRaw(first)==pairValue_, secondPair=cardRaw(second)==pairValue_;
+                const bool lock=aceSplit&&rules_.splitAcesOneCard;
+                const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
+                const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
+                std::vector<Hand> hands(2);
+                hands.reserve(rules_.maxHands);
+                hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
+                hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
+                const Result value=solveHands(hands,0);
+                total.ev+=probability*value.ev;
+                total.insurance+=probability*value.insurance;
             };
             memo_.clear();
             playerStates_=0;
@@ -290,10 +311,11 @@ public:
                 peakPlayerStates=std::max(peakPlayerStates,playerStates_);
                 std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
             } catch(const PlayerStateBudgetExceeded&) {
-                // Retry an oversized first-card branch as exact second-card partitions.
+                const std::size_t failedStates=playerStates_;
+                discardedPlayerStates+=failedStates;
+                peakPlayerStates=std::max(peakBefore,failedStates);
                 total=totalBefore;
                 totalPlayerStates=statesBefore;
-                peakPlayerStates=peakBefore;
                 std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying second-card partitions\n";
                 for(int second=0;second<10;second++) if(cs_[second]>0) {
                     memo_.clear();
@@ -305,15 +327,16 @@ public:
                     std::cerr<<"first/second replacement ranks "<<first<<"/"<<second<<": "<<playerStates_<<" player states\n";
                 }
             }
-            cs_[first]++;
         }
         playerStates_=totalPlayerStates;
         peakPlayerStates_=peakPlayerStates;
+        discardedPlayerStates_=discardedPlayerStates;
         return total;
     }
 
     std::size_t playerStates() const { return playerStates_; }
     std::size_t peakPlayerStates() const { return peakPlayerStates_; }
+    std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
     int dealerMaxDraws() const { return dealerMaxDraws_; }
@@ -333,6 +356,7 @@ private:
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
     std::size_t peakPlayerStates_=0;
+    std::size_t discardedPlayerStates_=0;
     static constexpr std::size_t maxStates_=96000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
@@ -610,9 +634,13 @@ private:
 
         // Standing is cheap and supplies the first exact lower bound.
         if(!aceLocked) {
-            const bool oldDone=active.done;active.done=true;
-            best=solveHands(hands,index+1);
-            active.done=oldDone;hasBest=true;
+            Result standValue;
+            {
+                HandGuard guard(active);
+                active.done=true;
+                standValue=solveHands(hands,index+1);
+            }
+            best=standValue;hasBest=true;
         }
 
         // Build a safe upper bound for every one-card chance outcome. Evaluating
@@ -654,11 +682,13 @@ private:
                 for(int i=0;i<outcomeCount;i++) {
                     if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
                     const auto& outcome=outcomes[i];
-                    cs_[outcome.card]--;
-                    active=outcome.next;
-                    Result child=solveHands(hands,index+1);
-                    active=original;
-                    cs_[outcome.card]++;
+                    Result child;
+                    {
+                        CardCountGuard cardGuard(cs_[outcome.card]);
+                        HandGuard handGuard(active);
+                        active=outcome.next;
+                        child=solveHands(hands,index+1);
+                    }
                     ev+=outcome.probability*child.ev;
                     insurance+=outcome.probability*child.insurance;
                     remainingUpper-=outcome.probability*outcome.upper;
@@ -695,11 +725,13 @@ private:
                 for(int i=0;i<outcomeCount;i++) {
                     if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
                     const auto& outcome=outcomes[i];
-                    cs_[outcome.card]--;
-                    active=outcome.next;
-                    Result child=solveHands(hands,active.done?index+1:index);
-                    active=original;
-                    cs_[outcome.card]++;
+                    Result child;
+                    {
+                        CardCountGuard cardGuard(cs_[outcome.card]);
+                        HandGuard handGuard(active);
+                        active=outcome.next;
+                        child=solveHands(hands,active.done?index+1:index);
+                    }
                     ev+=outcome.probability*child.ev;
                     insurance+=outcome.probability*child.insurance;
                     remainingUpper-=outcome.probability*outcome.upper;
@@ -759,16 +791,13 @@ private:
                 for(int i=0;i<outcomeCount;i++) {
                     if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
                     const auto& outcome=outcomes[i];
-                    cs_[outcome.first]--;
-                    cs_[outcome.second]--;
-                    hands.erase(hands.begin()+index);
-                    hands.insert(hands.begin()+index,outcome.secondHand);
-                    hands.insert(hands.begin()+index,outcome.firstHand);
-                    Result child=solveHands(hands,index);
-                    hands.erase(hands.begin()+index,hands.begin()+index+2);
-                    hands.insert(hands.begin()+index,original);
-                    cs_[outcome.second]++;
-                    cs_[outcome.first]++;
+                    Result child;
+                    {
+                        CardCountGuard firstCard(cs_[outcome.first]);
+                        CardCountGuard secondCard(cs_[outcome.second]);
+                        SplitHandsGuard splitGuard(hands,index,original,outcome.firstHand,outcome.secondHand);
+                        child=solveHands(hands,index);
+                    }
                     ev+=outcome.probability*child.ev;
                     insurance+=outcome.probability*child.insurance;
                     remainingUpper-=outcome.probability*outcome.upper;
@@ -821,7 +850,7 @@ int main(int argc,char** argv) {
         std::cout.precision(17);
         std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
-                 <<",\"peakPlayerStates\":"<<solver.peakPlayerStates()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
+                 <<",\"peakPlayerStates\":"<<solver.peakPlayerStates()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
     } catch(const std::exception& e) {
         std::cerr<<"solver error: "<<e.what()<<"\n";
