@@ -368,7 +368,10 @@ private:
         };
 
         for(int i=0;i<index;i++)key.hands[i]=encodeCompleted(hands[i]);
-        std::sort(key.hands.begin(),key.hands.begin()+index);
+        // At most three completed hands: a tiny explicit sort avoids a
+        // generic-library range warning on the fixed four-entry key.
+        for(int i=0;i<index;i++)for(int j=i+1;j<index;j++)
+            if(key.hands[j]<key.hands[i])std::swap(key.hands[i],key.hands[j]);
         for(int i=index;i<static_cast<int>(hands.size());i++)key.hands[i]=encodePending(hands[i]);
         // Preserve the future-hand order: changing it changes which cards are
         // visible when each subsequent hand is played. Only completed hands
