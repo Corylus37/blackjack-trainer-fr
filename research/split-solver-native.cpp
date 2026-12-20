@@ -1,0 +1,682 @@
+// Clean-room native prototype for the composition-dependent split solver.
+// This file is research-only; production integration is deliberately separate.
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+using Counts = std::array<int, 10>;
+
+struct Rules {
+    int maxHands = 4;
+    bool das = true;
+    bool splitAcesOneCard = true;
+    bool resplitAces = false;
+    bool h17 = false;
+    bool doubleAnyTwo = true;
+    int doubleMin = 2;
+    int doubleMax = 11;
+};
+
+struct Hand {
+    int raw = 0;
+    int aces = 0;
+    int count = 0;
+    int bet = 1;
+    bool done = false;
+    bool locked = false;
+    int pair = 0;
+};
+
+struct Result {
+    double ev = 0.0;
+    double insurance = 0.0;
+};
+
+static int cardRaw(int rank) { return rank == 9 ? 10 : rank + 1; }
+static int cardAce(int rank) { return rank == 0 ? 1 : 0; }
+static int handTotal(int raw, int aces) { return aces > 0 && raw + 10 <= 21 ? raw + 10 : raw; }
+static bool handSoft(int raw, int aces) { return aces > 0 && raw + 10 <= 21; }
+static int cardsLeft(const Counts& cs) { int n=0; for(int x:cs)n+=x; return n; }
+
+struct DealerEdge { int rank; int target; int outcome; };
+struct DealerNode {
+    std::array<std::uint8_t,10> drawn{};
+    int raw=0, aces=0, depth=0;
+    std::vector<DealerEdge> edges;
+};
+
+struct CountsHash {
+    std::size_t operator()(const Counts& cs) const noexcept {
+        std::uint64_t h=0x9e3779b97f4a7c15ull;
+        for(int x:cs){h^=static_cast<std::uint64_t>(x)+0x9e3779b97f4a7c15ull+(h<<6)+(h>>2);}
+        h^=h>>30;h*=0xbf58476d1ce4e5b9ull;h^=h>>27;h*=0x94d049bb133111ebull;h^=h>>31;
+        return static_cast<std::size_t>(h);
+    }
+};
+
+struct CompactPlayerKey {
+    std::array<std::uint8_t,14> packed{};
+    bool operator==(const CompactPlayerKey& o) const noexcept {
+        return std::memcmp(this,&o,sizeof(CompactPlayerKey))==0;
+    }
+};
+
+class PlayerMemo {
+public:
+    explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
+        std::size_t capacity=1;
+        while(capacity<maxStates*102/100)capacity<<=1;
+        slots_.assign(capacity,0);
+        mask_=capacity-1;
+        keys_.reserve(maxStates);
+        values_.reserve(maxStates);
+        if(trackInsurance_)insurance_.reserve(maxStates);
+    }
+    bool find(const CompactPlayerKey& key,Result& value) const {
+        const std::uint64_t hash=hashKey(key);
+        std::size_t slot=static_cast<std::size_t>(hash)&mask_;
+        const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
+        while(slots_[slot]){
+            const std::size_t index=slots_[slot]-1;
+            if(keys_[index]==key){value.ev=values_[index];value.insurance=trackInsurance_?insurance_[index]:0.0;return true;}
+            slot=(slot+step)&mask_;
+        }
+        return false;
+    }
+    void insert(const CompactPlayerKey& key,const Result& value) {
+        const std::uint64_t hash=hashKey(key);
+        std::size_t slot=static_cast<std::size_t>(hash)&mask_;
+        const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
+        while(slots_[slot]){
+            const std::size_t index=slots_[slot]-1;
+            if(keys_[index]==key){values_[index]=value.ev;if(trackInsurance_)insurance_[index]=value.insurance;return;}
+            slot=(slot+step)&mask_;
+        }
+        keys_.push_back(key);values_.push_back(value.ev);if(trackInsurance_)insurance_.push_back(value.insurance);
+        slots_[slot]=static_cast<std::uint32_t>(keys_.size());
+    }
+private:
+    std::vector<std::uint32_t> slots_;
+    std::vector<CompactPlayerKey> keys_;
+    std::vector<double> values_;
+    std::vector<double> insurance_;
+    bool trackInsurance_=false;
+    std::size_t mask_=0;
+    static std::uint64_t hashKey(const CompactPlayerKey& key) noexcept {
+        static_assert(sizeof(CompactPlayerKey)==14,"CompactPlayerKey must remain a 14-byte value");
+        std::uint64_t h=1469598103934665603ull;
+        for(std::uint8_t byte:key.packed){h^=byte;h*=1099511628211ull;}
+        h^=h>>33;h*=0xff51afd7ed558ccdull;h^=h>>33;
+        h*=0xc4ceb9fe1a85ec53ull;h^=h>>33;
+        return h?h:1ull;
+    }
+};
+
+class SplitSolver {
+public:
+    SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
+        : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
+          stateLimit_(cardsLeft(remaining)<30?250000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_))),
+          dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
+        buildDealerGraph();
+        dealerMemoCompact_.reserve(1u<<16);
+        dealerMemoFull_.reserve(1u<<10);
+        dealerProbScratch_.resize(dealerNodes_.size());
+    }
+
+    Result solve() {
+        const int left=cardsLeft(cs_);
+        if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
+        Result total{};
+        for(int first=0;first<10;first++) if(cs_[first]>0) {
+            const double pFirst=static_cast<double>(cs_[first])/left;
+            cs_[first]--;
+            const int leftAfterFirst=left-1;
+            for(int second=0;second<10;second++) if(cs_[second]>0) {
+                const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
+                cs_[second]--;
+                const bool aceSplit=pairValue_==1;
+                const int firstRaw=pairValue_+cardRaw(first), secondRaw=pairValue_+cardRaw(second);
+                const int firstAces=(aceSplit?1:0)+cardAce(first), secondAces=(aceSplit?1:0)+cardAce(second);
+                const int firstTotal=handTotal(firstRaw,firstAces), secondTotal=handTotal(secondRaw,secondAces);
+                const bool firstPair=cardRaw(first)==pairValue_, secondPair=cardRaw(second)==pairValue_;
+                const bool lock=aceSplit&&rules_.splitAcesOneCard;
+                const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
+                const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
+                std::vector<Hand> hands(2);
+                hands.reserve(rules_.maxHands);
+                hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
+                hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
+                Result value=solveHands(hands,0);
+                total.ev+=probability*value.ev;
+                total.insurance+=probability*value.insurance;
+                cs_[second]++;
+            }
+            cs_[first]++;
+        }
+        return total;
+    }
+
+    std::size_t playerStates() const { return playerStates_; }
+    std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
+    std::size_t dealerNodes() const { return dealerNodes_.size(); }
+    int dealerMaxDraws() const { return dealerMaxDraws_; }
+
+private:
+    int pairValue_, upcard_;
+    Counts cs_;
+    Counts initialCounts_;
+    Rules rules_;
+    std::size_t stateLimit_;
+    int dealerRaw_, dealerAces_;
+    std::vector<DealerNode> dealerNodes_;
+    int dealerMaxDraws_=0;
+    std::unordered_map<std::uint64_t,std::array<double,7>> dealerMemoCompact_;
+    std::unordered_map<std::uint64_t,std::array<double,24>> dealerMemoFull_;
+    PlayerMemo memo_;
+    std::vector<double> dealerProbScratch_;
+    std::size_t playerStates_=0;
+    static constexpr std::size_t maxStates_=256000000;
+
+    static std::string countsKey(const std::array<std::uint8_t,10>& c) {
+        return std::string(reinterpret_cast<const char*>(c.data()),c.size());
+    }
+
+    void buildDealerGraph() {
+        DealerNode root;
+        root.raw=dealerRaw_;root.aces=dealerAces_;
+        dealerNodes_.push_back(root);
+        std::unordered_map<std::string,int> indices;
+        indices.emplace(countsKey(root.drawn),0);
+        for(std::size_t n=0;n<dealerNodes_.size();n++) {
+            const auto drawn=dealerNodes_[n].drawn;
+            const int raw=dealerNodes_[n].raw, aces=dealerNodes_[n].aces, depth=dealerNodes_[n].depth;
+            std::vector<DealerEdge> edges;
+            edges.reserve(10);
+            for(int rank=0;rank<10;rank++) {
+                auto child=drawn;child[rank]++;
+                const int childRaw=raw+cardRaw(rank), childAces=aces+cardAce(rank);
+                const int value=handTotal(childRaw,childAces);
+                const bool soft=handSoft(childRaw,childAces);
+                const int draws=depth+1;
+                const bool natural=draws==1&&value==21;
+                const bool mustHit=value<17||(value==17&&soft&&rules_.h17);
+                if(value>21||natural||!mustHit) {
+                    const int outcome=value>21?1:natural?0:value+2;
+                    edges.push_back({rank,-1,outcome});
+                    dealerMaxDraws_=std::max(dealerMaxDraws_,draws);
+                } else {
+                    const std::string key=countsKey(child);
+                    auto it=indices.find(key);
+                    int target;
+                    if(it==indices.end()) {
+                        target=static_cast<int>(dealerNodes_.size());
+                        indices.emplace(key,target);
+                        DealerNode next;next.drawn=child;next.raw=childRaw;next.aces=childAces;next.depth=draws;
+                        dealerNodes_.push_back(std::move(next));
+                    } else target=it->second;
+                    edges.push_back({rank,target,-1});
+                }
+            }
+            dealerNodes_[n].edges=std::move(edges);
+        }
+    }
+
+    static std::uint64_t packCounts(const Counts& cs) {
+        std::uint64_t key=0;
+        for(int i=0;i<9;i++)key|=static_cast<std::uint64_t>(cs[i])<<(6*i);
+        key|=static_cast<std::uint64_t>(cs[9])<<54;
+        return key;
+    }
+
+    std::array<double,24> dealerDistributionFull(const Counts& cs) {
+        const std::uint64_t key=packCounts(cs);
+        auto found=dealerMemoFull_.find(key);
+        if(found!=dealerMemoFull_.end())return found->second;
+        const int left=cardsLeft(cs);
+        std::fill(dealerProbScratch_.begin(),dealerProbScratch_.end(),0.0);
+        std::array<double,24> distribution{};
+        dealerProbScratch_[0]=1.0;
+        for(std::size_t n=0;n<dealerNodes_.size();n++) {
+            const double stateProbability=dealerProbScratch_[n];
+            if(stateProbability==0)continue;
+            const auto& node=dealerNodes_[n];
+            const int remaining=left-node.depth;
+            if(remaining==0){const int finalTotal=handTotal(node.raw,node.aces);distribution[std::clamp(finalTotal,0,21)+2]+=stateProbability;continue;}
+            if(remaining<0)continue;
+            for(const auto& edge:node.edges) {
+                const int available=cs[edge.rank]-node.drawn[edge.rank];
+                if(available<=0)continue;
+                const double p=stateProbability*static_cast<double>(available)/remaining;
+                if(edge.target>=0)dealerProbScratch_[edge.target]+=p;
+                else distribution[edge.outcome]+=p;
+            }
+        }
+        dealerMemoFull_.emplace(key,distribution);
+        return distribution;
+    }
+
+    // With at least dealerMaxDraws_ cards remaining, the dealer cannot run
+    // out before standing. Only natural, bust, and totals 17..21 are possible.
+    // Store these seven outcomes instead of 24 doubles for the overwhelmingly
+    // common full-shoe compositions.
+    std::array<double,7> dealerDistributionCompact(const Counts& cs) {
+        const std::uint64_t key=packCounts(cs);
+        auto found=dealerMemoCompact_.find(key);
+        if(found!=dealerMemoCompact_.end())return found->second;
+        const int left=cardsLeft(cs);
+        if(left<dealerMaxDraws_)throw std::logic_error("compact dealer distribution used with an insufficient shoe");
+        std::fill(dealerProbScratch_.begin(),dealerProbScratch_.end(),0.0);
+        std::array<double,7> distribution{};
+        dealerProbScratch_[0]=1.0;
+        for(std::size_t n=0;n<dealerNodes_.size();n++) {
+            const double stateProbability=dealerProbScratch_[n];
+            if(stateProbability==0)continue;
+            const auto& node=dealerNodes_[n];
+            const int remaining=left-node.depth;
+            if(remaining<=0)throw std::logic_error("dealer graph exceeded its proven draw bound");
+            for(const auto& edge:node.edges) {
+                const int available=cs[edge.rank]-node.drawn[edge.rank];
+                if(available<=0)continue;
+                const double p=stateProbability*static_cast<double>(available)/remaining;
+                if(edge.target>=0)dealerProbScratch_[edge.target]+=p;
+                else if(edge.outcome==0)distribution[0]+=p;
+                else if(edge.outcome==1)distribution[1]+=p;
+                else if(edge.outcome>=19&&edge.outcome<=23)distribution[edge.outcome-17]+=p;
+                else throw std::logic_error("unexpected nonterminal dealer outcome in compact distribution");
+            }
+        }
+        dealerMemoCompact_.emplace(key,distribution);
+        return distribution;
+    }
+
+    double payout(const std::vector<Hand>& hands,int dealerTotal,bool bust,bool natural) const {
+        double value=0;
+        for(const auto& h:hands) {
+            const int player=handTotal(h.raw,h.aces);
+            if(player>21||natural)value-=h.bet;
+            else if(bust)value+=h.bet;
+            else if(player>dealerTotal)value+=h.bet;
+            else if(player<dealerTotal)value-=h.bet;
+        }
+        return value;
+    }
+
+    Result dealerEV(const std::vector<Hand>& hands,const Counts& cs) {
+        bool allBust=true;
+        int wager=0;
+        for(const auto& h:hands){wager+=h.bet;if(handTotal(h.raw,h.aces)<=21)allBust=false;}
+        const int left=cardsLeft(cs);
+        if(allBust) {
+            double natural=0;
+            if(upcard_==1&&left>0)natural=static_cast<double>(cs[9])/left;
+            else if(upcard_==10&&left>0)natural=static_cast<double>(cs[0])/left;
+            return {-static_cast<double>(wager),natural};
+        }
+        if(left>=dealerMaxDraws_) {
+            const auto dist=dealerDistributionCompact(cs);
+            double ev=dist[0]*payout(hands,21,false,true)+dist[1]*payout(hands,22,true,false);
+            for(int dealer=17;dealer<=21;dealer++)ev+=dist[dealer-15]*payout(hands,dealer,false,false);
+            return {ev,dist[0]};
+        }
+        const auto dist=dealerDistributionFull(cs);
+        double ev=0;
+        for(int o=0;o<24;o++)if(dist[o]) {
+            const bool natural=o==0,bust=o==1;
+            const int dealer=natural?21:bust?22:o-2;
+            ev+=dist[o]*payout(hands,dealer,bust,natural);
+        }
+        return {ev,dist[0]};
+    }
+
+    bool doubleAllowed(const Hand& h) const {
+        if(!rules_.das||h.count!=2||h.bet!=1)return false;
+        const int value=handTotal(h.raw,h.aces);
+        if(rules_.doubleAnyTwo)return true;
+        if(handSoft(h.raw,h.aces))return false;
+        return value>=rules_.doubleMin&&value<=rules_.doubleMax;
+    }
+
+    double handUpperBound(const Hand& h) const {
+        const int value=handTotal(h.raw,h.aces);
+        if(value>21)return -h.bet;
+        if(h.done||value>=21||h.locked)return h.bet;
+        return h.bet*(doubleAllowed(h)?2:1);
+    }
+
+    double splitActionUpperBound(const std::vector<Hand>& hands,int index,int left) const {
+        const Hand& original=hands[index];
+        double other=0;
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=index)other+=handUpperBound(hands[i]);
+        const int freeSlots=rules_.maxHands-static_cast<int>(hands.size())-1;
+        if(freeSlots>0)other+=freeSlots*(rules_.das?2:1);
+        const bool aceSplit=original.pair==1;
+        double upper=0;
+        for(int first=0;first<10;first++)if(cs_[first]>0) {
+            const double pFirst=static_cast<double>(cs_[first])/left;
+            for(int second=0;second<10;second++) {
+                const int availableSecond=cs_[second]-(first==second?1:0);
+                if(availableSecond<=0)continue;
+                const double probability=pFirst*static_cast<double>(availableSecond)/(left-1);
+                const int firstRaw=original.pair+cardRaw(first),secondRaw=original.pair+cardRaw(second);
+                const int firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
+                Hand firstHand{firstRaw,firstAces,2,original.bet,handTotal(firstRaw,firstAces)>=21,aceSplit&&rules_.splitAcesOneCard,0};
+                Hand secondHand{secondRaw,secondAces,2,original.bet,handTotal(secondRaw,secondAces)>=21,aceSplit&&rules_.splitAcesOneCard,0};
+                upper+=probability*(other+handUpperBound(firstHand)+handUpperBound(secondHand));
+            }
+        }
+        return upper;
+    }
+
+    double otherHandsUpperBound(const std::vector<Hand>& hands,int currentIndex) const {
+        double bound=0;
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=currentIndex)bound+=handUpperBound(hands[i]);
+        const int freeSlots=rules_.maxHands-static_cast<int>(hands.size());
+        if(freeSlots>0)bound+=freeSlots*(rules_.das?2:1);
+        return bound;
+    }
+
+    CompactPlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
+        CompactPlayerKey key{};
+        std::uint64_t drawnPacked=0;
+        std::uint64_t statePacked=0;
+        // Exact 64-bit shoe packing: nine values use six bits each (0..32
+        // cards for eight decks), and ten-valued cards use eight bits (0..128).
+        for(int i=0;i<9;i++) {
+            const std::uint64_t drawn=static_cast<std::uint64_t>(initialCounts_[i]-cs[i]);
+            drawnPacked|=drawn<<(6*i);
+        }
+        const std::uint64_t drawnTens=static_cast<std::uint64_t>(initialCounts_[9]-cs[9]);
+        drawnPacked|=drawnTens<<54;
+
+        // Four 11-bit hand descriptors occupy bits 0..43. Bits 44..45 hold
+        // the active index and bits 46..47 hold the hand count minus one.
+        // Completed hands need only total and wager; pending hands preserve
+        // every decision-relevant flag; a locked split Ace is inferred from the
+        // pair marker plus the global one-card-after-split rule.
+        auto encodeCompleted=[](const Hand& h) {
+            const int total=std::min(handTotal(h.raw,h.aces),22);
+            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<10:0));
+        };
+        auto encodePending=[&](const Hand& h) {
+            const int total=std::min(handTotal(h.raw,h.aces),22);
+            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&cardsLeft(cs)>=2;
+            const bool pairEligible=h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
+            const int countKey=(doubleAllowed(h)||pairEligible)?std::min(h.count,3):0;
+            std::uint16_t encoded=static_cast<std::uint16_t>(total);
+            const bool terminal=h.done||total>=21||(h.locked&&!pairEligible);
+            const bool inferredLocked=pairEligible&&h.pair==1&&rules_.splitAcesOneCard;
+            if(terminal)encoded|=1u<<6;
+            if(pairEligible)encoded|=1u<<7;
+            const int compactCount=pairEligible?2:((!terminal&&!h.locked&&doubleAllowed(h))?std::min(h.count,3):0);
+            encoded|=static_cast<std::uint16_t>(compactCount)<<8;
+            if(h.bet>1)encoded|=1u<<10;
+            if(!terminal&&!inferredLocked&&handSoft(h.raw,h.aces))encoded|=1u<<5;
+            return encoded;
+        };
+
+        std::array<std::uint16_t,4> descriptors{};
+        for(int i=0;i<index;i++)descriptors[i]=encodeCompleted(hands[i]);
+        for(int i=0;i<index;i++)for(int j=i+1;j<index;j++)
+            if(descriptors[j]<descriptors[i])std::swap(descriptors[i],descriptors[j]);
+        for(int i=index;i<static_cast<int>(hands.size());i++)descriptors[i]=encodePending(hands[i]);
+        // Future-hand order is deliberately retained. Only completed hands
+        // are exchangeable after their decisions have ended.
+        for(int i=0;i<static_cast<int>(hands.size());i++)
+            statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(11*i);
+        statePacked|=static_cast<std::uint64_t>(index)<<44;
+        statePacked|=static_cast<std::uint64_t>(hands.size()-1)<<46;
+        for(int i=0;i<8;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
+        for(int i=0;i<6;i++)key.packed[8+i]=static_cast<std::uint8_t>(statePacked>>(8*i));
+        return key;
+    }
+
+    Result solveHands(std::vector<Hand>& hands,int index) {
+        const int left=cardsLeft(cs_);
+        while(index<static_cast<int>(hands.size())) {
+            const Hand& h=hands[index];
+            const int value=handTotal(h.raw,h.aces);
+            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
+            const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
+            if(h.done||value>=21||lockedCannotResplit){index++;continue;}
+            break;
+        }
+        if(index>=static_cast<int>(hands.size()))return dealerEV(hands,cs_);
+
+        const CompactPlayerKey key=makeKey(hands,index,cs_);
+        Result memoValue;
+        if(memo_.find(key,memoValue))return memoValue;
+        if(++playerStates_>stateLimit_)throw std::runtime_error("player state budget exceeded");
+        if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
+
+        Hand& active=hands[index];
+        const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
+        const bool aceLocked=active.locked;
+        Result best{-std::numeric_limits<double>::infinity(),0};
+        bool hasBest=false;
+
+        // Standing is cheap and supplies the first exact lower bound.
+        if(!aceLocked) {
+            const bool oldDone=active.done;active.done=true;
+            best=solveHands(hands,index+1);
+            active.done=oldDone;hasBest=true;
+        }
+
+        // Build a safe upper bound for every one-card chance outcome. Evaluating
+        // the most restrictive outcomes first lets us stop a chance node once
+        // its remaining maximum contribution cannot beat the incumbent.
+        struct CardOutcome { int card; double probability; double upper; Hand next; };
+        double otherBase=0;
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=index)otherBase+=handUpperBound(hands[i]);
+        const int slotsAfterDraw=std::max(0,std::min(rules_.maxHands-static_cast<int>(hands.size()),(left-1)/2));
+        const double otherAfterDraw=otherBase+slotsAfterDraw*(rules_.das?2:1);
+        constexpr double pruneMargin=1e-10;
+
+        const bool canDouble=!aceLocked&&doubleAllowed(active);
+        if(canDouble&&left>0) {
+            std::array<CardOutcome,10> outcomes{};
+            int outcomeCount=0;
+            const int oldRaw=active.raw,oldAces=active.aces,oldCount=active.count,oldBet=active.bet;
+            for(int card=0;card<10;card++)if(cs_[card]>0) {
+                Hand next=active;
+                next.raw=oldRaw+cardRaw(card);
+                next.aces=oldAces+cardAce(card);
+                next.count=oldCount+1;
+                next.bet=oldBet*2;
+                next.done=true;
+                next.pair=0;
+                const double probability=static_cast<double>(cs_[card])/left;
+                outcomes[outcomeCount++]={card,probability,otherAfterDraw+handUpperBound(next),next};
+            }
+            std::sort(outcomes.begin(),outcomes.begin()+outcomeCount,[](const CardOutcome& a,const CardOutcome& b){
+                if(a.upper!=b.upper)return a.upper<b.upper;
+                return a.probability>b.probability;
+            });
+            double remainingUpper=0;
+            for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
+            if(!hasBest||remainingUpper>best.ev-pruneMargin) {
+                double ev=0,insurance=0;
+                bool pruned=false;
+                const Hand original=active;
+                for(int i=0;i<outcomeCount;i++) {
+                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                    const auto& outcome=outcomes[i];
+                    cs_[outcome.card]--;
+                    active=outcome.next;
+                    Result child=solveHands(hands,index+1);
+                    active=original;
+                    cs_[outcome.card]++;
+                    ev+=outcome.probability*child.ev;
+                    insurance+=outcome.probability*child.insurance;
+                    remainingUpper-=outcome.probability*outcome.upper;
+                }
+                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+            }
+        }
+
+        if(!aceLocked&&left>0) {
+            std::array<CardOutcome,10> outcomes{};
+            int outcomeCount=0;
+            const int oldRaw=active.raw,oldAces=active.aces,oldCount=active.count,oldBet=active.bet;
+            for(int card=0;card<10;card++)if(cs_[card]>0) {
+                Hand next=active;
+                next.raw=oldRaw+cardRaw(card);
+                next.aces=oldAces+cardAce(card);
+                next.count=oldCount+1;
+                next.bet=oldBet;
+                next.done=handTotal(next.raw,next.aces)>=21;
+                next.pair=0;
+                const double probability=static_cast<double>(cs_[card])/left;
+                outcomes[outcomeCount++]={card,probability,otherAfterDraw+handUpperBound(next),next};
+            }
+            std::sort(outcomes.begin(),outcomes.begin()+outcomeCount,[](const CardOutcome& a,const CardOutcome& b){
+                if(a.upper!=b.upper)return a.upper<b.upper;
+                return a.probability>b.probability;
+            });
+            double remainingUpper=0;
+            for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
+            if(!hasBest||remainingUpper>best.ev-pruneMargin) {
+                double ev=0,insurance=0;
+                bool pruned=false;
+                const Hand original=active;
+                for(int i=0;i<outcomeCount;i++) {
+                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                    const auto& outcome=outcomes[i];
+                    cs_[outcome.card]--;
+                    active=outcome.next;
+                    Result child=solveHands(hands,active.done?index+1:index);
+                    active=original;
+                    cs_[outcome.card]++;
+                    ev+=outcome.probability*child.ev;
+                    insurance+=outcome.probability*child.insurance;
+                    remainingUpper-=outcome.probability*outcome.upper;
+                }
+                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+            }
+        }
+
+        // Splits are the widest chance node (up to 100 ordered replacement
+        // pairs). Keep the physical draw order and bound each pair outcome
+        // independently before recursing into its exact continuation.
+        if(active.count==2&&active.pair!=0&&canResplit&&(active.pair!=1||rules_.resplitAces)&&left>=2) {
+            struct SplitOutcome {
+                int first;
+                int second;
+                double probability;
+                double upper;
+                Hand firstHand;
+                Hand secondHand;
+            };
+            std::array<SplitOutcome,100> outcomes{};
+            int outcomeCount=0;
+            const Hand original=active;
+            double otherSplit=0;
+            for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=index)otherSplit+=handUpperBound(hands[i]);
+            const int slotsAfterSplit=std::max(0,std::min(rules_.maxHands-static_cast<int>(hands.size())-1,(left-2)/2));
+            otherSplit+=slotsAfterSplit*(rules_.das?2:1);
+            for(int first=0;first<10;first++)if(cs_[first]>0) {
+                const double pFirst=static_cast<double>(cs_[first])/left;
+                for(int second=0;second<10;second++) {
+                    const int availableSecond=cs_[second]-(first==second?1:0);
+                    if(availableSecond<=0)continue;
+                    const double probability=pFirst*static_cast<double>(availableSecond)/(left-1);
+                    const bool aceSplit=original.pair==1;
+                    const int firstRaw=original.pair+cardRaw(first),secondRaw=original.pair+cardRaw(second);
+                    const int firstAces=(aceSplit?1:0)+cardAce(first),secondAces=(aceSplit?1:0)+cardAce(second);
+                    const int firstTotal=handTotal(firstRaw,firstAces),secondTotal=handTotal(secondRaw,secondAces);
+                    const bool firstPair=cardRaw(first)==original.pair,secondPair=cardRaw(second)==original.pair;
+                    const bool locked=aceSplit&&rules_.splitAcesOneCard;
+                    const bool firstCanResplit=locked&&firstPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
+                    const bool secondCanResplit=locked&&secondPair&&rules_.resplitAces&&static_cast<int>(hands.size())+1<rules_.maxHands;
+                    Hand firstHand{firstRaw,firstAces,2,original.bet,locked?!firstCanResplit:firstTotal>=21,locked,firstPair?original.pair:0};
+                    Hand secondHand{secondRaw,secondAces,2,original.bet,locked?!secondCanResplit:secondTotal>=21,locked,secondPair?original.pair:0};
+                    const double upper=otherSplit+handUpperBound(firstHand)+handUpperBound(secondHand);
+                    outcomes[outcomeCount++]={first,second,probability,upper,firstHand,secondHand};
+                }
+            }
+            std::sort(outcomes.begin(),outcomes.begin()+outcomeCount,[](const SplitOutcome& a,const SplitOutcome& b){
+                if(a.upper!=b.upper)return a.upper<b.upper;
+                return a.probability>b.probability;
+            });
+            double remainingUpper=0;
+            for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
+            if(!hasBest||remainingUpper>best.ev-pruneMargin) {
+                double ev=0,insurance=0;
+                bool pruned=false;
+                for(int i=0;i<outcomeCount;i++) {
+                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
+                    const auto& outcome=outcomes[i];
+                    cs_[outcome.first]--;
+                    cs_[outcome.second]--;
+                    hands.erase(hands.begin()+index);
+                    hands.insert(hands.begin()+index,outcome.secondHand);
+                    hands.insert(hands.begin()+index,outcome.firstHand);
+                    Result child=solveHands(hands,index);
+                    hands.erase(hands.begin()+index,hands.begin()+index+2);
+                    hands.insert(hands.begin()+index,original);
+                    cs_[outcome.second]++;
+                    cs_[outcome.first]++;
+                    ev+=outcome.probability*child.ev;
+                    insurance+=outcome.probability*child.insurance;
+                    remainingUpper-=outcome.probability*outcome.upper;
+                }
+                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+            }
+        }
+
+        if(!hasBest)throw std::runtime_error("no legal action in split state");
+        memo_.insert(key,best);
+        return best;
+    }
+};
+
+int main(int argc,char** argv) {
+    int decks=6,pair=8,up=6;
+    if(argc>1)decks=std::atoi(argv[1]);
+    if(argc>2)pair=std::atoi(argv[2]);
+    if(argc>3)up=std::atoi(argv[3]);
+    Rules rules;
+    const bool customCounts=argc>=22;
+    Counts cs{};
+    if(customCounts){
+        rules.maxHands=std::atoi(argv[4]);
+        rules.das=std::atoi(argv[5])!=0;
+        rules.splitAcesOneCard=std::atoi(argv[6])!=0;
+        rules.resplitAces=std::atoi(argv[7])!=0;
+        rules.h17=std::atoi(argv[8])!=0;
+        rules.doubleAnyTwo=std::atoi(argv[9])!=0;
+        rules.doubleMin=std::atoi(argv[10]);
+        rules.doubleMax=std::atoi(argv[11]);
+        for(int i=0;i<10;i++)cs[i]=std::atoi(argv[12+i]);
+    }else{
+        for(int i=0;i<9;i++)cs[i]=4*decks;
+        cs[9]=16*decks;
+        cs[pair==10?9:pair-1]-=2;
+        cs[up==10?9:up-1]--;
+        if(cs[pair==10?9:pair-1]<0||cs[up==10?9:up-1]<0){std::cerr<<"invalid shoe\n";return 2;}
+    }
+    const auto start=std::chrono::steady_clock::now();
+    try {
+        SplitSolver solver(pair,up,cs,rules);
+        const Result result=solver.solve();
+        const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
+        std::cout.precision(17);
+        std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
+                 <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
+                 <<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
+                 <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
+    } catch(const std::exception& e) {
+        std::cerr<<"solver error: "<<e.what()<<"\n";
+        return 1;
+    }
+    return 0;
+}
