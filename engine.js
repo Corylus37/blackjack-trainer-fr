@@ -1139,6 +1139,18 @@ const engine = (() => {
         }
         return {ev,insuranceProbability:distribution[0]||0};
       }
+      function splitHandIsTerminal(hand,handCount,cardsLeft){
+        const value=total(hand.raw,hand.aces);
+        const lockedCannotResplit=hand.locked&&(hand.pairValue!==1||!profile.resplitAces||handCount>=profile.maxSplitHands||cardsLeft<2);
+        return hand.done||value>=21||lockedCannotResplit;
+      }
+      function splitHandStateKey(hand,handCount,cardsLeft){
+        const value=total(hand.raw,hand.aces),canResplit=handCount<profile.maxSplitHands&&cardsLeft>=2;
+        if(splitHandIsTerminal(hand,handCount,cardsLeft))return 'T:'+Math.min(value,22)+':'+hand.bet;
+        const pair=hand.pairValue!==null&&canResplit&&(hand.pairValue!==1||profile.resplitAces)?hand.pairValue:0;
+        const countKey=splitDoubleAllowed(hand)||pair!==0?Math.min(hand.count,3):0;
+        return [value,hand.aces>0&&hand.raw+10<=21?1:0,countKey,hand.bet,0,pair,hand.locked?1:0].join(':');
+      }
       function solveHands(hands,activeIndex,cs,cardsLeft){
         let index=activeIndex;
         const availableForResplit=cardsLeft;
@@ -1149,9 +1161,13 @@ const engine = (() => {
           else break;
         }
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
-        // Completed hands are settlement-only; canonicalize their totals and wagers.
-        const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const pendingKey=hands.slice(index).map(h=>{const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0,countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
+        // Terminal future hands never draw: their order is irrelevant, but
+        // the order of future hands that can still draw must be preserved.
+        const futureHands=hands.slice(index+1),terminalFuture=futureHands.filter(h=>splitHandIsTerminal(h,hands.length,cardsLeft));
+        const activeKey=splitHandStateKey(hands[index],hands.length,cardsLeft);
+        const pendingFuture=futureHands.filter(h=>!splitHandIsTerminal(h,hands.length,cardsLeft)).map(h=>splitHandStateKey(h,hands.length,cardsLeft)).join(';');
+        const completedKey=hands.slice(0,index).concat(terminalFuture).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
+        const pendingKey=activeKey+'|'+pendingFuture;
         const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(typeof console!=='undefined')console.log('ENHC split cap at player state: playerMemo='+playerStates.size+' dealerShoes='+dealerOutcomeMemo.size+' prefixMultisets='+dealerPrefixWaysMemo.size);return null;}
