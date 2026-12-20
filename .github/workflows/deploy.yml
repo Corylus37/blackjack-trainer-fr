@@ -59,7 +59,7 @@ jobs:
   native-four-hand-diagnostic:
     concurrency:
       group: native-four-hand-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
     continue-on-error: true
     name: Diagnostic natif quatre mains (recherche)
