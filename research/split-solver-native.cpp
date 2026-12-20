@@ -820,7 +820,7 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                Result chance=evaluateChance([&](bool (partitionGroupSize>0)) {
+                Result chance=evaluateChance([&](int partitionGroupSize) {
                     double ev=0,insurance=0;
                     bool complete=true;
                     double remainingUpperForPass=remainingUpper;
@@ -891,7 +891,7 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                Result chance=evaluateChance([&](bool (partitionGroupSize>0)) {
+                Result chance=evaluateChance([&](int partitionGroupSize) {
                     double ev=0,insurance=0;
                     bool complete=true;
                     double remainingUpperForPass=remainingUpper;
