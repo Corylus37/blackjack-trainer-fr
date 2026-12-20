@@ -34,3 +34,17 @@ const sixDeckNative=JSON.parse(execFileSync('/tmp/split-solver-native',sixDeckAr
 assert.ok(Math.abs(sixDeckNative.ev-sixDeckJs.values.split)<1e-10,
   'Native split EV must match JS exact six-deck two-hand EV: '+sixDeckNative.ev+' vs '+sixDeckJs.values.split);
 console.log('Native split solver matches JS exact six-deck two-hand EV:',sixDeckNative.ev);
+
+E.setMaxSplitHands(3);
+E.setResplitAces(true);
+const aceRanks=['A','A','A','2','3','4','5','6','7','8','9','10'];
+const aceShoe=aceRanks.map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]}));
+const aceHand=[{r:'A',s:'♠'},{r:'A',s:'♥'}];
+const aceJs=E.recommendComposition(aceHand,'6',aceShoe,'france');
+assert.equal(aceJs.source,'split-composition','JS resplit-ace fixture must solve exactly');
+const aceCounts=[3,1,1,1,1,1,1,1,1,1];
+const aceArgs=['0','1','6','3','1','1','1','0','1','2','11',...aceCounts.map(String)];
+const aceNative=JSON.parse(execFileSync('/tmp/split-solver-native',aceArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(aceNative.ev-aceJs.values.split)<1e-10,
+  'Native resplit-ace EV must match JS exact result: '+aceNative.ev+' vs '+aceJs.values.split);
+console.log('Native solver matches JS exact resplit-ace regression:',aceNative.ev);
