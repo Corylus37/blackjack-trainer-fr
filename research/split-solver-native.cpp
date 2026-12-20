@@ -380,12 +380,15 @@ public:
                     total=totalBefore;
                     const std::size_t groupAttemptStart=totalPlayerStates_;
                     int groupIndex=0;
+                    int groupMembers=0;
                     try {
                         for(int second=0;second<10;second++) if(cs_[second]>0) {
-                            if(groupIndex%groupSize==0)clearMemo();
+                            if(groupIndex%groupSize==0){clearMemo();groupMembers=0;}
                             const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                             evaluateSecond(second,probability,true);
                             ++groupIndex;
+                            ++groupMembers;
+                            peakChancePartitionGroupSize_=std::max(peakChancePartitionGroupSize_,static_cast<std::size_t>(groupMembers));
                         }
                         peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
                         std::cerr<<"first replacement rank "<<first<<" completed with second-card groups of "<<groupSize
