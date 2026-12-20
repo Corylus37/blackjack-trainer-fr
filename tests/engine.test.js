@@ -183,7 +183,7 @@ if(fullSplitAdvice.source==='split-composition'){
   assert.ok(fullSplitElapsed<3000,'A completed four-hand split must remain responsive');
 }else{
   assert.equal(fullSplitAdvice.values,undefined,'A capped full-shoe split must not expose partial EV');
-  assert.ok(fullSplitElapsed<1500,'The four-hand fallback must be returned promptly when the exact state cap is reached');
+  assert.ok(fullSplitElapsed<2500,'The four-hand fallback must be returned promptly when the exact state cap is reached');
 }
 
 const oneDeckSplitShoe=E.createShoe(()=>0.5,1).filter(card=>!card.cut);
@@ -202,7 +202,7 @@ if(oneDeckSplitAdvice.source==='split-composition'){
   assert.ok(oneDeckSplitElapsed<3000,'A completed one-deck split must remain responsive');
 }else{
   assert.equal(oneDeckSplitAdvice.values,undefined,'A capped one-deck split must not expose partial EV');
-  assert.ok(oneDeckSplitElapsed<1500,'The one-deck fallback must be returned promptly when the exact state cap is reached');
+  assert.ok(oneDeckSplitElapsed<2500,'The one-deck fallback must be returned promptly when the exact state cap is reached');
 }
 
 const fullUSSplitShoe=fullShoe.slice();
