@@ -694,6 +694,11 @@ private:
 };
 
 int main(int argc,char** argv) {
+    if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
+        if(!selfTestDepletionRank()){std::cerr<<"depletion-rank self-test failed\\n";return 1;}
+        std::cout<<"Combinatorial depletion rank passed 1,001 exhaustive vectors and the 58/59-card boundary.\\n";
+        return 0;
+    }
     int decks=6,pair=8,up=6;
     if(argc>1)decks=std::atoi(argv[1]);
     if(argc>2)pair=std::atoi(argv[2]);
