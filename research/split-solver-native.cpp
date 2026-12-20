@@ -359,8 +359,6 @@ public:
                 peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
                 std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
             } catch(const PlayerStateBudgetExceeded&) {
-                const std::size_t failedStates=playerStates_;
-                discardedPlayerStates+=failedStates;
                 const std::size_t exploredFailed=totalPlayerStates_-exploredBefore;
                 peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
                 total=totalBefore;
@@ -378,7 +376,6 @@ public:
             }
         }
         playerStates_=totalPlayerStates_;
-        peakPlayerStates_=peakPlayerStates;
         peakPlayerStates_=peakPlayerStates;
         discardedPlayerStates_=discardedPlayerStates;
         return total;
