@@ -177,7 +177,7 @@ const splitDeckShoe=decks=>{
   }
   return cards;
 };
-for(const decks of [2,4,6]){
+for(const decks of [2,4,6,8]){
   const shoe=splitDeckShoe(decks);
   const started=Date.now();
   const advice=E.recommendComposition(c('8','8'),'6',shoe,'france');
