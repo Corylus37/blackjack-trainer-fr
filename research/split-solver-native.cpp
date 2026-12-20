@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <limits>
 #include <string>
@@ -68,8 +69,7 @@ struct PlayerKey {
     std::array<std::uint8_t,4> completed{};
     std::array<std::uint16_t,4> pending{};
     bool operator==(const PlayerKey& o) const noexcept {
-        return counts==o.counts && completedCount==o.completedCount &&
-            pendingCount==o.pendingCount && completed==o.completed && pending==o.pending;
+        return std::memcmp(this,&o,sizeof(PlayerKey))==0;
     }
 };
 struct PlayerKeyHash {
@@ -122,12 +122,11 @@ private:
     std::vector<Result> values_;
     std::size_t mask_=0;
     static std::uint32_t hashKey(const PlayerKey& key) noexcept {
+        static_assert(sizeof(PlayerKey)==24,"PlayerKey must remain a packed 24-byte value");
+        std::uint32_t words[6];
+        std::memcpy(words,&key,sizeof(key));
         std::uint32_t h=2166136261u;
-        auto mix=[&](std::uint32_t x){h^=x;h*=16777619u;};
-        for(auto x:key.counts)mix(x);
-        mix(key.completedCount);mix(key.pendingCount);
-        for(auto x:key.completed)mix(x);
-        for(auto x:key.pending){mix(x&255u);mix(x>>8);}
+        for(std::uint32_t word:words){h^=word;h*=16777619u;}
         h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;
         return h?h:1u;
     }
