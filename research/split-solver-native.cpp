@@ -294,9 +294,9 @@ static bool selfTestMemoClear() {
 
 class SplitSolver {
 public:
-    SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
+    SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          stateLimit_(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_))),
+          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_)))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemoCompact_.reserve(1u<<16);
@@ -331,7 +331,7 @@ public:
                 hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
                 Result value;
                 try { value=solveHands(hands,0,false); }
-                catch(const PlayerStateBudgetExceeded&) { memo_.clear(); playerStates_=0; value=solveHands(hands,0,true); }
+                catch(const PlayerStateBudgetExceeded&) { ++partitionRetries_; memo_.clear(); playerStates_=0; value=solveHands(hands,0,true); }
                 total.ev+=probability*value.ev;
                 total.insurance+=probability*value.insurance;
             };
@@ -372,6 +372,7 @@ public:
     std::size_t playerStates() const { return playerStates_; }
     std::size_t peakPlayerStates() const { return peakPlayerStates_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
+    std::size_t partitionRetries() const { return partitionRetries_; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
     int dealerMaxDraws() const { return dealerMaxDraws_; }
@@ -392,6 +393,7 @@ private:
     std::size_t playerStates_=0;
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
+    std::size_t partitionRetries_=0;
     static constexpr std::size_t maxStates_=256000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
@@ -672,6 +674,7 @@ private:
                 isolatedStates+=playerStates_;
                 return value;
             } catch(const PlayerStateBudgetExceeded&) {
+                ++partitionRetries_;
                 memo_.clear();
                 playerStates_=0;
                 Result value=childFn(true);
@@ -860,10 +863,32 @@ private:
     }
 };
 
+static bool selfTestRecursivePartition() {
+    Counts counts{};
+    counts.fill(1);
+    Rules rules;
+    rules.maxHands=2;
+    rules.das=true;
+    rules.doubleAnyTwo=true;
+    SplitSolver baseline(8,6,counts,rules);
+    const Result expected=baseline.solve();
+    SplitSolver partitioned(8,6,counts,rules,16);
+    const Result actual=partitioned.solve();
+    if(partitioned.partitionRetries()==0) {
+        std::cerr<<"recursive partition self-test did not trigger a retry\\n";
+        return false;
+    }
+    const bool matches=std::isfinite(actual.ev)&&std::isfinite(expected.ev)
+        &&std::abs(actual.ev-expected.ev)<1e-10
+        &&std::abs(actual.insurance-expected.insurance)<1e-10;
+    if(!matches)std::cerr<<"recursive partition EV mismatch: "<<actual.ev<<" vs "<<expected.ev<<"\\n";
+    return matches;
+}
+
 int main(int argc,char** argv) {
     if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
-        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoClear()||!selfTestScopedRollback()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
-        std::cout<<"Combinatorial rank, 20-card hand bound, memo clears and exception-safe rollback tests passed.\n";
+        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoClear()||!selfTestScopedRollback()||!selfTestRecursivePartition()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
+        std::cout<<"Combinatorial rank, hand bound, memo clears, rollback and forced recursive-partition differential tests passed.\n";
         return 0;
     }
     int decks=6,pair=8,up=6;
