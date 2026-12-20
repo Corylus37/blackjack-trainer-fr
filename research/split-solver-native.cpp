@@ -65,7 +65,7 @@ struct CountsHash {
 
 struct CompactPlayerKey {
     std::array<std::uint8_t,10> drawn{};
-    std::array<std::int8_t,4> hands{};
+    std::array<std::uint16_t,4> hands{};
     std::uint8_t current=0;
     std::uint8_t meta=0;
     bool operator==(const CompactPlayerKey& o) const noexcept {
@@ -113,8 +113,8 @@ private:
     bool trackInsurance_=false;
     std::size_t mask_=0;
     static std::uint32_t hashKey(const CompactPlayerKey& key) noexcept {
-        static_assert(sizeof(CompactPlayerKey)==16,"CompactPlayerKey must remain a 16-byte value");
-        std::uint32_t words[4];
+        static_assert(sizeof(CompactPlayerKey)==20,"CompactPlayerKey must remain a 20-byte value");
+        std::uint32_t words[5];
         std::memcpy(words,&key,sizeof(key));
         std::uint32_t h=2166136261u;
         for(std::uint32_t word:words){h^=word;h*=16777619u;}
@@ -341,36 +341,38 @@ private:
         CompactPlayerKey key{};
         for(int i=0;i<10;i++)key.drawn[i]=static_cast<std::uint8_t>(initialCounts_[i]-cs[i]);
         key.current=static_cast<std::uint8_t>(index);
+        key.meta=static_cast<std::uint8_t>(hands.size());
         const int left=cardsLeft(cs);
-        const Hand& active=hands[index];
-        const int activeValue=std::min(handTotal(active.raw,active.aces),22);
-        const bool activeCanResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
-        const bool activeLockedTerminal=active.locked&&(active.pair!=1||!rules_.resplitAces||!activeCanResplit);
-        const bool activeTerminal=active.done||activeValue>=21||activeLockedTerminal;
-        const bool activePair=!activeTerminal&&active.pair!=0&&activeCanResplit&&(active.pair!=1||rules_.resplitAces);
-        const int countKey=!activeTerminal&&(doubleAllowed(active)||activePair)?std::min(active.count,3):0;
-        key.meta=static_cast<std::uint8_t>(((static_cast<int>(hands.size())-1)<<2)|countKey);
 
-        for(int i=0;i<index;i++) {
-            const int total=std::min(handTotal(hands[i].raw,hands[i].aces),22);
-            key.hands[i]=static_cast<std::int8_t>(hands[i].bet>1?-total:total);
-        }
-        std::sort(key.hands.begin(),key.hands.begin()+index,[](std::int8_t a,std::int8_t b){
-            const int av=std::abs(static_cast<int>(a)),bv=std::abs(static_cast<int>(b));
-            if(av!=bv)return av<bv;
-            return (a<0?2:1)<(b<0?2:1);
-        });
-        for(int i=index;i<static_cast<int>(hands.size());i++) {
-            const Hand& h=hands[i];
+        // A memo key must retain every property that can change a future
+        // action. The former 16-byte key stored only totals for pending hands,
+        // which could merge a resplittable pair with an ordinary hand of the
+        // same total (and could also lose locked/done/count distinctions).
+        auto encodeCompleted=[](const Hand& h) {
+            const int total=std::min(handTotal(h.raw,h.aces),22);
+            return static_cast<std::uint16_t>(total|(h.bet>1?1u<<5:0));
+        };
+        auto encodePending=[&](const Hand& h) {
             const int total=std::min(handTotal(h.raw,h.aces),22);
             const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
-            const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
-            const bool terminal=h.done||total>=21||lockedCannotResplit;
-            key.hands[i]=static_cast<std::int8_t>(!terminal&&handSoft(h.raw,h.aces)?-total:total);
-        }
-        // Future hands are an unordered set for total-EV purposes: their
-        // labels do not change card probabilities or additive settlement.
-        // Keep the active hand fixed, but canonicalize the untouched suffix.
+            const bool pairEligible=h.pair!=0&&canResplit&&(h.pair!=1||rules_.resplitAces);
+            const int countKey=(doubleAllowed(h)||pairEligible)?std::min(h.count,3):0;
+            std::uint16_t encoded=static_cast<std::uint16_t>(total);
+            if(handSoft(h.raw,h.aces))encoded|=1u<<5;
+            if(h.done||total>=21)encoded|=1u<<6;
+            if(h.locked)encoded|=1u<<7;
+            if(pairEligible)encoded|=1u<<8;
+            encoded|=static_cast<std::uint16_t>(countKey)<<9;
+            if(h.bet>1)encoded|=1u<<11;
+            return encoded;
+        };
+
+        for(int i=0;i<index;i++)key.hands[i]=encodeCompleted(hands[i]);
+        std::sort(key.hands.begin(),key.hands.begin()+index);
+        for(int i=index;i<static_cast<int>(hands.size());i++)key.hands[i]=encodePending(hands[i]);
+        // Future hands are exchangeable for additive total EV. Their complete
+        // decision state is encoded before canonical sorting, preventing a
+        // pending re-split opportunity from colliding with an ordinary hand.
         std::sort(key.hands.begin()+index+1,key.hands.begin()+hands.size());
         return key;
     }
