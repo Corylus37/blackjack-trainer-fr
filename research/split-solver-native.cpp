@@ -187,7 +187,7 @@ private:
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
     int dealerMaxDraws_=0;
-    std::unordered_map<Counts,std::array<double,7>,CountsHash> dealerMemo_;
+    std::unordered_map<Counts,std::array<double,24>,CountsHash> dealerMemo_;
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
@@ -237,19 +237,20 @@ private:
         }
     }
 
-    std::array<double,7> dealerDistribution(const Counts& cs) {
+    std::array<double,24> dealerDistribution(const Counts& cs) {
         auto found=dealerMemo_.find(cs);
         if(found!=dealerMemo_.end())return found->second;
         const int left=cardsLeft(cs);
-        if(left<dealerMaxDraws_)throw std::runtime_error("dealer shoe too short for compact graph");
         std::fill(dealerProbScratch_.begin(),dealerProbScratch_.end(),0.0);
-        std::array<double,7> distribution{};
+        std::array<double,24> distribution{};
         dealerProbScratch_[0]=1.0;
         for(std::size_t n=0;n<dealerNodes_.size();n++) {
             const double stateProbability=dealerProbScratch_[n];
             if(stateProbability==0)continue;
             const auto& node=dealerNodes_[n];
             const int remaining=left-node.depth;
+            if(remaining==0){const int finalTotal=handTotal(node.raw,node.aces);distribution[std::clamp(finalTotal,0,21)+2]+=stateProbability;continue;}
+            if(remaining<0)continue;
             for(const auto& edge:node.edges) {
                 const int available=cs[edge.rank]-node.drawn[edge.rank];
                 if(available<=0)continue;
@@ -287,9 +288,9 @@ private:
         }
         const auto dist=dealerDistribution(cs);
         double ev=0;
-        for(int o=0;o<7;o++)if(dist[o]) {
+        for(int o=0;o<24;o++)if(dist[o]) {
             const bool natural=o==0,bust=o==1;
-            const int dealer=natural?21:bust?22:o+15;
+            const int dealer=natural?21:bust?22:o-2;
             ev+=dist[o]*payout(hands,dealer,bust,natural);
         }
         return {ev,dist[0]};
@@ -456,12 +457,25 @@ int main(int argc,char** argv) {
     if(argc>2)pair=std::atoi(argv[2]);
     if(argc>3)up=std::atoi(argv[3]);
     Rules rules;
+    const bool customCounts=argc>=22;
     Counts cs{};
-    for(int i=0;i<9;i++)cs[i]=4*decks;
-    cs[9]=16*decks;
-    cs[pair==10?9:pair-1]-=2;
-    cs[up==10?9:up-1]--;
-    if(cs[pair==10?9:pair-1]<0||cs[up==10?9:up-1]<0){std::cerr<<"invalid shoe\n";return 2;}
+    if(customCounts){
+        rules.maxHands=std::atoi(argv[4]);
+        rules.das=std::atoi(argv[5])!=0;
+        rules.splitAcesOneCard=std::atoi(argv[6])!=0;
+        rules.resplitAces=std::atoi(argv[7])!=0;
+        rules.h17=std::atoi(argv[8])!=0;
+        rules.doubleAnyTwo=std::atoi(argv[9])!=0;
+        rules.doubleMin=std::atoi(argv[10]);
+        rules.doubleMax=std::atoi(argv[11]);
+        for(int i=0;i<10;i++)cs[i]=std::atoi(argv[12+i]);
+    }else{
+        for(int i=0;i<9;i++)cs[i]=4*decks;
+        cs[9]=16*decks;
+        cs[pair==10?9:pair-1]-=2;
+        cs[up==10?9:up-1]--;
+        if(cs[pair==10?9:pair-1]<0||cs[up==10?9:up-1]<0){std::cerr<<"invalid shoe\n";return 2;}
+    }
     const auto start=std::chrono::steady_clock::now();
     try {
         SplitSolver solver(pair,up,cs,rules);
