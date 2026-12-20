@@ -811,7 +811,7 @@ const engine = (() => {
       // Completed hands are interchangeable once their decisions are over.
       const completedKey=allHands.slice(0,cursor).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
       const pendingKey=allHands.slice(cursor).map(h=>{const value=total(h.raw,h.aces),canResplit=allHands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0,countKey=canDouble(h)||pair!==0?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
-      const key=cs.join(',')+'|'+cursor+'|'+completedKey+'|'+pendingKey;
+      const key=String.fromCharCode(...cs,cursor)+'|'+completedKey+'|'+pendingKey;
       if(playerMemo.has(key))return playerMemo.get(key);
       if(++states>MAX_STATES){overflow=true;return null;}
       const hand=allHands[cursor],leftCards=cardsLeft;
@@ -1038,7 +1038,7 @@ const engine = (() => {
         return result;
       }
       function dealerPrefixWays(drawn,raw,aces,drawCount){
-        const key=drawn.join(',');
+        const key=String.fromCharCode(...drawn);
         if(dealerPrefixWaysMemo.has(key))return dealerPrefixWaysMemo.get(key);
         const value=total(raw,aces),soft=aces>0&&raw+10<=21;
         const terminal=value>21||(drawCount===1&&value===21)||(value>=17&&!(value===17&&soft&&profile.dealerSoft17==='hit'));
@@ -1056,7 +1056,22 @@ const engine = (() => {
       function buildDealerPrefixes(rank,remainingRaw,drawCount,prefixRaw,prefixAces){
         if(rank===10){
           const ways=dealerPrefixWays(prefixCounts,prefixRaw,prefixAces,drawCount);
-          if(ways)dealerPrefixStates.push({counts:prefixCounts.slice(),raw:prefixRaw,aces:prefixAces,drawCount,ways});
+          if(ways){
+            const terminalFinals=[],exhaustionFinals=[],nonzero=[];
+            for(let i=0;i<10;i++)if(prefixCounts[i])nonzero.push([i,prefixCounts[i]]);
+            for(let finalRank=0;finalRank<10;finalRank++){
+              const nextRaw=prefixRaw+cardRaw(finalRank),nextAces=prefixAces+cardAce(finalRank);
+              const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
+              const nextDealerCards=1+drawCount+1;
+              let outcome=-1;
+              if(nextTotal>21)outcome=1;
+              else if(nextDealerCards===2&&nextTotal===21)outcome=0;
+              else if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit'))outcome=nextTotal+2;
+              if(outcome>=0)terminalFinals.push([finalRank,outcome]);
+              else exhaustionFinals.push([finalRank,nextTotal+2]);
+            }
+            dealerPrefixStates.push({counts:prefixCounts.slice(),raw:prefixRaw,aces:prefixAces,drawCount,ways,nonzero,terminalFinals,exhaustionFinals});
+          }
           return;
         }
         const value=cardRaw(rank),maxCount=Math.floor(remainingRaw/value);
@@ -1068,7 +1083,7 @@ const engine = (() => {
       }
       buildDealerPrefixes(0,16-dealerRaw,0,dealerRaw,dealerAces);
       function dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft){
-        const key=cs.join(',')+'|'+raw+'|'+aces+'|'+n;
+        const key=String.fromCharCode(...cs,raw,aces,n);
         if(dealerOutcomeMemo.has(key))return dealerOutcomeMemo.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;if(typeof console!=='undefined')console.log('ENHC split cap at dealer distribution: playerMemo='+playerStates.size+' dealerShoes='+dealerOutcomeMemo.size+' prefixMultisets='+dealerPrefixWaysMemo.size);return null;}
         const distribution=new Float64Array(24);
@@ -1086,26 +1101,21 @@ const engine = (() => {
           const drawCount=prefix.drawCount;
           if(drawCount>=cardsLeft)continue;
           let physicalWays=1,possible=true;
-          for(let i=0;i<10;i++){
-            const count=prefix.counts[i];
-            if(count>cs[i]){possible=false;break;}
-            physicalWays*=falling[i][count];
+          for(const [rank,count] of prefix.nonzero){
+            if(count>cs[rank]){possible=false;break;}
+            physicalWays*=falling[rank][count];
           }
           if(!possible||!physicalWays)continue;
           const denominator=fallingCards[drawCount+1];
           if(!denominator)continue;
-          for(let finalRank=0;finalRank<10;finalRank++){
+          const weight=prefix.ways*physicalWays/denominator;
+          for(const [finalRank,outcome] of prefix.terminalFinals){
             const amount=cs[finalRank]-prefix.counts[finalRank];
-            if(amount<=0)continue;
-            const nextRaw=prefix.raw+cardRaw(finalRank),nextAces=prefix.aces+cardAce(finalRank);
-            const nextTotal=total(nextRaw,nextAces),nextSoft=nextAces>0&&nextRaw+10<=21;
-            const nextDrawCount=drawCount+1,nextDealerCards=n+nextDrawCount;
-            let outcome=-1;
-            if(nextTotal>21)outcome=1;
-            else if(nextDealerCards===2&&nextTotal===21)outcome=0;
-            else if(nextTotal>=17&&!(nextTotal===17&&nextSoft&&profile.dealerSoft17==='hit'))outcome=nextTotal+2;
-            else if(nextDrawCount===cardsLeft)outcome=nextTotal+2;
-            if(outcome>=0)distribution[outcome]+=prefix.ways*physicalWays*amount/denominator;
+            if(amount>0)distribution[outcome]+=weight*amount;
+          }
+          if(drawCount+1===cardsLeft)for(const [finalRank,outcome] of prefix.exhaustionFinals){
+            const amount=cs[finalRank]-prefix.counts[finalRank];
+            if(amount>0)distribution[outcome]+=weight*amount;
           }
         }
         dealerOutcomeMemo.set(key,distribution);return distribution;
