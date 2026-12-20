@@ -418,6 +418,7 @@ public:
     std::size_t peakMemoAllocatedBytes() const { return peakMemoAllocatedBytes_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
     std::size_t partitionRetries() const { return partitionRetries_; }
+    std::size_t peakChancePartitionGroupSize() const { return peakChancePartitionGroupSize_; }
     void setStateLimitForTesting(std::size_t limit) { stateLimit_=limit; partitionRetries_=0; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
@@ -443,6 +444,7 @@ private:
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
     std::size_t partitionRetries_=0;
+    std::size_t peakChancePartitionGroupSize_=0;
     static constexpr std::size_t maxStates_=256000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
@@ -840,11 +842,12 @@ private:
                 Result chance=evaluateChance([&](int partitionGroupSize) {
                     double ev=0,insurance=0;
                     bool complete=true;
+                    int groupMembers=0;
                     double remainingUpperForPass=remainingUpper;
                     for(int i=0;i<outcomeCount;i++) {
                         if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
-                        if((partitionGroupSize>0)){clearMemo();}
+                        if(partitionGroupSize>0&&i%partitionGroupSize==0){clearMemo();groupMembers=0;}
                         Result child;
                         {
                             CardCountGuard cardGuard(cs_[outcome.card]);
@@ -855,6 +858,10 @@ private:
                         ev+=outcome.probability*child.ev;
                         insurance+=outcome.probability*child.insurance;
                         remainingUpperForPass-=outcome.probability*outcome.upper;
+                        if(partitionGroupSize>0) {
+                            ++groupMembers;
+                            peakChancePartitionGroupSize_=std::max(peakChancePartitionGroupSize_,static_cast<std::size_t>(groupMembers));
+                        }
                     }
                     return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
                 });
@@ -911,11 +918,12 @@ private:
                 Result chance=evaluateChance([&](int partitionGroupSize) {
                     double ev=0,insurance=0;
                     bool complete=true;
+                    int groupMembers=0;
                     double remainingUpperForPass=remainingUpper;
                     for(int i=0;i<outcomeCount;i++) {
                         if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
                         const auto& outcome=outcomes[i];
-                        if((partitionGroupSize>0)){clearMemo();}
+                        if(partitionGroupSize>0&&i%partitionGroupSize==0){clearMemo();groupMembers=0;}
                         Result child;
                         {
                             CardCountGuard firstCard(cs_[outcome.first]);
@@ -926,6 +934,10 @@ private:
                         ev+=outcome.probability*child.ev;
                         insurance+=outcome.probability*child.insurance;
                         remainingUpperForPass-=outcome.probability*outcome.upper;
+                        if(partitionGroupSize>0) {
+                            ++groupMembers;
+                            peakChancePartitionGroupSize_=std::max(peakChancePartitionGroupSize_,static_cast<std::size_t>(groupMembers));
+                        }
                     }
                     return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
                 });
@@ -959,7 +971,8 @@ static bool selfTestRecursivePartition() {
     }
     if(solver.peakPlayerStates()>32 || solver.totalPlayerStates()<solver.playerStates()
         || solver.discardedPlayerStates()>solver.totalPlayerStates()
-        || solver.peakMemoAllocatedBytes()==0) {
+        || solver.peakMemoAllocatedBytes()==0
+        || solver.peakChancePartitionGroupSize()<2) {
         std::cerr<<"recursive partition resource metrics are inconsistent: peak="
                  <<solver.peakPlayerStates()<<" total="<<solver.totalPlayerStates()
                  <<" player="<<solver.playerStates()<<" discarded="
