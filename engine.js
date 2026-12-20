@@ -1018,6 +1018,10 @@ const engine = (() => {
       let compactOutcomeCount=0,fullOutcomeCount=0;
       const rankRaw=r=>r==='A'?1:rankValue(r);
       const rankAce=r=>r==='A'?1:0;
+      const trackInsurance=dealerRank==='A';
+      const resultEV=value=>trackInsurance?value.ev:value;
+      const resultInsurance=value=>trackInsurance?value.insuranceProbability:0;
+      const makeResult=(ev,insuranceProbability)=>trackInsurance?{ev,insuranceProbability}:ev;
       const dealerRaw=dealerRank==='A'?1:rankValue(dealerRank);
       const dealerAces=dealerRank==='A'?1:0;
       function splitDoubleAllowed(hand){
@@ -1100,8 +1104,8 @@ const engine = (() => {
           // In ENHC the dealer still has only the upcard when player play ends.
           // If every hand has busted, settlement is fixed; insurance still needs
           // the exact natural probability, which is simply the next-card ten share.
-          const insuranceProbability=dealerRank==='A'&&cardsLeft?cs[9]/cardsLeft:0;
-          return {ev:-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability};
+          const insuranceProbability=trackInsurance&&cardsLeft?cs[9]/cardsLeft:0;
+          return makeResult(-hands.reduce((sum,h)=>sum+h.bet,0),insuranceProbability);
         }
         const compact=cardsLeft>=12;
         const encoded=dealerOutcomeDistribution(cs,raw,aces,n,cardsLeft,compact);
@@ -1114,7 +1118,7 @@ const engine = (() => {
           const dealerTotal=dealerNatural?21:dealerBust?22:compact?outcome+15:outcome-2;
           ev+=distribution[offset+outcome]*jointPayout(hands,dealerTotal,dealerBust,dealerNatural);
         }
-        return {ev,insuranceProbability:distribution[offset]||0};
+        return makeResult(ev,distribution[offset]||0);
       }
       function solveHands(hands,activeIndex,cs,cardsLeft){
         let index=activeIndex;
@@ -1127,9 +1131,16 @@ const engine = (() => {
         }
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
         // Completed hands are settlement-only; canonicalize their totals and wagers.
-        const completedKey=hands.slice(0,index).map(h=>Math.min(total(h.raw,h.aces),22)+':'+h.bet).sort().join(';');
-        const pendingKey=hands.slice(index).map(h=>{const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2,lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);if(h.done||value>=21||lockedCannotResplit)return 'T:'+Math.min(value,22)+':'+h.bet;const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0,countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;return [value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,0,pair,h.locked?1:0].join(':');}).join(';');
-        const key=cs.join(',')+'|'+index+'|'+completedKey+'|'+pendingKey;
+        const completedKey=hands.slice(0,index).map(h=>String.fromCharCode(Math.min(total(h.raw,h.aces),22),h.bet)).sort().join('');
+        const pendingKey=hands.slice(index).map(h=>{
+          const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
+          const lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);
+          if(h.done||value>=21||lockedCannotResplit)return String.fromCharCode(1,Math.min(value,22),0,0,h.bet,0,0);
+          const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;
+          const countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;
+          return String.fromCharCode(0,value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,pair,h.locked?1:0);
+        }).join('');
+        const key=String.fromCharCode(...cs,index,hands.length)+completedKey+pendingKey;
         if(playerStates.has(key))return playerStates.get(key);
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
@@ -1151,18 +1162,18 @@ const engine = (() => {
             const hitHands=hands.slice();hitHands[index]=nextHand;
             const hitValue=solveHands(hitHands,nextHand.done?index+1:index,nextCounts,cardsLeft-1);
             if(hitValue===null)return null;
-            hitEV+=probability*hitValue.ev;
-            hitInsurance+=probability*hitValue.insuranceProbability;
+            hitEV+=probability*resultEV(hitValue);
+            hitInsurance+=probability*resultInsurance(hitValue);
             if(canDouble){
               const doubledHands=hands.slice();doubledHands[index]={...nextHand,bet:hand.bet*2,done:true};
               const doubleValue=solveHands(doubledHands,index+1,nextCounts,cardsLeft-1);
               if(doubleValue===null)return null;
-              doubleEV+=probability*doubleValue.ev;
-              doubleInsurance+=probability*doubleValue.insuranceProbability;
+              doubleEV+=probability*resultEV(doubleValue);
+              doubleInsurance+=probability*resultInsurance(doubleValue);
             }
           }
-          if(best===null||hitEV>best.ev)best={ev:hitEV,insuranceProbability:hitInsurance};
-          if(canDouble&&(best===null||doubleEV>best.ev))best={ev:doubleEV,insuranceProbability:doubleInsurance};
+          if(best===null||hitEV>resultEV(best))best=makeResult(hitEV,hitInsurance);
+          if(canDouble&&(best===null||doubleEV>resultEV(best)))best=makeResult(doubleEV,doubleInsurance);
         }
         // Re-split non-ace pairs and, when enabled, aces. Both new hands
         // receive one card from the shared shoe before either hand is played.
@@ -1188,18 +1199,18 @@ const engine = (() => {
               const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
               const value=solveHands(resplitHands,index,afterSecond,left-2);
               if(value===null)return null;
-              resplitEV+=probability*value.ev;
-              resplitInsurance+=probability*value.insuranceProbability;
+              resplitEV+=probability*resultEV(value);
+              resplitInsurance+=probability*resultInsurance(value);
             }
           }
-          const resplitResult={ev:resplitEV,insuranceProbability:resplitInsurance};
-          best=best===null||resplitEV>best.ev?resplitResult:best;
+          const resplitResult=makeResult(resplitEV,resplitInsurance);
+          best=best===null||resplitEV>resultEV(best)?resplitResult:best;
         }
         playerStates.set(key,best);return best;
       }
       const left=counts.reduce((a,b)=>a+b,0);
       if(left<2)return null;
-      let splitResult={ev:0,insuranceProbability:0};
+      let splitEV=0,splitInsurance=0;
       for(let first=0;first<counts.length;first++)if(counts[first]){
         const firstProbability=counts[first]/left,afterFirst=add(counts,first),leftAfterFirst=left-1;
         const firstRaw=rankRaw(cards[0].r)+cardRaw(first),firstAces=rankAce(cards[0].r)+cardAce(first);
@@ -1217,11 +1228,11 @@ const engine = (() => {
           ];
           const value=solveHands(hands,0,afterSecond,left-2);
           if(value===null)return null;
-          splitResult.ev+=probability*value.ev;
-          splitResult.insuranceProbability+=probability*value.insuranceProbability;
+          splitEV+=probability*resultEV(value);
+          splitInsurance+=probability*resultInsurance(value);
         }
       }
-      return overflow?null:splitResult;
+      return overflow?null:{ev:splitEV,insuranceProbability:splitInsurance};
     }
     let raw=0,aces=0;
     for(const c of cards){raw+=c.r==='A'?1:rankValue(c.r);if(c.r==='A')aces++;}
