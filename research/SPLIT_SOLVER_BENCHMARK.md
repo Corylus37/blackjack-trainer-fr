@@ -31,7 +31,7 @@ The native prototype is compared against the JavaScript solver and finite-shoe p
 | Non-Ace re-split regression | 0.1573582050665382 |
 | Sequential three-hand finite-shoe regression | 1.3996031746031747 |
 
-These fixtures match the JavaScript/reference values within 1e-10. They validate these cases only, not every rules combination.
+These fixtures match the JavaScript/reference values within 1e-10. An additional finite-shoe four-hand fixture with two available non-Ace re-splits matches the JavaScript exact composition solver at EV **3.192460317460317**. These fixtures validate these cases only, not every rules combination.
 
 ## Full six-deck, three-hand computation
 
@@ -46,7 +46,7 @@ The native solver completed the six-deck pair-8 vs dealer-6 case with a three-ha
 
 This is a completed exact dynamic-programming result for the prototype's ENHC/S17/DAS/any-two-double model. It has not been independently cross-checked against a second full-shoe implementation; the differential tests above validate the implementation on tractable finite-shoe cases.
 
-The latest available completed CI log for the three-hand run (before the live-memo instrumentation was added) reports EV **0.39476350388923648**, **45,034,510** cumulative memo-miss states and **58,966 ms**. The earlier document's 17,800,598 states and 19,403 ms came from a different prior run and are superseded. The old run did not record the actual live memo occupancy, so it cannot establish a peak-memory figure. A fresh run is required to validate the new metrics. The three-hand full-shoe computation is a required CI step rather than a continue-on-error diagnostic.
+The latest completed CI run with the corrected live-memo accounting and the reduced three-hand cap reports EV **0.39476350388923648**, **45,034,510** cumulative memo-miss states, **9,932,413** peak live memo entries, **387,886,080 bytes** of allocated memo capacity and **66,622 ms**. The exact EV is unchanged from the prior full-shoe run. The three-hand cap is now 16 million states (four hands retain 32 million); the 9.93-million live peak stays below the reduced cap. The three-hand full-shoe computation is a required CI step rather than a continue-on-error diagnostic.
 
 ## Full six-deck, four-hand benchmark
 
