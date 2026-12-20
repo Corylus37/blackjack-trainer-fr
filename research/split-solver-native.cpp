@@ -217,7 +217,7 @@ private:
                 const bool natural=draws==1&&value==21;
                 const bool mustHit=value<17||(value==17&&soft&&rules_.h17);
                 if(value>21||natural||!mustHit) {
-                    const int outcome=value>21?1:natural?0:value-15;
+                    const int outcome=value>21?1:natural?0:value+2;
                     edges.push_back({rank,-1,outcome});
                     dealerMaxDraws_=std::max(dealerMaxDraws_,draws);
                 } else {
