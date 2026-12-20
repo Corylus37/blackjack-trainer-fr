@@ -1120,6 +1120,9 @@ const engine = (() => {
           if(compact&&dealerTotal<17)throw new Error('Compact dealer path exhausted before reaching 17');
           return terminalDealerOutcome(compact?dealerTotal-15:dealerTotal+2,compact);
         }
+        const highestSafeValue=soft?10:21-dealerTotal;
+        let canonicalBustCount=0;
+        if(highestSafeValue<10)for(let i=highestSafeValue;i<10;i++)canonicalBustCount+=cs[i];
         const memoSlot=dealerMemoFind(dealerTotal,soft,compact,canonicalBustCount,cs,highestSafeValue);
         if(memoSlot>0)return dealerMemoValues[memoSlot-1]-1;
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
