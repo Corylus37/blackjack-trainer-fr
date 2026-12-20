@@ -1203,8 +1203,8 @@ const engine = (() => {
               resplitInsurance+=probability*resultInsurance(value);
             }
           }
-          const resplitResult={ev:resplitEV,insuranceProbability:resplitInsurance};
-          best=best===null||resplitEV>best.ev?resplitResult:best;
+          const resplitResult=makeResult(resplitEV,resplitInsurance);
+          best=best===null||resplitEV>resultEV(best)?resplitResult:best;
         }
         playerStates.set(key,best);return best;
       }
