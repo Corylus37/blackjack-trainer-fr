@@ -941,13 +941,13 @@ static bool selfTestRecursivePartition() {
     rules.doubleAnyTwo=false;
     SplitSolver solver(8,6,counts,rules,2000000);
     const Result expected=solver.solve();
-    solver.setStateLimitForTesting(64);
+    solver.setStateLimitForTesting(32);
     const Result actual=solver.solve();
     if(solver.partitionRetries()==0) {
         std::cerr<<"recursive partition self-test did not trigger a retry\\n";
         return false;
     }
-    if(solver.peakPlayerStates()>64 || solver.totalPlayerStates()<solver.playerStates()
+    if(solver.peakPlayerStates()>32 || solver.totalPlayerStates()<solver.playerStates()
         || solver.discardedPlayerStates()>solver.totalPlayerStates()
         || solver.peakMemoAllocatedBytes()==0) {
         std::cerr<<"recursive partition resource metrics are inconsistent: peak="
