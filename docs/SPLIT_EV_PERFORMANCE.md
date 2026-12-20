@@ -215,3 +215,8 @@ Références complémentaires :
 - [Discussion technique sur CDZ- et CDP](https://www.blackjackinfo.com/community/threads/software-update-with-new-split-evs.22710/page-2)
 - [Limites pratiques des stratégies CDP/CDPN](https://www.blackjacktheforum.com/showthread.php?44513-Unplayable-splitting-strategies=)
 - [Code source MGP BJCA](https://github.com/Neurobaby/MGPs-BJ-CA) (licence BSD-3-Clause)
+
+
+## Recherche complémentaire — programmation rétrograde
+
+Une architecture BFS suivie d'une résolution rétrograde a été étudiée le 20 décembre 2026. Elle vise l'optimum global composition-dépendant, mais les graphes publiés atteignent plusieurs centaines de millions d'états et plusieurs gigaoctets. Le code de référence est sous GPL et son ordre de distribution après split doit être adapté. Aucun code externe n'a été repris et aucune modification du moteur de production n'est justifiée à ce stade. L'analyse et le plan de prototype sont consignés dans [SPLIT_EV_RETROGRADE_RESEARCH.md](SPLIT_EV_RETROGRADE_RESEARCH.md).
