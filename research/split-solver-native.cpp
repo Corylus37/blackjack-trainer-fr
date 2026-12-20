@@ -303,6 +303,22 @@ private:
         return value>=rules_.doubleMin&&value<=rules_.doubleMax;
     }
 
+    double otherHandsUpperBound(const std::vector<Hand>& hands,int currentIndex) const {
+        double bound=0;
+        const int left=cardsLeft(cs_);
+        for(int i=0;i<static_cast<int>(hands.size());i++)if(i!=currentIndex) {
+            const Hand& h=hands[i];
+            const int value=handTotal(h.raw,h.aces);
+            const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
+            const bool lockedCannotResplit=h.locked&&(h.pair!=1||!rules_.resplitAces||!canResplit);
+            if(h.done||value>=21||lockedCannotResplit)bound+=(value>21?-h.bet:h.bet);
+            else bound+=h.bet*(doubleAllowed(h)?2:1);
+        }
+        const int freeSlots=rules_.maxHands-static_cast<int>(hands.size());
+        if(freeSlots>0)bound+=freeSlots*(rules_.das?2:1);
+        return bound;
+    }
+
     PlayerKey makeKey(const std::vector<Hand>& hands,int index,const Counts& cs) const {
         PlayerKey key;
         for(int i=0;i<10;i++)key.counts[i]=static_cast<std::uint8_t>(cs[i]);
@@ -345,7 +361,6 @@ private:
         if(++playerStates_>maxStates_)throw std::runtime_error("player state budget exceeded");
 
         Hand& hand=hands[index];
-        const int value=handTotal(hand.raw,hand.aces);
         const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
         const bool aceLocked=hand.locked;
         Result best{-std::numeric_limits<double>::infinity(),0};
@@ -361,7 +376,7 @@ private:
         int bustCount=0;
         for(int i=0;i<10;i++)if(cs_[i]&&handTotal(hand.raw+cardRaw(i),hand.aces+cardAce(i))>21)bustCount+=cs_[i];
         const double bustProbability=left?static_cast<double>(bustCount)/left:1.0;
-        const double otherUpperBound=(rules_.maxHands-1)*(rules_.das?2:1);
+        const double otherUpperBound=otherHandsUpperBound(hands,index);
         const double doubleUpperBound=otherUpperBound+2*hand.bet*(1-2*bustProbability);
 
         if(!aceLocked&&canDouble&&doubleUpperBound>best.ev+1e-12) {
