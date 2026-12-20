@@ -632,6 +632,7 @@ assert.equal(oneCardLeftLockedEnhcAce.source,'table-split-unsupported','A locked
 E.setMaxSplitHands(4);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');E.setSplitAcesOneCard(true);E.setResplitAces(false);
 
 const splitReferenceScenarios=[
+  {name:'split 8s against six, ten-card remainder exercises exact dealer multiset DAG',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['2','3','4','5','6','7','8','9','10','A'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true},
   {name:'split 8s against six, dealer busts frequently',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'6',shoe:['10','J','Q','K','10','J'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:true},
   {name:'split 8s against ace with ENHC dealer natural risk',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'A',shoe:['10','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'hard-9-11',das:true},
   {name:'split 8s against ten with DAS disabled',pair:[{r:'8',s:'♠'},{r:'8',s:'♥'}],dealer:'10',shoe:['A','2','3','4','5','6'].map((r,i)=>({r,s:['♣','♦','♥','♠'][i%4]})),mode:'any-two',das:false},
