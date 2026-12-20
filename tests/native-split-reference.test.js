@@ -50,7 +50,27 @@ const eightDeckArgs=['0','8','6','2','1','1','0','0','1','2','11',...eightDeckCo
 const eightDeckNative=JSON.parse(execFileSync('/tmp/split-solver-native',eightDeckArgs,{encoding:'utf8'}));
 assert.ok(Math.abs(eightDeckNative.ev-eightDeckJs.values.split)<1e-10,
   'Native split EV must match JS exact eight-deck two-hand EV: '+eightDeckNative.ev+' vs '+eightDeckJs.values.split);
+
 console.log('Native split solver matches JS exact eight-deck two-hand EV:',eightDeckNative.ev);
+
+// A full shoe with an Ace up-card exercises the compact natural outcome and
+// the propagated exact insurance probability.
+E.setMaxSplitHands(2);
+const sixDeckAceCounts=Array(10).fill(24);sixDeckAceCounts[9]=96;
+sixDeckAceCounts[0]--;sixDeckAceCounts[7]-=2;
+const sixDeckAceShoe=[];
+suitIndex=0;
+for(let i=0;i<10;i++)for(let n=0;n<sixDeckAceCounts[i];n++)sixDeckAceShoe.push({r:valueRanks[i],s:suits[suitIndex++%4]});
+const sixDeckAceJs=E.recommendComposition(hand,'A',sixDeckAceShoe,'france');
+assert.equal(sixDeckAceJs.source,'split-composition','JS six-deck Ace-up split must be exact');
+const sixDeckAceArgs=['0','8','1','2','1','1','0','0','1','2','11',...sixDeckAceCounts.map(String)];
+const sixDeckAceNative=JSON.parse(execFileSync('/tmp/split-solver-native',sixDeckAceArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(sixDeckAceNative.ev-sixDeckAceJs.values.split)<1e-10,
+  'Native Ace-up split EV must match JS exact result: '+sixDeckAceNative.ev+' vs '+sixDeckAceJs.values.split);
+assert.ok(Math.abs(sixDeckAceNative.insuranceProbability-sixDeckAceJs.insuranceProbability)<1e-10,
+  'Native compact dealer memo must preserve exact insurance probability: '+sixDeckAceNative.insuranceProbability+' vs '+sixDeckAceJs.insuranceProbability);
+console.log('Native compact dealer memo matches exact Ace-up insurance probability:',sixDeckAceNative.insuranceProbability);
+
 
 
 E.setMaxSplitHands(3);
