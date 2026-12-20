@@ -56,7 +56,7 @@ The monolithic 128-, 160-, 224- and 240-million state budgets did not complete t
 
 ## Interpretation and limitations
 
-This does not prove that an exact four-hand solution is mathematically impossible. Earlier monolithic runs exceeded 240 million player states. The adaptive partitioned experiment first tries to share a memo across all second-card outcomes for each first card. If that exceeds 96 million states, it retries those second-card outcomes separately. Repeated states across partitions may be recomputed, increasing total work but reducing peak memo memory. This remains a diagnostic experiment, not a production setting.
+This does not prove that an exact four-hand solution is mathematically impossible. Earlier monolithic runs exceeded 240 million player states. The adaptive partitioned experiment shares memoized states while a subproblem remains within the 32-million-state budget. If a chance subtree exceeds that budget, it retries the subtree as independent exact outcome partitions, recursively if necessary. Repeated states across partitions may be recomputed, increasing total work but reducing peak memo memory. This remains a diagnostic experiment, not a production setting.
 
 The prototype currently models ENHC settlement. The partitioned memo reset changes only cache lifetime: each first-card branch is still solved exactly, and its weighted EV/insurance contribution is accumulated before moving to the next branch. It does not implement the hole-card/peek posterior, and it is not wired into the live-table solver or the browser application. No production integration is justified by these results.
 
