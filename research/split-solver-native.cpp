@@ -296,7 +296,7 @@ class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_)))),
+          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:32000000))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemoCompact_.reserve(1u<<16);
@@ -676,6 +676,8 @@ private:
                 return value;
             } catch(const PlayerStateBudgetExceeded&) {
                 ++partitionRetries_;
+                if(partitionRetries_%10000==0)
+                    std::cerr<<"recursive exact partitions completed: "<<partitionRetries_<<"\\n";
                 memo_.clear();
                 playerStates_=0;
                 Result value=childFn(true);
