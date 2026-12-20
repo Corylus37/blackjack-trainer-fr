@@ -1014,7 +1014,38 @@ const engine = (() => {
     function splitEVForPair(){
       const MAX_STATES=1000000;
       let states=0,overflow=false;
-      const playerStates=new Map();
+      // Fixed-width open-addressed player memo: two words for the exact
+      // shoe composition, one packed completed-hand multiset, and two words
+      // for ordered pending-hand descriptors. This avoids per-state strings.
+      const playerMemoCapacity=1<<Math.ceil(Math.log2(Math.max(1024,MAX_STATES*2)));
+      const playerMemoMask=playerMemoCapacity-1;
+      const playerMemoHashes=new Uint32Array(playerMemoCapacity);
+      const playerMemoWords=new Uint32Array(playerMemoCapacity*5);
+      const playerMemoValues=new Float64Array(playerMemoCapacity);
+      function playerMemoHash(a,b,c,d,e){
+        let hash=0x9e3779b9;
+        hash=Math.imul(hash^a,0x85ebca6b);
+        hash=Math.imul(hash^b,0xc2b2ae35);
+        hash=Math.imul(hash^c,0x27d4eb2f);
+        hash=Math.imul(hash^d,0x165667b1);
+        hash=Math.imul(hash^e,0xd3a2646c);
+        hash^=hash>>>16;hash=Math.imul(hash,0x7feb352d);
+        hash^=hash>>>15;hash=Math.imul(hash,0x846ca68b);
+        hash^=hash>>>16;
+        return hash>>>0||1;
+      }
+      function playerMemoFind(a,b,c,d,e,hash){
+        let slot=hash&playerMemoMask;
+        while(true){
+          const stored=playerMemoHashes[slot];
+          if(stored===0)return -(slot+1);
+          if(stored===hash){
+            const offset=slot*5;
+            if(playerMemoWords[offset]===a&&playerMemoWords[offset+1]===b&&playerMemoWords[offset+2]===c&&playerMemoWords[offset+3]===d&&playerMemoWords[offset+4]===e)return slot+1;
+          }
+          slot=(slot+1)&playerMemoMask;
+        }
+      }
       // Dealer states dominate the split search. Store their fixed-width keys
       // and encoded distribution slots in typed arrays instead of allocating
       // millions of short strings and Map entries.
@@ -1252,18 +1283,35 @@ const engine = (() => {
           else break;
         }
         if(index>=hands.length)return dealerJointEV(cs,dealerRaw,dealerAces,1,hands,cardsLeft);
-        // Completed hands are settlement-only; canonicalize their totals and wagers.
-        const completedKey=hands.slice(0,index).map(h=>String.fromCharCode(Math.min(total(h.raw,h.aces),22),h.bet)).sort().join('');
-        const pendingKey=hands.slice(index).map(h=>{
-          const value=total(h.raw,h.aces),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
+        // Pack the canonical state without allocating strings. Completed
+        // hand codes are sorted; pending descriptors remain in play order.
+        const c0=(cs[0])|((cs[1])<<6)|((cs[2])<<12)|((cs[3])<<18)|((cs[4])<<24);
+        const c1=(cs[5])|((cs[6])<<6)|((cs[7])<<12)|((cs[8])<<18)|((cs[9])<<24);
+        const completedCodes=[];
+        for(let i=0;i<index;i++)completedCodes.push((Math.min(total(hands[i].raw,hands[i].aces),22)<<2)|hands[i].bet);
+        completedCodes.sort((a,b)=>a-b);
+        let completedPacked=0;
+        for(let i=0;i<completedCodes.length;i++)completedPacked|=completedCodes[i]<<(i*7);
+        let pendingLow=0,pendingHigh=0;
+        for(let i=index;i<hands.length;i++){
+          const h=hands[i],value=Math.min(total(h.raw,h.aces),22),canResplit=hands.length<profile.maxSplitHands&&cardsLeft>=2;
           const lockedCannotResplit=h.locked&&(h.pairValue!==1||!profile.resplitAces||!canResplit);
-          if(h.done||value>=21||lockedCannotResplit)return String.fromCharCode(1,Math.min(value,22),0,0,h.bet,0,0);
-          const pair=h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;
-          const countKey=splitDoubleAllowed(h)||pair!==0?Math.min(h.count,3):0;
-          return String.fromCharCode(0,value,h.aces>0&&h.raw+10<=21?1:0,countKey,h.bet,pair,h.locked?1:0);
-        }).join('');
-        const key=String.fromCharCode(...cs,index,hands.length)+completedKey+pendingKey;
-        if(playerStates.has(key))return playerStates.get(key);
+          const terminal=!!h.done||value>=21||lockedCannotResplit;
+          const pair=!terminal&&h.pairValue!==null&&canResplit&&(h.pairValue!==1||profile.resplitAces)?h.pairValue:0;
+          const countKey=!terminal&&(splitDoubleAllowed(h)||pair!==0)?Math.min(h.count,3):0;
+          const soft=!terminal&&h.aces>0&&h.raw+10<=21?1:0;
+          const locked=!terminal&&h.locked?1:0;
+          const descriptor=(terminal?1<<15:0)|(value<<10)|(soft<<9)|(countKey<<7)|(h.bet<<5)|(pair<<1)|locked;
+          const pendingIndex=i-index;
+          if(pendingIndex===0)pendingLow=descriptor;
+          else if(pendingIndex===1)pendingLow|=descriptor<<16;
+          else if(pendingIndex===2)pendingHigh=descriptor;
+          else pendingHigh|=descriptor<<16;
+        }
+        const key0=c0>>>0,key1=c1>>>0,key2=completedPacked>>>0,key3=pendingLow>>>0,key4=pendingHigh>>>0;
+        const keyHash=playerMemoHash(key0,key1,key2,key3,key4);
+        const memoSlot=playerMemoFind(key0,key1,key2,key3,key4,keyHash);
+        if(memoSlot>0)return playerMemoValues[memoSlot-1];
         if(++states>MAX_STATES){overflow=true;splitStateLimitReached=true;return null;}
         const hand=hands[index];
         const left=cardsLeft;
@@ -1349,7 +1397,11 @@ const engine = (() => {
           const resplitResult=makeResult(resplitEV,resplitInsurance);
           best=best===null||resplitEV>resultEV(best)?resplitResult:best;
         }
-        playerStates.set(key,best);return best;
+        const storedSlot=playerMemoFind(key0,key1,key2,key3,key4,keyHash);
+        const slot=storedSlot>0?storedSlot-1:-storedSlot-1,offset=slot*5;
+        playerMemoHashes[slot]=keyHash;
+        playerMemoWords[offset]=key0;playerMemoWords[offset+1]=key1;playerMemoWords[offset+2]=key2;playerMemoWords[offset+3]=key3;playerMemoWords[offset+4]=key4;
+        playerMemoValues[slot]=best;return best;
       }
       const left=counts.reduce((a,b)=>a+b,0);
       if(left<2)return null;
