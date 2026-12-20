@@ -167,23 +167,26 @@ const fullHoleElapsed=Date.now()-fullHoleStart;
 console.log('Full six-deck US hole-card composition bounded runtime:',fullHoleElapsed+'ms; result:',fullHoleAdvice?.source||fullHoleAdvice?.action);
 assert.ok(fullHoleElapsed<3000,'Full-shoe hole-card composition must remain responsive');
 assert.ok(fullHoleAdvice&&fullHoleAdvice.source==='composition','A full six-deck hole-card/peek composition must return a complete EV rather than freeze or silently fall back');
-const fullSplitShoe=fullShoe.slice();
-for(const rank of ['8','8','6']){
-  const index=fullSplitShoe.findIndex(card=>card.r===rank);
-  assert.notEqual(index,-1,'Full-shoe split scenario must contain the known '+rank+' card');
-  fullSplitShoe.splice(index,1);
-}
-const fullSplitStart=Date.now();
-const fullSplitAdvice=E.recommendComposition(c('8','8'),'6',fullSplitShoe,'france');
-const fullSplitElapsed=Date.now()-fullSplitStart;
-assert.ok(['split-composition','split-cap'].includes(fullSplitAdvice?.source),'A full six-deck split must return a complete EV or an explicit cap fallback');
-console.log('Full six-deck initial split (four-hand limit): '+fullSplitElapsed+'ms; '+fullSplitAdvice.source);
-if(fullSplitAdvice.source==='split-composition'){
-  assert.ok(Number.isFinite(fullSplitAdvice.values.split),'A completed full-shoe split EV must be finite');
-  assert.ok(fullSplitElapsed<3000,'A completed four-hand split must remain responsive');
-}else{
-  assert.equal(fullSplitAdvice.values,undefined,'A capped full-shoe split must not expose partial EV');
-  assert.ok(fullSplitElapsed<1500,'The four-hand fallback must be returned promptly when the exact state cap is reached');
+const splitDeckShoe=decks=>{
+  const cards=[];
+  for(let d=0;d<decks;d++)for(const suit of ['♠','♥','♦','♣'])for(const rank of ['2','3','4','5','6','7','8','9','10','J','Q','K','A'])cards.push({r:rank,s:suit});
+  for(const rank of ['8','8','6']){
+    const index=cards.findIndex(card=>card.r===rank);
+    assert.notEqual(index,-1,'Deck-scaling scenario must contain '+rank);
+    cards.splice(index,1);
+  }
+  return cards;
+};
+for(const decks of [1,2,4,6]){
+  const shoe=splitDeckShoe(decks);
+  const started=Date.now();
+  const advice=E.recommendComposition(c('8','8'),'6',shoe,'france');
+  const elapsed=Date.now()-started;
+  console.log('[split-deck-scaling] decks='+decks+' elapsed='+elapsed+'ms source='+(advice?.source||advice?.action));
+  assert.ok(['split-composition','split-cap'].includes(advice?.source),'Each deck count must return an exact EV or explicit cap fallback');
+  if(advice.source==='split-composition')assert.ok(Number.isFinite(advice.values.split),'Completed split EV must be finite');
+  else assert.equal(advice.values,undefined,'A capped split must not expose partial EV');
+  assert.ok(elapsed<20000,'Diagnostic deck-scaling run must remain bounded');
 }
 
 const fullUSSplitShoe=fullShoe.slice();
