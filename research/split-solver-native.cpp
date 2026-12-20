@@ -664,7 +664,6 @@ private:
 
     Result solveHands(std::vector<Hand>& hands,int index,bool isolateOutcomes=false) {
         const int left=cardsLeft(cs_);
-        std::size_t partitionLocalStates=0;
         while(index<static_cast<int>(hands.size())) {
             const Hand& h=hands[index];
             const int value=handTotal(h.raw,h.aces);
