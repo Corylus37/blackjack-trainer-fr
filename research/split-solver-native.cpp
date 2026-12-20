@@ -865,7 +865,7 @@ private:
 
 static bool selfTestRecursivePartition() {
     Counts counts{};
-    counts[3]=counts[4]=counts[5]=counts[6]=1; // Four-card finite shoe forces short, reproducible draw branches.
+    counts[3]=counts[4]=counts[5]=1; // Three-card finite shoe forces a bounded, reproducible retry.
     Rules rules;
     rules.maxHands=2;
     rules.das=true;
