@@ -1319,8 +1319,10 @@ const engine = (() => {
         const aceLocked=!!hand.locked;
         let best=null;
         if(!aceLocked){
-          const stood=hands.slice();stood[index]={...hand,done:true};
-          best=solveHands(stood,index+1,cs,cardsLeft);
+          const wasDone=hand.done;
+          hand.done=true;
+          best=solveHands(hands,index+1,cs,cardsLeft);
+          hand.done=wasDone;
           if(best===null)return null;
         }
         if(left&&!aceLocked){
@@ -1336,12 +1338,12 @@ const engine = (() => {
           // stronger lower bound and safely prune the more expansive hit tree.
           if(canDouble&&doubleUpperBound>resultEV(best)+1e-12){
             let doubleEV=0,doubleInsurance=0;
+            const oldRaw=hand.raw,oldAces=hand.aces,oldCount=hand.count,oldBet=hand.bet,oldDone=hand.done,oldPair=hand.pairValue;
             for(let i=0;i<cs.length;i++)if(cs[i]){
-              const probability=cs[i]/left,nextCounts=add(cs,i);
-              const nextRaw=hand.raw+cardRaw(i),nextAces=hand.aces+cardAce(i),nextTotal=total(nextRaw,nextAces);
-              const nextHand={raw:nextRaw,aces:nextAces,count:hand.count+1,bet:hand.bet*2,done:true,pairValue:null};
-              const doubledHands=hands.slice();doubledHands[index]=nextHand;
-              const doubleValue=solveHands(doubledHands,index+1,nextCounts,cardsLeft-1);
+              const probability=cs[i]/left,nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i);
+              cs[i]--;hand.raw=nextRaw;hand.aces=nextAces;hand.count=oldCount+1;hand.bet=oldBet*2;hand.done=true;hand.pairValue=null;
+              const doubleValue=solveHands(hands,index+1,cs,cardsLeft-1);
+              cs[i]++;hand.raw=oldRaw;hand.aces=oldAces;hand.count=oldCount;hand.bet=oldBet;hand.done=oldDone;hand.pairValue=oldPair;
               if(doubleValue===null)return null;
               doubleEV+=probability*resultEV(doubleValue);
               doubleInsurance+=probability*resultInsurance(doubleValue);
@@ -1351,12 +1353,12 @@ const engine = (() => {
           const hitUpperBound=otherUpperBound+hand.bet*(1-2*bustProbability);
           if(hitUpperBound>resultEV(best)+1e-12){
             let hitEV=0,hitInsurance=0;
+            const oldRaw=hand.raw,oldAces=hand.aces,oldCount=hand.count,oldBet=hand.bet,oldDone=hand.done,oldPair=hand.pairValue;
             for(let i=0;i<cs.length;i++)if(cs[i]){
-              const probability=cs[i]/left,nextCounts=add(cs,i);
-              const nextRaw=hand.raw+cardRaw(i),nextAces=hand.aces+cardAce(i),nextTotal=total(nextRaw,nextAces);
-              const nextHand={raw:nextRaw,aces:nextAces,count:hand.count+1,bet:hand.bet,done:nextTotal>=21,pairValue:null};
-              const hitHands=hands.slice();hitHands[index]=nextHand;
-              const hitValue=solveHands(hitHands,nextHand.done?index+1:index,nextCounts,cardsLeft-1);
+              const probability=cs[i]/left,nextRaw=oldRaw+cardRaw(i),nextAces=oldAces+cardAce(i),nextTotal=total(nextRaw,nextAces);
+              cs[i]--;hand.raw=nextRaw;hand.aces=nextAces;hand.count=oldCount+1;hand.bet=oldBet;hand.done=nextTotal>=21;hand.pairValue=null;
+              const hitValue=solveHands(hands,hand.done?index+1:index,cs,cardsLeft-1);
+              cs[i]++;hand.raw=oldRaw;hand.aces=oldAces;hand.count=oldCount;hand.bet=oldBet;hand.done=oldDone;hand.pairValue=oldPair;
               if(hitValue===null)return null;
               hitEV+=probability*resultEV(hitValue);
               hitInsurance+=probability*resultInsurance(hitValue);
@@ -1370,10 +1372,12 @@ const engine = (() => {
         const canResplit=hand.count===2&&hand.pairValue!==null&&(!acePairNow||profile.resplitAces)&&hands.length<profile.maxSplitHands;
         if(canResplit&&left>=2){
           let resplitEV=0,resplitInsurance=0;
+          const originalHand=hand,firstHand={},secondHand={};
           for(let first=0;first<cs.length;first++)if(cs[first]){
-            const pFirst=cs[first]/left,afterFirst=add(cs,first),leftAfterFirst=left-1;
-            for(let second=0;second<afterFirst.length;second++)if(afterFirst[second]){
-              const probability=pFirst*(afterFirst[second]/leftAfterFirst),afterSecond=add(afterFirst,second);
+            const pFirst=cs[first]/left,leftAfterFirst=left-1;
+            cs[first]--;
+            for(let second=0;second<cs.length;second++)if(cs[second]){
+              const probability=pFirst*(cs[second]/leftAfterFirst);
               const firstValue=cardRaw(first),secondValue=cardRaw(second);
               const aceSplit=hand.pairValue===1;
               const firstRaw=hand.pairValue+firstValue,secondRaw=hand.pairValue+secondValue;
@@ -1383,14 +1387,18 @@ const engine = (() => {
               const lockFirst=aceSplit&&profile.splitAcesOneCard,lockSecond=aceSplit&&profile.splitAcesOneCard;
               const firstCanResplit=aceSplit&&firstPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
               const secondCanResplit=aceSplit&&secondPair&&profile.resplitAces&&hands.length+1<profile.maxSplitHands;
-              const firstHand={raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null};
-              const secondHand={raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null};
-              const resplitHands=hands.slice();resplitHands.splice(index,1,firstHand,secondHand);
-              const value=solveHands(resplitHands,index,afterSecond,left-2);
-              if(value===null)return null;
+              Object.assign(firstHand,{raw:firstRaw,aces:firstAces,count:2,bet:hand.bet,done:lockFirst?!firstCanResplit:firstTotal>=21,locked:lockFirst,pairValue:firstPair?hand.pairValue:null});
+              Object.assign(secondHand,{raw:secondRaw,aces:secondAces,count:2,bet:hand.bet,done:lockSecond?!secondCanResplit:secondTotal>=21,locked:lockSecond,pairValue:secondPair?hand.pairValue:null});
+              cs[second]--;
+              hands.splice(index,1,firstHand,secondHand);
+              const value=solveHands(hands,index,cs,left-2);
+              hands.splice(index,2,originalHand);
+              cs[second]++;
+              if(value===null){cs[first]++;return null;}
               resplitEV+=probability*resultEV(value);
               resplitInsurance+=probability*resultInsurance(value);
             }
+            cs[first]++;
           }
           const resplitResult=makeResult(resplitEV,resplitInsurance);
           best=best===null||resplitEV>resultEV(best)?resplitResult:best;
