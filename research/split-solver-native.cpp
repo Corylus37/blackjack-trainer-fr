@@ -295,10 +295,13 @@ static bool selfTestMemoClear() {
             keys[item].packed[0]=static_cast<std::uint8_t>(cycle+1);
             keys[item].packed[1]=static_cast<std::uint8_t>(item);
             memo.insert(keys[item],{static_cast<double>(cycle*16+item),0.0});
+            if(memo.size()!=static_cast<std::size_t>(item+1))return false;
         }
+        if(memo.size()!=keys.size())return false;
         for(int item=0;item<static_cast<int>(keys.size());item++)
             if(!memo.find(keys[item],value)||value.ev!=cycle*16+item)return false;
         memo.clear();
+        if(memo.size()!=0)return false;
         for(const auto& key:keys)if(memo.find(key,value))return false;
     }
     return true;
