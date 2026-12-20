@@ -19,3 +19,18 @@ assert.ok(Number.isFinite(native.ev),'Native split EV must be finite');
 assert.ok(Math.abs(native.ev-js.values.split)<1e-10,
   'Native split EV must match the JS exact solver: '+native.ev+' vs '+js.values.split);
 console.log('Native split solver matches JS exact small-shoe EV:',native.ev);
+
+E.setMaxSplitHands(2);
+const sixDeckCounts=Array(10).fill(24);sixDeckCounts[9]=96;
+sixDeckCounts[7]-=2;sixDeckCounts[5]--;
+const sixDeckShoe=[];
+const valueRanks=['A','2','3','4','5','6','7','8','9','10'];
+let suitIndex=0;
+for(let i=0;i<10;i++)for(let n=0;n<sixDeckCounts[i];n++)sixDeckShoe.push({r:valueRanks[i],s:['♠','♥','♦','♣'][suitIndex++%4]});
+const sixDeckJs=E.recommendComposition(hand,'6',sixDeckShoe,'france');
+assert.equal(sixDeckJs.source,'split-composition','JS two-hand six-deck split must be exact');
+const sixDeckArgs=['0','8','6','2','1','1','0','0','1','2','11',...sixDeckCounts.map(String)];
+const sixDeckNative=JSON.parse(execFileSync('/tmp/split-solver-native',sixDeckArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(sixDeckNative.ev-sixDeckJs.values.split)<1e-10,
+  'Native split EV must match JS exact six-deck two-hand EV: '+sixDeckNative.ev+' vs '+sixDeckJs.values.split);
+console.log('Native split solver matches JS exact six-deck two-hand EV:',sixDeckNative.ev);
