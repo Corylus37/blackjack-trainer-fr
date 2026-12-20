@@ -318,7 +318,7 @@ class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:32000000))),
+          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:32000000)))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemoCompact_.reserve(1u<<16);
