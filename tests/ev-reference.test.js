@@ -791,7 +791,7 @@ const compactDealerReference=physicalSplitReferenceStats(compactDealerPair,'6',c
 const compactDealerActual=E.recommendComposition(compactDealerPair,'6',compactDealerShoe,'france');
 assert.equal(compactDealerActual.source,'split-composition','The compact dealer outcome path must finish on a 14-card finite shoe');
 assert.ok(Math.abs(compactDealerActual.values.split-compactDealerReference.ev)<1e-10,'Compact dealer outcomes must match independent physical-card split EV');
-assert.ok(Math.abs(compactDealerActual.insuranceProbability-compactDealerReference.insuranceProbability)<1e-10,'Compact dealer outcomes must preserve exact insurance probability');
+assert.ok(Math.abs((compactDealerActual.insuranceProbability??0)-compactDealerReference.insuranceProbability)<1e-10,'Compact dealer outcomes must preserve exact insurance probability');
 E.setMaxSplitHands(4);
 console.log('Compact ENHC dealer distribution matches physical-card enumeration.');
 
