@@ -20,6 +20,7 @@ struct Rules {
     bool splitAcesOneCard = true;
     bool resplitAces = false;
     bool h17 = false;
+    bool doubleAnyTwo = true;
     int doubleMin = 2;
     int doubleMax = 11;
 };
@@ -111,8 +112,8 @@ public:
                 const int firstTotal=handTotal(firstRaw,firstAces), secondTotal=handTotal(secondRaw,secondAces);
                 const bool firstPair=cardRaw(first)==pairValue_, secondPair=cardRaw(second)==pairValue_;
                 const bool lock=aceSplit&&rules_.splitAcesOneCard;
-                const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=0;
-                const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=0;
+                const bool firstCanResplit=lock&&firstPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
+                const bool secondCanResplit=lock&&secondPair&&rules_.resplitAces&&rules_.maxHands>2&&cardsLeft(cs_)>=2;
                 std::vector<Hand> hands(2);
                 hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
                 hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
@@ -248,6 +249,7 @@ private:
     bool doubleAllowed(const Hand& h) const {
         if(!rules_.das||h.count!=2||h.bet!=1)return false;
         const int value=handTotal(h.raw,h.aces);
+        if(rules_.doubleAnyTwo)return true;
         if(handSoft(h.raw,h.aces))return false;
         return value>=rules_.doubleMin&&value<=rules_.doubleMax;
     }
