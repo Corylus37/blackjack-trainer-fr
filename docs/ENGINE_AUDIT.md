@@ -140,3 +140,14 @@ Un essai CI a augmenté temporairement les plafonds des quatre solveurs de sépa
 ### Expérience de sortie anticipée des états terminaux (20 décembre 2026)
 
 Les quatre solveurs de séparation ont été testés avec un budget ne comptant que les états qui développent encore la récursion. Les règlements terminaux sont calculés directement et mutualisés sans inclure la composition du sabot dans leur clé de règlement. La CI complète et les références physiques indépendantes passent. Les scénarios complets six jeux atteignent néanmoins toujours le plafond de 250 000 états (environ 705 ms ENHC et 1 062 ms hole-card/peek sur le runner mesuré). Cette variante n'est pas intégrée : elle ne supprime pas le fallback et aucun gain de performance n'est établi. Le moteur livré conserve le plafond et le comportement de repli existants.
+
+
+### Optimisation ciblée du solveur ENHC de séparation initiale (20 décembre 2026)
+
+La CI valide une optimisation exacte du solveur ENHC S17 de séparation initiale : distributions compactes lorsque la profondeur du sabot le permet, transitions terminales résolues directement, regroupement des cartes immédiatement bustantes sur les mains dures, récursion en place et stockage des distributions dans des blocs typés. Une référence physique indépendante sur sabot fini valide le vecteur compact et l'assurance à \(10^{-10}\).
+
+Le budget est adapté à la limite de mains configurée : 250 000 états pour une limite de quatre mains ou plus, 1 000 000 en dessous. Sur six jeux, 8,8 contre 6 :
+- limite de quatre mains : fallback explicite split-cap en 670 ms, sans EV partielle ;
+- limite de deux mains : EV complète split-composition en 2 822 ms sur le runner CI.
+
+Le solveur hole-card/peek reste distinct et conserve son fallback sur le scénario complet six jeux (922 ms). Le profil France par défaut, limité à quatre mains dans cette configuration, ne dispose donc toujours pas d'EV complète pour ce cas extrême. La modification améliore le périmètre deux mains sans revendiquer que le chantier du solveur de split est terminé. Les références physiques et la suite CI complète passent ; il ne s'agit pas d'une certification indépendante.

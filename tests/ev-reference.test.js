@@ -777,7 +777,24 @@ const enhcSplitActual=E.recommendComposition(enhcSplitPair,'A',enhcSplitShoe,'fr
 assert.equal(enhcSplitActual.action,'split','The finite-shoe 2,2 vs A case selects the exact split policy');
 assert.ok(Math.abs(enhcSplitActual.values.split-enhcSplitReference.ev)<1e-10,'ENHC split EV must match independent physical-card enumeration');
 assert.ok(Math.abs(enhcSplitActual.insuranceProbability-enhcSplitReference.insuranceProbability)<1e-10,'ENHC split insurance probability must match independent physical-card enumeration');
+
 console.log('ENHC split insurance physical-reference test passed.');
+
+// The compact seven-outcome dealer vector is valid once at least twelve
+// cards remain: even the longest possible H17 dealer path terminates within
+// twelve draws, so a six-outcome-under-17 tail is impossible. Compare the
+// compact path against the independent physical-card split recursion.
+const compactDealerPair=[{r:'8',s:'♠'},{r:'8',s:'♥'}];
+const compactDealerShoe=Array.from({length:14},(_,i)=>({r:'10',s:['♣','♦','♥','♠'][i%4]}));
+E.setMaxSplitHands(2);E.setDoubleAfterSplit(true);E.setDoubleMode('any-two');
+const compactDealerReference=physicalSplitReferenceStats(compactDealerPair,'6',compactDealerShoe,'any-two',true,2);
+const compactDealerActual=E.recommendComposition(compactDealerPair,'6',compactDealerShoe,'france');
+assert.equal(compactDealerActual.source,'split-composition','The compact dealer outcome path must finish on a 14-card finite shoe');
+assert.ok(Math.abs(compactDealerActual.values.split-compactDealerReference.ev)<1e-10,'Compact dealer outcomes must match independent physical-card split EV');
+assert.ok(Math.abs((compactDealerActual.insuranceProbability??0)-compactDealerReference.insuranceProbability)<1e-10,'Compact dealer outcomes must preserve exact insurance probability');
+E.setMaxSplitHands(4);
+console.log('Compact ENHC dealer distribution matches physical-card enumeration.');
+
 
 
 // Finite-shoe ENHC split-ace insurance regression: after two one-card split

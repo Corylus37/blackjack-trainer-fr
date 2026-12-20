@@ -100,3 +100,29 @@ La CI complète passe, y compris les références physiques indépendantes, les 
 Les durées varient selon le runner et ne sont pas des garanties. Le fait que le plafond soit encore atteint après exclusion des états terminaux indique que ceux-ci ne constituent pas le levier suffisant : le volume des états non terminaux reste lui-même supérieur au budget. La variante n'est pas fusionnée, car elle ne rend pas les EV complètes disponibles et n'établit pas de gain de performance par rapport à la référence.
 
 **Décision :** conserver le moteur de `main` et le plafond de 250 000 états. Les prochaines optimisations doivent réduire les états non terminaux réellement distincts, pas simplement modifier leur comptabilisation.
+
+
+### Optimisation ENHC exacte à budget différencié — 20 décembre 2026
+
+Une nouvelle variante du solveur de séparation initial ENHC S17 a été testée et validée par la CI complète. Elle combine plusieurs optimisations exactes :
+
+- clé de distribution compacte, sans tableau temporaire de comptages ;
+- mutation/restauration en place des comptages pendant la récursion ;
+- vecteur de sept issues (naturel, bust, 17 à 21) lorsque le nombre de cartes restantes garantit que le croupier ne peut pas épuiser le sabot avant de terminer ; les sabots plus courts conservent le vecteur complet ;
+- résolution directe des tirages qui conduisent immédiatement au bust, au naturel ou à l'arrêt, sans créer d'état récursif terminal ;
+- regroupement dans la clé des seules cartes qui provoqueraient immédiatement un bust sur une main dure ;
+- stockage des distributions dans des blocs typés alloués à la demande, au lieu d'un objet typed-array par état.
+
+Le seuil de douze cartes pour le vecteur compact est conservateur : l'énumération des transitions possibles du croupier donne au plus douze tirages avant arrêt en H17, et onze en S17. Le test physique dédié vérifie le chemin compact sur un sabot fini de quatorze cartes, avec douze cartes disponibles au début du jeu du croupier. L'EV de split et la probabilité d'assurance sont comparées à l'énumération indépendante sur cartes physiques, avec tolérance de \(10^{-10}\).
+
+**Budget et résultats mesurés sur le runner CI :**
+
+| Configuration | Résultat | Durée |
+|---|---|---:|
+| Six jeux, ENHC, 8,8 contre 6, limite de quatre mains | split-cap, sans EV partielle | 670 ms |
+| Même situation, limite de deux mains | split-composition, EV finie calculée par le DP exact | 2 822 ms |
+| Six jeux, hole-card/peek, split initial | split-cap, solveur distinct inchangé | 922 ms |
+
+Le plafond ENHC est donc différencié : 250 000 états lorsque la limite configurée est de quatre mains ou plus, et 1 000 000 lorsque la limite est inférieure à quatre. Ce choix garde le fallback quatre mains rapide tout en permettant le calcul exact du scénario deux mains dans le budget de réactivité testé. Les durées CI dépendent du runner et ne sont pas des garanties sur tous les appareils.
+
+**Limite importante :** le cas complet à quatre mains du profil France reste plafonné et n'affiche aucune EV de split. Cette modification ne résout donc pas encore le cas maximal du profil français par défaut. Elle ne modifie ni les règles, ni les probabilités, ni les résultats de règlement ; aucune approximation n'est présentée comme exacte. Le solveur hole-card et le solveur de table en cours de manche ne sont pas remplacés par cette optimisation.
