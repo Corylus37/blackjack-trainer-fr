@@ -1011,7 +1011,7 @@ const engine = (() => {
     }
     let splitStateLimitReached=false;
     function splitEVForPair(){
-      const MAX_STATES=1250000;
+      const MAX_STATES=profile.maxSplitHands>=4?2000000:1250000;
       let states=0,overflow=false;
       const playerStates=new Map(),dealerOutcomeMemo=new Map();
       const compactOutcomeChunks=[],fullOutcomeChunks=[];
