@@ -664,6 +664,7 @@ private:
 
     Result solveHands(std::vector<Hand>& hands,int index,bool isolateOutcomes=false) {
         const int left=cardsLeft(cs_);
+        std::size_t partitionLocalStates=0;
         while(index<static_cast<int>(hands.size())) {
             const Hand& h=hands[index];
             const int value=handTotal(h.raw,h.aces);
@@ -690,31 +691,21 @@ private:
         auto evaluateChild=[&](auto&& childFn)->Result {
             if(!isolateOutcomes)return childFn(false);
             clearMemo();
-            try {
-                Result value=childFn(false);
-                return value;
-            } catch(const PlayerStateBudgetExceeded&) {
+            try { return childFn(false); }
+            catch(const PlayerStateBudgetExceeded&) {
                 notePartitionRetry();
-                memo_.clear();
-                playerStates_=0;
-                Result value=childFn(true);
-                return value;
+                clearMemo();
+                return childFn(true);
             }
         };
         auto evaluateChance=[&](auto&& evaluateAll)->Result {
             if(!isolateOutcomes)return evaluateAll(false);
             clearMemo();
-            try {
-                Result value=evaluateAll(false);
-                isolatedStates+=playerStates_;
-                return value;
-            } catch(const PlayerStateBudgetExceeded&) {
+            try { return evaluateAll(false); }
+            catch(const PlayerStateBudgetExceeded&) {
                 notePartitionRetry();
-                memo_.clear();
-                playerStates_=0;
-                Result value=evaluateAll(true);
-                isolatedStates+=playerStates_;
-                return value;
+                clearMemo();
+                return evaluateAll(true);
             }
         };
         const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
