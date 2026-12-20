@@ -215,6 +215,20 @@ private:
     }
 };
 
+static bool selfTestMemoEpoch() {
+    PlayerMemo memo(32,false);
+    Result value{};
+    for(int cycle=0;cycle<20;cycle++) {
+        CompactPlayerKey key{};
+        key.packed[0]=static_cast<std::uint8_t>(cycle+1);
+        memo.insert(key,{static_cast<double>(cycle),0.0});
+        if(!memo.find(key,value)||value.ev!=cycle)return false;
+        memo.clear();
+        if(memo.find(key,value))return false;
+    }
+    return true;
+}
+
 class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
@@ -741,8 +755,8 @@ private:
 
 int main(int argc,char** argv) {
     if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
-        if(!selfTestDepletionRank()||!selfTestHandCardBound()){std::cerr<<"native memo-key bound self-test failed\\n";return 1;}
-        std::cout<<"Combinatorial depletion rank and exhaustive 19-card hand bound passed.\\n";
+        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoEpoch()){std::cerr<<"native memo-key bound self-test failed\\n";return 1;}
+        std::cout<<"Combinatorial rank, 19-card hand bound and memo-generation tests passed.\\n";
         return 0;
     }
     int decks=6,pair=8,up=6;
