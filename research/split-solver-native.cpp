@@ -17,7 +17,7 @@
 
 using Counts = std::array<int, 10>;
 
-// At most 58 player cards can be drawn after the original pair and dealer
+// At most 74 player cards can be drawn after the original pair and dealer
 // upcard: at most four split hands, each with at most 19 cards. The maximum is reached from pair 2 plus an Ace: draw seven
 // more Aces to soft 20, a 2 to become hard 12, then nine Aces to reach 21.
 // The two original pair cards are already absent from the initial shoe, so
