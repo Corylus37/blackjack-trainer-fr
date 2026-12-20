@@ -7,12 +7,12 @@
 
 The prototype uses a clean-room C++ implementation, an open-addressed transposition table, finite-shoe dealer-state memoization, and an exact two-card replacement draw for each split.
 
-The player memo key is now packed into 10 bytes (80 bits):
-- a 42-bit collision-free combinatorial rank of the ten-rank depletion vector, bounded by 74 player draws after the initial pair and dealer upcard;
+The player memo key is now packed into 11 bytes (81 used bits):
+- a 43-bit collision-free combinatorial rank of the ten-rank depletion vector, bounded by 78 player draws after the initial pair and dealer upcard;
 - four 9-bit descriptors, using 36 bits for completed/pending hand state;
 - a two-bit active-hand index. The hand count is inferred from the number of nonzero descriptors, which is safe because every live hand has a total of at least two.
 
-The 74-card depletion bound follows from a maximum of 19 cards per split hand (four hands = 76 cards, less the two original pair cards already absent from the starting shoe). The 19-card maximum is attained by a pair 2 receiving an Ace, drawing seven more Aces to soft 20, a 2 to convert to hard 12, then nine Aces to reach 21. The rank maps a depletion vector to a ten-separator combination in an 84-position stars-and-bars space; its colex rank is the sum of binomial coefficients. C++ self-tests exhaustively check all vectors with total depletion up to four (1,001 vectors), verify the rank boundary, reject 75 cards, independently enumerate the maximum number of cards in any non-Ace split hand (19), and exercise memo-generation resets across more than one epoch cycle. Pending hands do not store a wager bit because a doubled hand is immediately moved to the completed prefix; completed descriptors use that bit in the same slot used for the pending `count == 2` predicate.
+The 78-card depletion bound follows from a maximum of 20 cards per split hand when split Aces may be played normally (four hands = 80 cards, less the two original pair cards already absent from the starting shoe). The 20-card maximum is attained by a pair Ace receiving an Ace, drawing eight more Aces to soft 20, a 2 to convert to hard 12, then nine Aces to reach 21. The one-card-after-split-Aces rule is stricter. The rank maps a depletion vector to a ten-separator combination in an 88-position stars-and-bars space; its colex rank is the sum of binomial coefficients. C++ self-tests exhaustively check all vectors with total depletion up to four (1,001 vectors), verify the rank boundary, reject 79 cards, independently enumerate the maximum number of cards in any non-Ace split hand (19), and exercise memo-generation resets across more than one epoch cycle. Pending hands do not store a wager bit because a doubled hand is immediately moved to the completed prefix; completed descriptors use that bit in the same slot used for the pending `count == 2` predicate.
 
 Completed hands may be canonicalized because their order no longer affects future decisions. The order of all pending hands is retained. A prior attempt to sort pending hands produced an independent physical-card EV mismatch; future-hand order is not discarded.
 
