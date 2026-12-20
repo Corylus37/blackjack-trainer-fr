@@ -376,6 +376,7 @@ public:
             }
         }
         playerStates_=totalPlayerStates_;
+        totalPlayerStates_=discardedPlayerStates_+totalPlayerStates;
         peakPlayerStates_=peakPlayerStates;
         discardedPlayerStates_=discardedPlayerStates;
         return total;
