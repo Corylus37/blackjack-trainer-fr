@@ -18,13 +18,13 @@
 using Counts = std::array<int, 10>;
 
 // At most 58 player cards can be drawn after the original pair and dealer
-// upcard: at most four split hands, each with at most 15 cards. The 15-card
-// maximum is reached by building hard 12 with six cards, then drawing nine
-// Aces counted as one. The two original pair cards are already absent from
-// the initial shoe, so at most 60 - 2 = 58 additional cards are depleted.
+// upcard: at most four split hands, each with at most 19 cards. The maximum is reached from pair 2 plus an Ace: draw seven
+// more Aces to soft 20, a 2 to become hard 12, then nine Aces to reach 21.
+// The two original pair cards are already absent from the initial shoe, so
+// at most 4 * 19 - 2 = 74 additional cards are depleted.
 constexpr auto makeBinomialTable() {
-    std::array<std::array<std::uint64_t,11>,68> table{};
-    for(int n=0;n<68;n++) {
+    std::array<std::array<std::uint64_t,11>,84> table{};
+    for(int n=0;n<84;n++) {
         table[n][0]=1;
         for(int k=1;k<=10&&k<=n;k++)
             table[n][k]=(k==n)?1:table[n-1][k-1]+table[n-1][k];
@@ -32,7 +32,7 @@ constexpr auto makeBinomialTable() {
     return table;
 }
 constexpr auto BINOMIAL=makeBinomialTable();
-constexpr int MAX_PLAYER_DEPLETION=58;
+constexpr int MAX_PLAYER_DEPLETION=74;
 
 static std::uint64_t rankDepletion(const Counts& drawn) {
     int prefix=0;
@@ -40,7 +40,7 @@ static std::uint64_t rankDepletion(const Counts& drawn) {
     for(int i=0;i<10;i++) {
         if(drawn[i]<0)throw std::logic_error("negative player depletion count");
         prefix+=drawn[i];
-        if(prefix>MAX_PLAYER_DEPLETION)throw std::logic_error("player depletion exceeded proven 58-card bound");
+        if(prefix>MAX_PLAYER_DEPLETION)throw std::logic_error("player depletion exceeded proven 74-card bound");
         const int separator=prefix+i;
         rank+=BINOMIAL[separator][i+1];
     }
@@ -64,10 +64,10 @@ static bool selfTestDepletionRank() {
         return true;
     };
     if(!enumerate(0,4)||visited!=1001)return false;
-    drawn.fill(0);drawn[0]=58;
+    drawn.fill(0);drawn[0]=74;
     const auto boundary=rankDepletion(drawn);
-    if(boundary>=BINOMIAL[67][10]+BINOMIAL[67][9])return false;
-    drawn[0]=59;
+    if(boundary>=BINOMIAL[83][10]+BINOMIAL[83][9])return false;
+    drawn[0]=75;
     try { (void)rankDepletion(drawn); return false; }
     catch(const std::logic_error&) {}
     return true;
@@ -486,11 +486,12 @@ private:
             statePacked|=static_cast<std::uint64_t>(descriptors[i])<<(10*i);
         statePacked|=static_cast<std::uint64_t>(index)<<40;
         statePacked|=static_cast<std::uint64_t>(hands.size()-1)<<42;
-        // The combinatorial depletion rank fits in 40 bits; the hand state
-        // occupies 44 bits. Pack the two values contiguously into 11 bytes.
+        // The combinatorial depletion rank fits in 42 bits; the hand state
+        // occupies 44 bits. Pack the 86 used bits contiguously into 11 bytes.
         for(int i=0;i<5;i++)key.packed[i]=static_cast<std::uint8_t>(drawnPacked>>(8*i));
-        key.packed[5]=static_cast<std::uint8_t>(statePacked);
-        for(int i=0;i<5;i++)key.packed[6+i]=static_cast<std::uint8_t>(statePacked>>(8*(i+1)));
+        key.packed[5]=static_cast<std::uint8_t>(((drawnPacked>>40)&0x03)|((statePacked&0x3f)<<2));
+        const std::uint64_t stateTail=statePacked>>6;
+        for(int i=0;i<5;i++)key.packed[6+i]=static_cast<std::uint8_t>(stateTail>>(8*i));
         return key;
     }
 
