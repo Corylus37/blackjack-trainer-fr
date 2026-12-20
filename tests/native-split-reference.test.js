@@ -6,6 +6,7 @@ E.setMaxSplitHands(2);
 E.setDoubleAfterSplit(true);
 E.setDoubleMode('any-two');
 
+const suits=['♠','♥','♦','♣'];
 const ranks=['2','3','4','5','6','7','8','9','10','A'];
 const shoe=ranks.map((r,i)=>({r,s:['♠','♥','♦','♣'][i%4]}));
 const hand=[{r:'8',s:'♠'},{r:'8',s:'♥'}];
@@ -67,5 +68,23 @@ const nonAceArgs=['0','8','6','3','1','1','0','0','1','2','11',...nonAceCounts.m
 const nonAceNative=JSON.parse(execFileSync('/tmp/split-solver-native',nonAceArgs,{encoding:'utf8'}));
 assert.ok(Math.abs(nonAceNative.ev-nonAceJs.values.split)<1e-10,
   'Native non-Ace re-split EV must match JS exact result: '+nonAceNative.ev+' vs '+nonAceJs.values.split);
+
 console.log('Native solver matches JS exact non-Ace re-split regression:',nonAceNative.ev);
+
+// Three-hand split reference fixture: changing the order of untouched future
+// hands is not valid because draws from an earlier hand are observed before
+// decisions on later hands. This exact small-shoe case guards that ordering.
+E.setMaxSplitHands(3);
+E.setResplitAces(false);
+const orderedRanks=['8','10','2','3','4','5','6'];
+const orderedShoe=orderedRanks.map((r,i)=>({r,s:suits[i%4]}));
+const orderedJs=E.recommendComposition(hand,'6',orderedShoe,'france');
+assert.equal(orderedJs.source,'split-composition','JS ordered three-hand fixture must solve exactly');
+const orderedCounts=[0,1,1,1,1,1,0,1,0,1];
+const orderedArgs=['0','8','6','3','1','1','0','0','1','2','11',...orderedCounts.map(String)];
+const orderedNative=JSON.parse(execFileSync('/tmp/split-solver-native',orderedArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(orderedNative.ev-orderedJs.values.split)<1e-10,
+  'Native ordered three-hand split EV must match JS exact result: '+orderedNative.ev+' vs '+orderedJs.values.split);
+console.log('Native solver matches JS sequential three-hand regression:',orderedNative.ev);
+
 
