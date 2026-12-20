@@ -160,6 +160,39 @@ struct PlayerStateBudgetExceeded : std::runtime_error {
     PlayerStateBudgetExceeded() : std::runtime_error("player state budget exceeded") {}
 };
 
+static bool selfTestScopedRollback() {
+    int count=2;
+    try {
+        CardCountGuard first(count);
+        CardCountGuard second(count);
+        if(count!=0)return false;
+        throw std::runtime_error("rollback test");
+    } catch(const std::runtime_error&) {}
+    if(count!=2)return false;
+
+    Hand hand;
+    hand.raw=10;
+    try {
+        HandGuard guard(hand);
+        hand.raw=21;
+        hand.done=true;
+        throw std::runtime_error("hand rollback test");
+    } catch(const std::runtime_error&) {}
+    if(hand.raw!=10||hand.done)return false;
+
+    std::vector<Hand> hands(1);
+    hands[0].raw=8;
+    const Hand original=hands[0];
+    Hand firstHand;firstHand.raw=9;
+    Hand secondHand;secondHand.raw=10;
+    try {
+        SplitHandsGuard guard(hands,0,original,firstHand,secondHand);
+        if(hands.size()!=2||hands[0].raw!=9||hands[1].raw!=10)return false;
+        throw std::runtime_error("split rollback test");
+    } catch(const std::runtime_error&) {}
+    return hands.size()==1&&hands[0].raw==8;
+}
+
 static int cardRaw(int rank) { return rank == 9 ? 10 : rank + 1; }
 static int cardAce(int rank) { return rank == 0 ? 1 : 0; }
 static int handTotal(int raw, int aces) { return aces > 0 && raw + 10 <= 21 ? raw + 10 : raw; }
@@ -813,8 +846,8 @@ private:
 
 int main(int argc,char** argv) {
     if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
-        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoClear()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
-        std::cout<<"Combinatorial rank, 20-card hand bound and memo-generation tests passed.\n";
+        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoClear()||!selfTestScopedRollback()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
+        std::cout<<"Combinatorial rank, 20-card hand bound, memo clears and exception-safe rollback tests passed.\n";
         return 0;
     }
     int decks=6,pair=8,up=6;
