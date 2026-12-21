@@ -9,6 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+# Keep the bounded two-worker exact split diagnostic available on dedicated research branches.
 # Do not let a new PR commit cancel a long-running research diagnostic.
 # Cancellation is scoped per job: ordinary tests/deploys can be superseded,
 # while the bounded native diagnostic is allowed to finish.
