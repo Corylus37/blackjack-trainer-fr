@@ -103,25 +103,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
-      - name: Solve all 100 ordered exact physical-card branches (four workers)
+      - name: Solve all 10 exact first-card partitions (four workers)
         env:
           LC_ALL: C
         run: |
           set -euo pipefail
           mkdir -p branch-results
           for first in {0..9}; do
-            for second in {0..9}; do
-              printf '%s %s\n' "$first" "$second"
-            done
-          done | xargs -P 4 -n 2 bash -c '
+            printf '%s\\n' "$first"
+          done | xargs -P 4 -n 1 bash -c '
             first="$0"
-            second="$1"
-            /tmp/split-solver-native 6 8 6 --branch "$first" "$second" > "branch-results/branch-$first-$second.json"
+            # Keep all second replacement-card outcomes in this process so
+            # the exact player and dealer memo tables are shared across them.
+            /tmp/split-solver-native 6 8 6 --branch "$first" -1 > "branch-results/first-rank-$first.json"
           '
       - name: Upload all exact branch contributions
         uses: actions/upload-artifact@v4
         with:
-          name: split-branches-all
+          name: split-branches-first-rank
           path: branch-results/*.json
           retention-days: 1
 
@@ -139,9 +138,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: results
-          pattern: split-branches-all
+          pattern: split-branches-first-rank
           merge-multiple: true
-      - name: Verify and aggregate all physical-card branches
+      - name: Verify and aggregate all 10 first-rank partitions
         run: node research/aggregate-split-branches.js results
 
   deploy:
