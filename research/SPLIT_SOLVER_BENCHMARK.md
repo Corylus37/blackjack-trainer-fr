@@ -90,3 +90,6 @@ The published retrograde-analysis reference also reports state graphs in the hun
 - Keep exact results, approximations and unavailable results distinctly labeled.
 
 A general exact four-hand solution still requires a substantial algorithmic improvement or a separately justified high-resource execution path. Neither is validated yet.
+
+
+The 64-million-cache diagnostic emits each partition's first-rank identity and root probability mass. The aggregator verifies that each filename matches its encoded rank, each partition mass matches the exact six-deck pair-8/dealer-6 composition (309 cards remaining), and the ten root masses sum to one within 1e-12 before reporting an EV. This is an additional completeness/weighting check; it does not replace the exact branch calculations.
