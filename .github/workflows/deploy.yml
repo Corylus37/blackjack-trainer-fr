@@ -116,7 +116,7 @@ jobs:
             # Keep all second replacement-card outcomes in this process so
             # the exact player and dealer memo tables are shared across them.
             /tmp/split-solver-native 6 8 6 --branch "$first" -1 > "branch-results/first-rank-$first.json" \
-              2> >(while IFS= read -r line; do printf "[rank %s] %s\\n" "$first" "$line"; done >&2)
+              2> >(while IFS= read -r line; do printf "[rank %s] %s\n" "$first" "$line"; done >&2)
           '
       - name: Upload all exact branch contributions
         uses: actions/upload-artifact@v4
