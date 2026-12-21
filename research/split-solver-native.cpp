@@ -226,23 +226,37 @@ class PlayerMemo {
 public:
     explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
-        while(capacity<maxStates*102/100)capacity<<=1;
+        // Keep the open-addressed table below 50% occupancy at the live-state cap.
+        // The extra ~168 MiB at 32M entries avoids pathological probe chains.
+        while(capacity<2||capacity<maxStates*2)capacity<<=1;
         slots_.assign(capacity,0);
+        epochs_.assign(capacity,0);
         mask_=capacity-1;
         keys_.reserve(maxStates);
         values_.reserve(maxStates);
         if(trackInsurance_)insurance_.reserve(maxStates);
         if(maxStates>=std::numeric_limits<std::uint32_t>::max())throw std::logic_error("memo index exceeds 32-bit slot encoding");
     }
+    std::size_t size() const noexcept { return keys_.size(); }
+    std::size_t allocatedBytes() const noexcept {
+        return slots_.capacity()*sizeof(slots_[0])
+             + epochs_.capacity()*sizeof(epochs_[0])
+             + keys_.capacity()*sizeof(keys_[0])
+             + values_.capacity()*sizeof(values_[0])
+             + insurance_.capacity()*sizeof(insurance_[0]);
+    }
     void clear() {
-        std::fill(slots_.begin(),slots_.end(),0);
+        // A generation tag makes the whole table logically empty in O(1).
+        // On the 8-bit generation wrap, clear only the tag array before reuse.
+        ++epoch_;
+        if(epoch_==0){std::fill(epochs_.begin(),epochs_.end(),0);epoch_=1;}
         keys_.clear();values_.clear();insurance_.clear();
     }
     bool find(const CompactPlayerKey& key,Result& value) const {
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while(slots_[slot]){
+        while(epochs_[slot]==epoch_){
             const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){value.ev=values_[index];value.insurance=trackInsurance_?insurance_[index]:0.0;return true;}
             slot=(slot+step)&mask_;
@@ -253,16 +267,19 @@ public:
         const std::uint64_t hash=hashKey(key);
         std::size_t slot=static_cast<std::size_t>(hash)&mask_;
         const std::size_t step=(static_cast<std::size_t>(hash>>32)|1u)&mask_;
-        while(slots_[slot]){
+        while(epochs_[slot]==epoch_){
             const std::size_t index=slots_[slot]-1;
             if(keys_[index]==key){values_[index]=value.ev;if(trackInsurance_)insurance_[index]=value.insurance;return;}
             slot=(slot+step)&mask_;
         }
         keys_.push_back(key);values_.push_back(value.ev);if(trackInsurance_)insurance_.push_back(value.insurance);
         slots_[slot]=static_cast<std::uint32_t>(keys_.size());
+        epochs_[slot]=epoch_;
     }
 private:
     std::vector<std::uint32_t> slots_;
+    std::vector<std::uint8_t> epochs_;
+    std::uint8_t epoch_=1;
     std::vector<CompactPlayerKey> keys_;
     std::vector<double> values_;
     std::vector<double> insurance_;
@@ -281,22 +298,31 @@ private:
 static bool selfTestMemoClear() {
     PlayerMemo memo(32,false);
     Result value{};
-    for(int cycle=0;cycle<20;cycle++) {
-        CompactPlayerKey key{};
-        key.packed[0]=static_cast<std::uint8_t>(cycle+1);
-        memo.insert(key,{static_cast<double>(cycle),0.0});
-        if(!memo.find(key,value)||value.ev!=cycle)return false;
+    for(int cycle=0;cycle<300;cycle++) {
+        std::array<CompactPlayerKey,16> keys{};
+        for(int item=0;item<static_cast<int>(keys.size());item++) {
+            keys[item].packed[0]=static_cast<std::uint8_t>(cycle+1);
+            keys[item].packed[1]=static_cast<std::uint8_t>(item);
+            memo.insert(keys[item],{static_cast<double>(cycle*16+item),0.0});
+            if(memo.size()!=static_cast<std::size_t>(item+1))return false;
+        }
+        if(memo.size()!=keys.size())return false;
+        for(int item=0;item<static_cast<int>(keys.size());item++)
+            if(!memo.find(keys[item],value)||value.ev!=cycle*16+item)return false;
         memo.clear();
-        if(memo.find(key,value))return false;
+        if(memo.size()!=0)return false;
+        for(const auto& key:keys)if(memo.find(key,value))return false;
     }
     return true;
 }
 
 class SplitSolver {
 public:
-    SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules)
+    SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0,
+                int firstRankOnly=-1,int secondRankOnly=-1)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          stateLimit_(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?32000000:maxStates_))),
+          firstRankOnly_(firstRankOnly), secondRankOnly_(secondRankOnly),
+          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:32000000)))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemoCompact_.reserve(1u<<16);
@@ -308,14 +334,15 @@ public:
         const int left=cardsLeft(cs_);
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
-        std::size_t totalPlayerStates=0,peakPlayerStates=0,discardedPlayerStates=0;
-        for(int first=0;first<10;first++) if(cs_[first]>0) {
+        std::size_t peakPlayerStates=0,discardedPlayerStates=0;
+        peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
+        for(int first=0;first<10;first++) if(cs_[first]>0&&(firstRankOnly_<0||first==firstRankOnly_)) {
             const Result totalBefore=total;
-            const std::size_t statesBefore=totalPlayerStates,peakBefore=peakPlayerStates;
+            const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
             CardCountGuard firstCard(cs_[first]);
             const int leftAfterFirst=left-1;
-            auto evaluateSecond=[&](int second,double probability) {
+            auto evaluateSecond=[&](int second,double probability,bool isolateOutcomes=false) {
                 CardCountGuard secondCard(cs_[second]);
                 const bool aceSplit=pairValue_==1;
                 const int firstRaw=pairValue_+cardRaw(first), secondRaw=pairValue_+cardRaw(second);
@@ -329,47 +356,73 @@ public:
                 hands.reserve(rules_.maxHands);
                 hands[0]={firstRaw,firstAces,2,1,lock?!firstCanResplit:firstTotal>=21,lock,firstPair?pairValue_:0};
                 hands[1]={secondRaw,secondAces,2,1,lock?!secondCanResplit:secondTotal>=21,lock,secondPair?pairValue_:0};
-                const Result value=solveHands(hands,0);
+                Result value;
+                try { value=solveHands(hands,0,isolateOutcomes); }
+                catch(const PlayerStateBudgetExceeded&) {
+                    if(isolateOutcomes)throw;
+                    ++partitionRetries_;
+                    clearMemo();
+                    value=solveHands(hands,0,true);
+                }
                 total.ev+=probability*value.ev;
                 total.insurance+=probability*value.insurance;
             };
-            memo_.clear();
-            playerStates_=0;
+            clearMemo();
             try {
-                for(int second=0;second<10;second++) if(cs_[second]>0) {
+                for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                     evaluateSecond(second,probability);
                 }
-                totalPlayerStates+=playerStates_;
-                peakPlayerStates=std::max(peakPlayerStates,playerStates_);
-                std::cerr<<"first replacement rank "<<first<<": "<<playerStates_<<" player states\n";
+                peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
+                std::cerr<<"first replacement rank "<<first<<": "<<(totalPlayerStates_-exploredBefore)<<" explored states\n";
             } catch(const PlayerStateBudgetExceeded&) {
-                const std::size_t failedStates=playerStates_;
-                discardedPlayerStates+=failedStates;
-                peakPlayerStates=std::max(peakBefore,failedStates);
-                total=totalBefore;
-                totalPlayerStates=statesBefore;
-                std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying second-card partitions\n";
-                for(int second=0;second<10;second++) if(cs_[second]>0) {
-                    memo_.clear();
-                    playerStates_=0;
-                    const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
-                    evaluateSecond(second,probability);
-                    totalPlayerStates+=playerStates_;
-                    peakPlayerStates=std::max(peakPlayerStates,playerStates_);
-                    std::cerr<<"first/second replacement ranks "<<first<<"/"<<second<<": "<<playerStates_<<" player states\n";
+                discardedPlayerStates+=totalPlayerStates_-exploredBefore;
+                peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
+                std::cerr<<"first replacement rank "<<first<<" exceeded shared memo cap; retrying grouped second-card partitions\\n";
+                bool completed=false;
+                for(const int groupSize:{4,2,1}) {
+                    total=totalBefore;
+                    const std::size_t groupAttemptStart=totalPlayerStates_;
+                    int groupIndex=0;
+                    try {
+                        for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
+                            if(groupIndex%groupSize==0)clearMemo();
+                            const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
+                            evaluateSecond(second,probability,true);
+                            ++groupIndex;
+                        }
+                        peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
+                        std::cerr<<"first replacement rank "<<first<<" completed with second-card groups of "<<groupSize
+                                 <<"; "<<(totalPlayerStates_-groupAttemptStart)<<" explored states\\n";
+                        completed=true;
+                        break;
+                    } catch(const PlayerStateBudgetExceeded&) {
+                        ++partitionRetries_;
+                        discardedPlayerStates+=totalPlayerStates_-groupAttemptStart;
+                        peakPlayerStates=std::max(peakPlayerStates,peakMemoStates_);
+                        std::cerr<<"first replacement rank "<<first<<" retrying second-card groups of "<<(groupSize==4?2:1)<<"\\n";
+                    }
                 }
+                if(!completed)throw PlayerStateBudgetExceeded();
             }
         }
-        playerStates_=totalPlayerStates;
+        playerStates_=totalPlayerStates_;
         peakPlayerStates_=peakPlayerStates;
         discardedPlayerStates_=discardedPlayerStates;
         return total;
     }
 
+    void clearMemo() {
+        memo_.clear();
+        playerStates_=0;
+    }
+    std::size_t totalPlayerStates() const { return totalPlayerStates_; }
     std::size_t playerStates() const { return playerStates_; }
     std::size_t peakPlayerStates() const { return peakPlayerStates_; }
+    std::size_t peakMemoAllocatedBytes() const { return peakMemoAllocatedBytes_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
+    std::size_t partitionRetries() const { return partitionRetries_; }
+    void setStateLimitForTesting(std::size_t limit) { stateLimit_=limit; partitionRetries_=0; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
     int dealerMaxDraws() const { return dealerMaxDraws_; }
@@ -379,6 +432,8 @@ private:
     Counts cs_;
     Counts initialCounts_;
     Rules rules_;
+    // Optional root-card filters support exact decomposition and independent branch tests.
+    int firstRankOnly_=-1,secondRankOnly_=-1;
     std::size_t stateLimit_;
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
@@ -388,8 +443,12 @@ private:
     PlayerMemo memo_;
     std::vector<double> dealerProbScratch_;
     std::size_t playerStates_=0;
+    std::size_t totalPlayerStates_=0;
+    std::size_t peakMemoStates_=0;
+    std::size_t peakMemoAllocatedBytes_=0;
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
+    std::size_t partitionRetries_=0;
     static constexpr std::size_t maxStates_=256000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
@@ -641,7 +700,7 @@ private:
         return key;
     }
 
-    Result solveHands(std::vector<Hand>& hands,int index) {
+    Result solveHands(std::vector<Hand>& hands,int index,bool isolateOutcomes=false) {
         const int left=cardsLeft(cs_);
         while(index<static_cast<int>(hands.size())) {
             const Hand& h=hands[index];
@@ -656,10 +715,41 @@ private:
         const CompactPlayerKey key=makeKey(hands,index,cs_);
         Result memoValue;
         if(memo_.find(key,memoValue))return memoValue;
-        if(++playerStates_>stateLimit_)throw PlayerStateBudgetExceeded();
-        if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
+        if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
+        ++playerStates_;
+        ++totalPlayerStates_;
+        if(totalPlayerStates_%5000000==0)std::cerr<<"cumulative player states: "<<totalPlayerStates_<<", live memo: "<<memo_.size()<<"\\n";
 
         Hand& active=hands[index];
+        auto notePartitionRetry=[&]() {
+            ++partitionRetries_;
+            if(partitionRetries_%10000==0)
+                std::cerr<<"recursive exact partitions completed: "<<partitionRetries_<<"\\n";
+        };
+        auto evaluateChild=[&](auto&& childFn)->Result {
+            if(!isolateOutcomes)return childFn(false);
+            // Keep memoized states shared across sibling actions while they fit.
+            // If this child exceeds the live-state budget, discard the entire
+            // incomplete action subtree and retry it with recursive partitions.
+            try { return childFn(false); }
+            catch(const PlayerStateBudgetExceeded&) {
+                notePartitionRetry();
+                clearMemo();
+                return childFn(true);
+            }
+        };
+        auto evaluateChance=[&](auto&& evaluateAll)->Result {
+            if(!isolateOutcomes)return evaluateAll(0);
+            for(const int groupSize:{0,4,2,1}) {
+                clearMemo();
+                try { return evaluateAll(groupSize); }
+                catch(const PlayerStateBudgetExceeded&) {
+                    if(groupSize==1)throw;
+                    notePartitionRetry();
+                }
+            }
+            throw PlayerStateBudgetExceeded();
+        };
         const bool canResplit=static_cast<int>(hands.size())<rules_.maxHands&&left>=2;
         const bool aceLocked=active.locked;
         Result best{-std::numeric_limits<double>::infinity(),0};
@@ -667,12 +757,11 @@ private:
 
         // Standing is cheap and supplies the first exact lower bound.
         if(!aceLocked) {
-            Result standValue;
-            {
+            Result standValue=evaluateChild([&](bool partition) {
                 HandGuard guard(active);
                 active.done=true;
-                standValue=solveHands(hands,index+1);
-            }
+                return solveHands(hands,index+1,partition);
+            });
             best=standValue;hasBest=true;
         }
 
@@ -709,23 +798,28 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                double ev=0,insurance=0;
-                bool pruned=false;
-                for(int i=0;i<outcomeCount;i++) {
-                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
-                    const auto& outcome=outcomes[i];
-                    Result child;
-                    {
-                        CardCountGuard cardGuard(cs_[outcome.card]);
-                        HandGuard handGuard(active);
-                        active=outcome.next;
-                        child=solveHands(hands,index+1);
+                Result chance=evaluateChance([&](int partitionGroupSize) {
+                    double ev=0,insurance=0;
+                    bool complete=true;
+                    double remainingUpperForPass=remainingUpper;
+                    for(int i=0;i<outcomeCount;i++) {
+                        if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
+                        const auto& outcome=outcomes[i];
+                        if((partitionGroupSize>0)&&i%partitionGroupSize==0){clearMemo();}
+                        Result child;
+                        {
+                            CardCountGuard cardGuard(cs_[outcome.card]);
+                            HandGuard handGuard(active);
+                            active=outcome.next;
+                            child=solveHands(hands,index+1,(partitionGroupSize>0));
+                        }
+                        ev+=outcome.probability*child.ev;
+                        insurance+=outcome.probability*child.insurance;
+                        remainingUpperForPass-=outcome.probability*outcome.upper;
                     }
-                    ev+=outcome.probability*child.ev;
-                    insurance+=outcome.probability*child.insurance;
-                    remainingUpper-=outcome.probability*outcome.upper;
-                }
-                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+                    return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
+                });
+                if(chance.ev>best.ev){best=chance;hasBest=true;}
             }
         }
 
@@ -751,24 +845,28 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                double ev=0,insurance=0;
-                bool pruned=false;
-                const Hand original=active;
-                for(int i=0;i<outcomeCount;i++) {
-                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
-                    const auto& outcome=outcomes[i];
-                    Result child;
-                    {
-                        CardCountGuard cardGuard(cs_[outcome.card]);
-                        HandGuard handGuard(active);
-                        active=outcome.next;
-                        child=solveHands(hands,active.done?index+1:index);
+                Result chance=evaluateChance([&](int partitionGroupSize) {
+                    double ev=0,insurance=0;
+                    bool complete=true;
+                    double remainingUpperForPass=remainingUpper;
+                    for(int i=0;i<outcomeCount;i++) {
+                        if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
+                        const auto& outcome=outcomes[i];
+                        if(partitionGroupSize>0&&i%partitionGroupSize==0){clearMemo();}
+                        Result child;
+                        {
+                            CardCountGuard cardGuard(cs_[outcome.card]);
+                            HandGuard handGuard(active);
+                            active=outcome.next;
+                            child=solveHands(hands,active.done?index+1:index,(partitionGroupSize>0));
+                        }
+                        ev+=outcome.probability*child.ev;
+                        insurance+=outcome.probability*child.insurance;
+                        remainingUpperForPass-=outcome.probability*outcome.upper;
                     }
-                    ev+=outcome.probability*child.ev;
-                    insurance+=outcome.probability*child.insurance;
-                    remainingUpper-=outcome.probability*outcome.upper;
-                }
-                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+                    return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
+                });
+                if(chance.ev>best.ev){best=chance;hasBest=true;}
             }
         }
 
@@ -818,36 +916,75 @@ private:
             double remainingUpper=0;
             for(int i=0;i<outcomeCount;i++)remainingUpper+=outcomes[i].probability*outcomes[i].upper;
             if(!hasBest||remainingUpper>best.ev-pruneMargin) {
-                double ev=0,insurance=0;
-                bool pruned=false;
-                for(int i=0;i<outcomeCount;i++) {
-                    if(hasBest&&ev+remainingUpper<best.ev-pruneMargin){pruned=true;break;}
-                    const auto& outcome=outcomes[i];
-                    Result child;
-                    {
-                        CardCountGuard firstCard(cs_[outcome.first]);
-                        CardCountGuard secondCard(cs_[outcome.second]);
-                        SplitHandsGuard splitGuard(hands,index,original,outcome.firstHand,outcome.secondHand);
-                        child=solveHands(hands,index);
+                Result chance=evaluateChance([&](int partitionGroupSize) {
+                    double ev=0,insurance=0;
+                    bool complete=true;
+                    double remainingUpperForPass=remainingUpper;
+                    for(int i=0;i<outcomeCount;i++) {
+                        if(hasBest&&ev+remainingUpperForPass<best.ev-pruneMargin){complete=false;break;}
+                        const auto& outcome=outcomes[i];
+                        if(partitionGroupSize>0&&i%partitionGroupSize==0){clearMemo();}
+                        Result child;
+                        {
+                            CardCountGuard firstCard(cs_[outcome.first]);
+                            CardCountGuard secondCard(cs_[outcome.second]);
+                            SplitHandsGuard splitGuard(hands,index,original,outcome.firstHand,outcome.secondHand);
+                            child=solveHands(hands,index,(partitionGroupSize>0));
+                        }
+                        ev+=outcome.probability*child.ev;
+                        insurance+=outcome.probability*child.insurance;
+                        remainingUpperForPass-=outcome.probability*outcome.upper;
                     }
-                    ev+=outcome.probability*child.ev;
-                    insurance+=outcome.probability*child.insurance;
-                    remainingUpper-=outcome.probability*outcome.upper;
-                }
-                if(!pruned&&(!hasBest||ev>best.ev)){best={ev,insurance};hasBest=true;}
+                    return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
+                });
+                if(chance.ev>best.ev){best=chance;hasBest=true;}
             }
         }
 
         if(!hasBest)throw std::runtime_error("no legal action in split state");
+        if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         memo_.insert(key,best);
+        peakMemoStates_=std::max(peakMemoStates_,memo_.size());
+        peakMemoAllocatedBytes_=std::max(peakMemoAllocatedBytes_,memo_.allocatedBytes());
         return best;
     }
 };
 
+static bool selfTestRecursivePartition() {
+    Counts counts{};
+    counts[3]=12; counts[4]=12; // Two-rank finite shoe exercises sibling chance partitions on the compact dealer path.
+    Rules rules;
+    rules.maxHands=2;
+    rules.das=true;
+    rules.doubleAnyTwo=false;
+    SplitSolver solver(8,6,counts,rules,2000000);
+    const Result expected=solver.solve();
+    solver.setStateLimitForTesting(32);
+    const Result actual=solver.solve();
+    if(solver.partitionRetries()==0) {
+        std::cerr<<"recursive partition self-test did not trigger a retry\\n";
+        return false;
+    }
+    if(solver.peakPlayerStates()>32 || solver.totalPlayerStates()<solver.playerStates()
+        || solver.discardedPlayerStates()>solver.totalPlayerStates()
+        || solver.peakMemoAllocatedBytes()==0) {
+        std::cerr<<"recursive partition resource metrics are inconsistent: peak="
+                 <<solver.peakPlayerStates()<<" total="<<solver.totalPlayerStates()
+                 <<" player="<<solver.playerStates()<<" discarded="
+                 <<solver.discardedPlayerStates()<<" bytes="<<solver.peakMemoAllocatedBytes()<<"\\n";
+        return false;
+    }
+    const bool matches=std::isfinite(actual.ev)&&std::isfinite(expected.ev)
+        &&std::abs(actual.ev-expected.ev)<1e-10
+        &&std::abs(actual.insurance-expected.insurance)<1e-10;
+    if(!matches)std::cerr<<"recursive partition EV mismatch: "<<actual.ev<<" vs "<<expected.ev<<"\\n";
+    return matches;
+}
+
 int main(int argc,char** argv) {
     if(argc>1&&std::strcmp(argv[1],"--self-test-key")==0) {
-        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoClear()||!selfTestScopedRollback()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
-        std::cout<<"Combinatorial rank, 20-card hand bound, memo clears and exception-safe rollback tests passed.\n";
+        if(!selfTestDepletionRank()||!selfTestHandCardBound()||!selfTestMemoClear()||!selfTestScopedRollback()||!selfTestRecursivePartition()){std::cerr<<"native memo-key bound self-test failed\n";return 1;}
+        std::cout<<"Combinatorial rank, hand bound, memo clears, rollback and forced recursive-partition differential tests passed.\n";
         return 0;
     }
     int decks=6,pair=8,up=6;
@@ -874,15 +1011,27 @@ int main(int argc,char** argv) {
         cs[up==10?9:up-1]--;
         if(cs[pair==10?9:pair-1]<0||cs[up==10?9:up-1]<0){std::cerr<<"invalid shoe\n";return 2;}
     }
+    int firstRankOnly=-1,secondRankOnly=-1;
+    if(customCounts&&argc>=24) {
+        firstRankOnly=std::atoi(argv[22]);
+        secondRankOnly=std::atoi(argv[23]);
+    } else if(!customCounts&&argc>=7&&std::strcmp(argv[4],"--branch")==0) {
+        firstRankOnly=std::atoi(argv[5]);
+        secondRankOnly=std::atoi(argv[6]);
+    }
+    if(firstRankOnly<-1||firstRankOnly>9||secondRankOnly<-1||secondRankOnly>9) {
+        std::cerr<<"invalid root branch rank\\n";
+        return 2;
+    }
     const auto start=std::chrono::steady_clock::now();
     try {
-        SplitSolver solver(pair,up,cs,rules);
+        SplitSolver solver(pair,up,cs,rules,0,firstRankOnly,secondRankOnly);
         const Result result=solver.solve();
         const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
         std::cout.precision(17);
         std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
-                 <<",\"peakPlayerStates\":"<<solver.peakPlayerStates()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
+                 <<",\"totalPlayerStates\":"<<solver.totalPlayerStates()<<",\"peakMemoStates\":"<<solver.peakPlayerStates()<<",\"peakMemoAllocatedBytes\":"<<solver.peakMemoAllocatedBytes()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
     } catch(const std::exception& e) {
         std::cerr<<"solver error: "<<e.what()<<"\n";
