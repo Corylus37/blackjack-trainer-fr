@@ -724,7 +724,9 @@ private:
         };
         auto evaluateChild=[&](auto&& childFn)->Result {
             if(!isolateOutcomes)return childFn(false);
-            clearMemo();
+            // Keep memoized states shared across sibling actions while they fit.
+            // If this child exceeds the live-state budget, discard the entire
+            // incomplete action subtree and retry it with recursive partitions.
             try { return childFn(false); }
             catch(const PlayerStateBudgetExceeded&) {
                 notePartitionRetry();
