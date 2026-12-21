@@ -59,30 +59,35 @@ jobs:
       - name: Simuler une manche avec partage et double
         run: node tests/integration.test.js
   native-four-hand-diagnostic:
-    strategy:
-      fail-fast: false
-      max-parallel: 20
-      matrix:
-        first: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-        second: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
     continue-on-error: true
-    name: Four-hand exact branch ${{ matrix.first }}/${{ matrix.second }}
+    name: Diagnostic natif quatre mains (branches exactes)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
-      - name: Solve one exact physical-card branch
+      - name: Solve all 100 exact physical-card branches (two workers)
         env:
           LC_ALL: C
-        run: /usr/bin/time -v /tmp/split-solver-native 6 8 6 --branch ${{ matrix.first }} ${{ matrix.second }} > branch-${{ matrix.first }}-${{ matrix.second }}.json
-      - name: Upload exact branch contribution
+        run: |
+          set -euo pipefail
+          mkdir -p branch-results
+          for first in {0..9}; do
+            for second in {0..9}; do
+              printf '%s %s\\n' "$first" "$second"
+            done
+          done | xargs -P 2 -n 2 bash -c '
+            first="$0"
+            second="$1"
+            /tmp/split-solver-native 6 8 6 --branch "$first" "$second" > "branch-results/branch-$first-$second.json"
+          '
+      - name: Upload all exact branch contributions
         uses: actions/upload-artifact@v4
         with:
-          name: split-branch-${{ matrix.first }}-${{ matrix.second }}
-          path: branch-${{ matrix.first }}-${{ matrix.second }}.json
+          name: split-branches-all
+          path: branch-results/*.json
           retention-days: 1
 
   native-four-hand-aggregate:
@@ -100,7 +105,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: results
-          pattern: split-branch-*
+          pattern: split-branches-all
           merge-multiple: true
       - name: Verify and aggregate all physical-card branches
         run: node research/aggregate-split-branches.js results
