@@ -432,7 +432,7 @@ private:
     Counts cs_;
     Counts initialCounts_;
     Rules rules_;
-    // Optional root-card filters enable independent exact physical-card branches.
+    // Optional root-card filters enable independently testable exact physical-card branches.
     int firstRankOnly_=-1,secondRankOnly_=-1;
     std::size_t stateLimit_;
     int dealerRaw_, dealerAces_;
