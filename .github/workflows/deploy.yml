@@ -107,18 +107,39 @@ jobs:
     name: Diagnostic natif quatre mains (rang ${{ matrix.first_rank }})
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    permissions:
+      actions: read
+      contents: read
+    env:
+      SPLIT_RESUME_RUN_ID: ''
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
+      - name: Prepare branch results
+        run: mkdir -p branch-results
+      - name: Restore completed partitions from a previous run
+        if: env.SPLIT_RESUME_RUN_ID != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: split-branch-*
+          merge-multiple: true
+          run-id: ${{ env.SPLIT_RESUME_RUN_ID }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: branch-results
       - name: Solve exact first-card partition ${{ matrix.first_rank }}
         timeout-minutes: 350
         env:
           LC_ALL: C
         run: |
           set -euo pipefail
-          mkdir -p branch-results
-          /tmp/split-solver-native 6 8 6 --branch "${{ matrix.first_rank }}" -1 > "branch-results/first-rank-${{ matrix.first_rank }}.json"
+          result_file="branch-results/first-rank-${{ matrix.first_rank }}.json"
+          if [[ -s "$result_file" ]] && node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]); const counts=[24,24,24,24,24,23,24,22,24,96]; if(r.firstRank!==rank || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-counts[rank]/309)>1e-12) process.exit(1);' "$result_file" "${{ matrix.first_rank }}"; then
+            echo "Reusing validated completed partition ${{ matrix.first_rank }} from the previous run."
+          else
+            rm -f "$result_file"
+            /tmp/split-solver-native 6 8 6 --branch "${{ matrix.first_rank }}" -1 > "$result_file"
+          fi
       - name: Upload completed exact branch contribution
         if: always()
         uses: actions/upload-artifact@v4
