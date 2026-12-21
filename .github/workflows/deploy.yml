@@ -95,7 +95,7 @@ jobs:
     concurrency:
       group: native-four-hand-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: false
-    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-') && github.head_ref != 'research/native-split-progress'
     name: Diagnostic natif quatre mains (branches exactes)
     runs-on: ubuntu-latest
     timeout-minutes: 360
