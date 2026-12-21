@@ -229,7 +229,7 @@ public:
     explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
         // Keep the open-addressed table below 50% occupancy at the live-state cap.
-        // The extra ~168 MiB at 32M entries avoids pathological probe chains.
+        // This deliberate slot/tag memory overhead keeps probe chains short at the live-state cap.
         while(capacity<2||capacity<maxStates*2)capacity<<=1;
         slots_.assign(capacity,0);
         epochs_.assign(capacity,0);
