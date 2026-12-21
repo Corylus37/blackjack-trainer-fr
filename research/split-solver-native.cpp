@@ -226,7 +226,9 @@ class PlayerMemo {
 public:
     explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
-        while(capacity<2||capacity<maxStates*102/100)capacity<<=1;
+        // Keep the open-addressed table below 50% occupancy at the live-state cap.
+        // The extra ~168 MiB at 32M entries avoids pathological probe chains.
+        while(capacity<2||capacity<maxStates*2)capacity<<=1;
         slots_.assign(capacity,0);
         epochs_.assign(capacity,0);
         mask_=capacity-1;
@@ -712,7 +714,7 @@ private:
         if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         ++playerStates_;
         ++totalPlayerStates_;
-        if(playerStates_%5000000==0)std::cerr<<"player states: "<<playerStates_<<"\\n";
+        if(totalPlayerStates_%5000000==0)std::cerr<<"cumulative player states: "<<totalPlayerStates_<<", live memo: "<<memo_.size()<<"\\n";
 
         Hand& active=hands[index];
         auto notePartitionRetry=[&]() {
@@ -855,8 +857,6 @@ private:
                         ev+=outcome.probability*child.ev;
                         insurance+=outcome.probability*child.insurance;
                         remainingUpperForPass-=outcome.probability*outcome.upper;
-                        if(partitionGroupSize>0) {
-                        }
                     }
                     return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
                 });
