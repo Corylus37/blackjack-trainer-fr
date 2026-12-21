@@ -134,6 +134,46 @@ const orderedArgs=['0','8','6','3','1','1','0','0','1','2','11',...orderedCounts
 const orderedNative=JSON.parse(execFileSync('/tmp/split-solver-native',orderedArgs,{encoding:'utf8'}));
 assert.ok(Math.abs(orderedNative.ev-orderedJs.values.split)<1e-10,
   'Native ordered three-hand split EV must match JS exact result: '+orderedNative.ev+' vs '+orderedJs.values.split);
+
 console.log('Native solver matches JS sequential three-hand regression:',orderedNative.ev);
+
+// Four-hand finite-shoe fixture with two additional eights available for
+// re-splitting. This independently checks the native four-hand transition
+// ordering and exact EV against the JavaScript composition solver.
+E.setMaxSplitHands(4);
+E.setResplitAces(false);
+E.setDoubleAfterSplit(true);
+E.setDoubleMode('any-two');
+const fourHandCounts=[0,1,1,1,1,1,0,2,0,0]; // A,2,...,9,10
+const fourHandShoe=[];
+for(let i=0;i<fourHandCounts.length;i++)for(let n=0;n<fourHandCounts[i];n++)
+  fourHandShoe.push({r:valueRanks[i],s:suits[(i+n)%4]});
+const fourHandJs=E.recommendComposition(hand,'6',fourHandShoe,'france');
+assert.equal(fourHandJs.source,'split-composition','JS four-hand finite-shoe split must solve exactly');
+const fourHandArgs=['0','8','6','4','1','1','0','0','1','2','11',...fourHandCounts.map(String)];
+const fourHandNative=JSON.parse(execFileSync('/tmp/split-solver-native',fourHandArgs,{encoding:'utf8'}));
+assert.ok(Math.abs(fourHandNative.ev-fourHandJs.values.split)<1e-10,
+  'Native four-hand split EV must match JS exact result: '+fourHandNative.ev+' vs '+fourHandJs.values.split);
+console.log('Native solver matches JS exact finite-shoe four-hand regression:',fourHandNative.ev);
+
+// Root replacement-card branches are independent chance outcomes. Their
+// probability-weighted contributions must sum to the unsplit exact result.
+let fourHandBranchEv=0,fourHandBranchInsurance=0,branchCount=0;
+for(let first=0;first<10;first++) if(fourHandCounts[first]>0) {
+  for(let second=0;second<10;second++) if(fourHandCounts[second]-(first===second?1:0)>0) {
+    const branchArgs=[...fourHandArgs,String(first),String(second)];
+    const branch=JSON.parse(execFileSync('/tmp/split-solver-native',branchArgs,{encoding:'utf8'}));
+    fourHandBranchEv+=branch.ev;
+    fourHandBranchInsurance+=branch.insuranceProbability;
+    branchCount++;
+  }
+}
+assert.ok(branchCount>0,'Root branch decomposition must execute at least one branch');
+assert.ok(Math.abs(fourHandBranchEv-fourHandNative.ev)<1e-10,
+  'Probability-weighted root branch EVs must sum to full exact EV: '+fourHandBranchEv+' vs '+fourHandNative.ev);
+assert.ok(Math.abs(fourHandBranchInsurance-fourHandNative.insuranceProbability)<1e-10,
+  'Root branch insurance probabilities must sum to full exact result');
+console.log('Native four-hand root decomposition matches exact EV across',branchCount,'physical-card branches:',fourHandBranchEv);
+
 
 
