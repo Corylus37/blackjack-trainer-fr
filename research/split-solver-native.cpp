@@ -11,9 +11,11 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <sys/resource.h>
 
 using Counts = std::array<int, 10>;
 
@@ -331,6 +333,8 @@ public:
     }
 
     Result solve() {
+        solveStarted_=std::chrono::steady_clock::now();
+        lastProgressReport_=0;
         const int left=cardsLeft(cs_);
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
@@ -449,6 +453,8 @@ private:
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
     std::size_t partitionRetries_=0;
+    std::chrono::steady_clock::time_point solveStarted_{};
+    std::size_t lastProgressReport_=0;
     static constexpr std::size_t maxStates_=256000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
@@ -718,7 +724,19 @@ private:
         if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         ++playerStates_;
         ++totalPlayerStates_;
-        if(totalPlayerStates_%5000000==0)std::cerr<<"cumulative player states: "<<totalPlayerStates_<<", live memo: "<<memo_.size()<<"\\n";
+        if(totalPlayerStates_ >= lastProgressReport_ + 5000000) {
+            lastProgressReport_ = totalPlayerStates_;
+            struct rusage usage{};
+            getrusage(RUSAGE_SELF, &usage);
+            const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+                std::chrono::steady_clock::now() - solveStarted_).count();
+            std::cerr << "PROGRESS states=" << totalPlayerStates_
+                      << " live_memo=" << memo_.size()
+                      << " peak_memo=" << peakMemoStates_
+                      << " memo_allocated_bytes=" << memo_.allocatedBytes()
+                      << " max_rss_kib=" << usage.ru_maxrss
+                      << " elapsed_seconds=" << elapsed << std::endl;
+        }
 
         Hand& active=hands[index];
         auto notePartitionRetry=[&]() {
