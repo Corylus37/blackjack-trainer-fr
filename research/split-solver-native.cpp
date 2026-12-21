@@ -724,7 +724,7 @@ private:
         if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         ++playerStates_;
         ++totalPlayerStates_;
-        if(totalPlayerStates_ >= lastProgressReport_ + 5000000) {
+        if(totalPlayerStates_ >= lastProgressReport_ + 1000000) {
             lastProgressReport_ = totalPlayerStates_;
             struct rusage usage{};
             getrusage(RUSAGE_SELF, &usage);
