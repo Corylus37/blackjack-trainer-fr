@@ -9,11 +9,12 @@ permissions:
   contents: read
   pages: write
   id-token: write
-# Do not let a new PR commit cancel a long-running research diagnostic.
-# Cancellation is scoped per job: ordinary tests/deploys can be superseded,
-# while the bounded native diagnostic is allowed to finish.
+# Tests and deploys can be superseded independently; research diagnostics are retained.
 jobs:
   test:
+    permissions:
+      actions: write
+      contents: read
     concurrency:
       group: tests-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
@@ -21,6 +22,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cancel superseded native diagnostics
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.payload.pull_request.head.ref;
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'deploy.yml',
+              branch,
+              event: 'pull_request',
+              status: 'in_progress',
+              per_page: 100
+            });
+            for (const run of runs) {
+              if (run.id === context.runId || run.head_branch !== branch) continue;
+              try {
+                await github.rest.actions.cancelWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: run.id
+                });
+                core.info(`Canceled superseded run ${run.id} (${run.head_sha}).`);
+              } catch (error) {
+                if (error.status === 404 || error.status === 409) {
+                  core.info(`Run ${run.id} had already finished.`);
+                } else {
+                  throw error;
+                }
+              }
+            }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -59,41 +92,41 @@ jobs:
       - name: Simuler une manche avec partage et double
         run: node tests/integration.test.js
   native-four-hand-diagnostic:
+    concurrency:
+      group: native-four-hand-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: false
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
-    continue-on-error: true
     name: Diagnostic natif quatre mains (branches exactes)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
-      - name: Solve all 100 exact physical-card branches (two workers)
+      - name: Solve all 10 exact first-card partitions (four workers)
         env:
           LC_ALL: C
         run: |
           set -euo pipefail
           mkdir -p branch-results
           for first in {0..9}; do
-            for second in {0..9}; do
-              printf '%s %s\n' "$first" "$second"
-            done
-          done | xargs -P 2 -n 2 bash -c '
+            printf '%s\n' "$first"
+          done | xargs -P 4 -n 1 bash -c '
             first="$0"
-            second="$1"
-            /tmp/split-solver-native 6 8 6 --branch "$first" "$second" > "branch-results/branch-$first-$second.json"
+            # Keep all second replacement-card outcomes in this process so
+            # the exact player and dealer memo tables are shared across them.
+            /tmp/split-solver-native 6 8 6 --branch "$first" -1 > "branch-results/first-rank-$first.json"
           '
       - name: Upload all exact branch contributions
         uses: actions/upload-artifact@v4
         with:
-          name: split-branches-all
+          name: split-branches-first-rank
           path: branch-results/*.json
           retention-days: 1
 
   native-four-hand-aggregate:
     needs: native-four-hand-diagnostic
-    if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
-    continue-on-error: true
+    if: needs.native-four-hand-diagnostic.result == 'success' && github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
     name: Aggregate four-hand exact EV
     runs-on: ubuntu-latest
     steps:
@@ -105,9 +138,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: results
-          pattern: split-branches-all
+          pattern: split-branches-first-rank
           merge-multiple: true
-      - name: Verify and aggregate all physical-card branches
+      - name: Verify and aggregate all 10 first-rank partitions
         run: node research/aggregate-split-branches.js results
 
   deploy:
