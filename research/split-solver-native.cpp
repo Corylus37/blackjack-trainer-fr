@@ -324,7 +324,7 @@ public:
                 int firstRankOnly=-1,int secondRankOnly=-1)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
           firstRankOnly_(firstRankOnly), secondRankOnly_(secondRankOnly),
-          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:32000000)))),
+          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:64000000)))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemoCompact_.reserve(1u<<16);
@@ -724,7 +724,7 @@ private:
         if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         ++playerStates_;
         ++totalPlayerStates_;
-        if(totalPlayerStates_ >= lastProgressReport_ + 1000000) {
+        if(totalPlayerStates_ >= lastProgressReport_ + 25000000) {
             lastProgressReport_ = totalPlayerStates_;
             struct rusage usage{};
             getrusage(RUSAGE_SELF, &usage);
