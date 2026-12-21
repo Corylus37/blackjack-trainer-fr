@@ -60,15 +60,14 @@ jobs:
         run: node tests/integration.test.js
   native-four-hand-diagnostic:
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
-    continue-on-error: true
     name: Diagnostic natif quatre mains (branches exactes)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
-      - name: Solve all 100 exact physical-card branches (two workers)
+      - name: Solve all 100 ordered exact physical-card branches (four workers)
         env:
           LC_ALL: C
         run: |
@@ -78,7 +77,7 @@ jobs:
             for second in {0..9}; do
               printf '%s %s\n' "$first" "$second"
             done
-          done | xargs -P 2 -n 2 bash -c '
+          done | xargs -P 4 -n 2 bash -c '
             first="$0"
             second="$1"
             /tmp/split-solver-native 6 8 6 --branch "$first" "$second" > "branch-results/branch-$first-$second.json"
@@ -92,8 +91,7 @@ jobs:
 
   native-four-hand-aggregate:
     needs: native-four-hand-diagnostic
-    if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
-    continue-on-error: true
+    if: needs.native-four-hand-diagnostic.result == 'success' && github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
     name: Aggregate four-hand exact EV
     runs-on: ubuntu-latest
     steps:
