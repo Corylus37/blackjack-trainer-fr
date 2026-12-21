@@ -30,18 +30,18 @@ jobs:
           node --check i18n.js
           node --check app.js
       - name: Verify native depletion-state rank
-        if: startsWith(github.head_ref, 'research/native-split-')
+        if: startsWith(github.head_ref, 'research/native-split-') || startsWith(github.head_ref, 'optimization/split-root-symmetry')
         run: |
           g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
           /tmp/split-solver-native --self-test-key
       - name: Benchmark native split solver research
-        if: startsWith(github.head_ref, 'research/native-split-')
+        if: startsWith(github.head_ref, 'research/native-split-') || startsWith(github.head_ref, 'optimization/split-root-symmetry')
         run: |
           g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
           /tmp/split-solver-native 0 8 6 2 1 1 0 0 1 2 11 1 1 1 1 1 1 1 1 1 1
           node tests/native-split-reference.test.js
       - name: Benchmark exact six-deck three-hand split
-        if: startsWith(github.head_ref, 'research/native-split-')
+        if: startsWith(github.head_ref, 'research/native-split-') || startsWith(github.head_ref, 'optimization/split-root-symmetry')
         env:
           LC_ALL: C
         run: /usr/bin/time -v /tmp/split-solver-native 6 8 6 3 1 1 0 0 1 2 11 24 24 24 24 24 23 24 22 24 96
