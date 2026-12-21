@@ -68,8 +68,8 @@ jobs:
     concurrency:
       # The 0/0 shard replaces the former single diagnostic job; every other
       # shard gets its own group so the 100 exact branches can run in parallel.
-      group: ${{ matrix.first == 0 && matrix.second == 0 && format('native-four-hand-{0}', github.event.pull_request.number || github.ref) || format('native-four-hand-{0}-{1}-{2}', github.event.pull_request.number || github.ref, matrix.first, matrix.second) }}
-      cancel-in-progress: true
+      group: native-four-hand-${{ github.event.pull_request.number }}-${{ matrix.first }}-${{ matrix.second }}
+      cancel-in-progress: false
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
     continue-on-error: true
     name: Four-hand exact branch ${{ matrix.first }}/${{ matrix.second }}
