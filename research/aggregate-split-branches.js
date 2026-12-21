@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 
 const directory=process.argv[2]||'results';
-const files=fs.readdirSync(directory).filter(name=>/^branch-\\d-\\d\\.json$/.test(name)).sort();
+const files=fs.readdirSync(directory).filter(name=>/^branch-\d-\d\.json$/.test(name)).sort();
 if(files.length!==100) {
   throw new Error('Expected 100 exact root branches, received '+files.length);
 }
