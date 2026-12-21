@@ -9,13 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
-# Keep only the newest complete validation attempt for a given PR.
-concurrency:
-  group: blackjack-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-# Do not let a new PR commit cancel a long-running research diagnostic.
-# Cancellation is scoped per job: ordinary tests/deploys can be superseded,
-# while the bounded native diagnostic is allowed to finish.
+# Tests and deploys can be superseded independently; research diagnostics are retained.
 jobs:
   test:
     concurrency:
@@ -65,7 +59,7 @@ jobs:
   native-four-hand-diagnostic:
     concurrency:
       group: native-four-hand-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-')
     name: Diagnostic natif quatre mains (branches exactes)
     runs-on: ubuntu-latest
