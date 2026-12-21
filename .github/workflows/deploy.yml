@@ -9,7 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
-# Tests and deploys can be superseded independently; research diagnostics are retained.
+# Test runs are superseded; native diagnostics use a separate branch-scoped concurrency group.
 jobs:
   test:
     permissions:
@@ -115,7 +115,8 @@ jobs:
             first="$0"
             # Keep all second replacement-card outcomes in this process so
             # the exact player and dealer memo tables are shared across them.
-            /tmp/split-solver-native 6 8 6 --branch "$first" -1 > "branch-results/first-rank-$first.json"
+            /tmp/split-solver-native 6 8 6 --branch "$first" -1 > "branch-results/first-rank-$first.json" \
+              2> >(while IFS= read -r line; do printf "[rank %s] %s\\n" "$first" "$line"; done >&2)
           '
       - name: Upload all exact branch contributions
         uses: actions/upload-artifact@v4
