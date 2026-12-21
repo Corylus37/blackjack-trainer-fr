@@ -159,10 +159,12 @@ console.log('Native solver matches JS exact finite-shoe four-hand regression:',f
 // Root replacement-card branches are independent chance outcomes. Their
 // probability-weighted contributions must sum to the unsplit exact result.
 let fourHandBranchEv=0,fourHandBranchInsurance=0,branchCount=0;
+const branchResults=new Map();
 for(let first=0;first<10;first++) if(fourHandCounts[first]>0) {
   for(let second=0;second<10;second++) if(fourHandCounts[second]-(first===second?1:0)>0) {
     const branchArgs=[...fourHandArgs,String(first),String(second)];
     const branch=JSON.parse(execFileSync('/tmp/split-solver-native',branchArgs,{encoding:'utf8'}));
+    branchResults.set(`${first},${second}`,branch);
     fourHandBranchEv+=branch.ev;
     fourHandBranchInsurance+=branch.insuranceProbability;
     branchCount++;
@@ -173,7 +175,36 @@ assert.ok(Math.abs(fourHandBranchEv-fourHandNative.ev)<1e-10,
   'Probability-weighted root branch EVs must sum to full exact EV: '+fourHandBranchEv+' vs '+fourHandNative.ev);
 assert.ok(Math.abs(fourHandBranchInsurance-fourHandNative.insuranceProbability)<1e-10,
   'Root branch insurance probabilities must sum to full exact result');
-console.log('Native four-hand root decomposition matches exact EV across',branchCount,'physical-card branches:',fourHandBranchEv);
+
+// The two starting cards are identical and every rule treats the resulting
+// hands symmetrically. Swapping the two replacement ranks only relabels the
+// two hands; therefore (a,b) and (b,a) have equal conditional values and,
+// because their without-replacement probabilities are equal, equal weighted
+// contributions. Check this on every available off-diagonal fixture branch.
+let unorderedEv=0,unorderedInsurance=0,unorderedCount=0;
+for(let first=0;first<10;first++) if(fourHandCounts[first]>0) {
+  for(let second=first;second<10;second++) if(fourHandCounts[second]-(first===second?1:0)>0) {
+    const forward=branchResults.get(`${first},${second}`);
+    const reverse=branchResults.get(`${second},${first}`);
+    assert.ok(forward&&reverse,'Both ordered branches must exist for '+first+'/'+second);
+    assert.ok(Math.abs(forward.ev-reverse.ev)<1e-10,
+      'Swapped root EV contributions must match for '+first+'/'+second);
+    assert.ok(Math.abs(forward.insuranceProbability-reverse.insuranceProbability)<1e-10,
+      'Swapped root insurance contributions must match for '+first+'/'+second);
+    const multiplicity=first===second?1:2;
+    unorderedEv+=multiplicity*forward.ev;
+    unorderedInsurance+=multiplicity*forward.insuranceProbability;
+    unorderedCount++;
+  }
+}
+assert.equal(unorderedCount,(branchCount+fourHandCounts.filter(n=>n>0).length)/2,
+  'Unordered root branch count must cover each available pair exactly once');
+assert.ok(Math.abs(unorderedEv-fourHandNative.ev)<1e-10,
+  'Symmetry-reduced branch EV must match full exact EV');
+assert.ok(Math.abs(unorderedInsurance-fourHandNative.insuranceProbability)<1e-10,
+  'Symmetry-reduced insurance probability must match full exact result');
+console.log('Native four-hand ordered decomposition matches exact EV across',branchCount,'branches:',fourHandBranchEv);
+console.log('Native four-hand symmetry-reduced decomposition matches across',unorderedCount,'unordered branches:',unorderedEv);
 
 
 
