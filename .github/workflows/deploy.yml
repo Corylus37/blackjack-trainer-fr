@@ -103,7 +103,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
-      - name: Solve all 10 exact first-card partitions (four workers)
+      - name: Solve all 10 exact first-card partitions (four workers, 64M memo cap)
+        timeout-minutes: 350
         env:
           LC_ALL: C
         run: |
@@ -118,7 +119,8 @@ jobs:
             /tmp/split-solver-native 6 8 6 --branch "$first" -1 > "branch-results/first-rank-$first.json" \
               2> >(while IFS= read -r line; do printf "[rank %s] %s\n" "$first" "$line"; done >&2)
           '
-      - name: Upload all exact branch contributions
+      - name: Upload all completed exact branch contributions
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: split-branches-first-rank
