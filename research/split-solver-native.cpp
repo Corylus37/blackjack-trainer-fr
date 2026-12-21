@@ -339,11 +339,12 @@ public:
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
         std::size_t peakPlayerStates=0,discardedPlayerStates=0;
-        peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
+        peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0; rootProbabilityMass_=0.0;
         for(int first=0;first<10;first++) if(cs_[first]>0&&(firstRankOnly_<0||first==firstRankOnly_)) {
             const Result totalBefore=total;
             const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
+            rootProbabilityMass_+=pFirst;
             CardCountGuard firstCard(cs_[first]);
             const int leftAfterFirst=left-1;
             auto evaluateSecond=[&](int second,double probability,bool isolateOutcomes=false) {
@@ -426,6 +427,7 @@ public:
     std::size_t peakMemoAllocatedBytes() const { return peakMemoAllocatedBytes_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
     std::size_t partitionRetries() const { return partitionRetries_; }
+    double rootProbabilityMass() const { return rootProbabilityMass_; }
     void setStateLimitForTesting(std::size_t limit) { stateLimit_=limit; partitionRetries_=0; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
@@ -453,6 +455,7 @@ private:
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
     std::size_t partitionRetries_=0;
+    double rootProbabilityMass_=0.0;
     std::chrono::steady_clock::time_point solveStarted_{};
     std::size_t lastProgressReport_=0;
     static constexpr std::size_t maxStates_=256000000;
@@ -1047,7 +1050,7 @@ int main(int argc,char** argv) {
         const Result result=solver.solve();
         const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
         std::cout.precision(17);
-        std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
+        std::cout<<"{\"firstRank\":"<<firstRankOnly<<",\"rootProbabilityMass\":"<<solver.rootProbabilityMass()<<",\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
                  <<",\"totalPlayerStates\":"<<solver.totalPlayerStates()<<",\"peakMemoStates\":"<<solver.peakPlayerStates()<<",\"peakMemoAllocatedBytes\":"<<solver.peakMemoAllocatedBytes()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
