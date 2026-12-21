@@ -103,7 +103,7 @@ jobs:
     concurrency:
       group: native-four-hand-${{ github.event.pull_request.number || github.ref }}-${{ matrix.first_rank }}
       cancel-in-progress: false
-    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-') && github.head_ref != 'research/native-split-progress' && github.head_ref != 'research/native-split-64m-cache'
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-') && github.head_ref != 'research/native-split-progress'
     name: Diagnostic natif quatre mains (rang ${{ matrix.first_rank }})
     runs-on: ubuntu-latest
     timeout-minutes: 360
