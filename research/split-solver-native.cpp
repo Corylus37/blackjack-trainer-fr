@@ -928,8 +928,6 @@ private:
                         ev+=outcome.probability*child.ev;
                         insurance+=outcome.probability*child.insurance;
                         remainingUpperForPass-=outcome.probability*outcome.upper;
-                        if(partitionGroupSize>0) {
-                        }
                     }
                     return complete?Result{ev,insurance}:Result{-std::numeric_limits<double>::infinity(),0.0};
                 });
