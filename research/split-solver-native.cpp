@@ -385,7 +385,7 @@ public:
                     const std::size_t groupAttemptStart=totalPlayerStates_;
                     int groupIndex=0;
                     try {
-                        for(int second=0;second<10;second++) if(cs_[second]>0) {
+                        for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
                             if(groupIndex%groupSize==0)clearMemo();
                             const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                             evaluateSecond(second,probability,true);
