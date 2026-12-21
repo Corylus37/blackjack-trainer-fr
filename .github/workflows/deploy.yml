@@ -110,7 +110,7 @@ jobs:
           set -euo pipefail
           mkdir -p branch-results
           for first in {0..9}; do
-            printf '%s\\n' "$first"
+            printf '%s\n' "$first"
           done | xargs -P 4 -n 1 bash -c '
             first="$0"
             # Keep all second replacement-card outcomes in this process so
