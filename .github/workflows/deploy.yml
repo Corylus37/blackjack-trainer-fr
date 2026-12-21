@@ -76,7 +76,7 @@ jobs:
           mkdir -p branch-results
           for first in {0..9}; do
             for second in {0..9}; do
-              printf '%s %s\\n' "$first" "$second"
+              printf '%s %s\n' "$first" "$second"
             done
           done | xargs -P 2 -n 2 bash -c '
             first="$0"
