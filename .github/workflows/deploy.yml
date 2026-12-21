@@ -73,6 +73,9 @@ jobs:
           g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
           /tmp/split-solver-native 0 8 6 2 1 1 0 0 1 2 11 1 1 1 1 1 1 1 1 1 1
           node tests/native-split-reference.test.js
+      - name: Test exact split branch aggregation
+        if: startsWith(github.head_ref, 'research/native-split-')
+        run: node research/aggregate-split-branches.test.js
       - name: Benchmark exact six-deck three-hand split
         if: startsWith(github.head_ref, 'research/native-split-')
         env:
@@ -95,7 +98,7 @@ jobs:
     concurrency:
       group: native-four-hand-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: false
-    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-') && github.head_ref != 'research/native-split-progress'
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-') && github.head_ref != 'research/native-split-progress' && github.head_ref != 'research/native-split-64m-cache'
     name: Diagnostic natif quatre mains (branches exactes)
     runs-on: ubuntu-latest
     timeout-minutes: 360
