@@ -185,5 +185,24 @@ assert.ok(Math.abs(fourHandBranchInsurance-fourHandNative.insuranceProbability)<
   'Root branch insurance probabilities must sum to full exact result');
 console.log('Native four-hand root decomposition matches exact EV across',branchCount,'physical-card branches:',fourHandBranchEv);
 
+// A coarser exact partition by the first replacement rank keeps all ten
+// second-card outcomes in one process, sharing player/dealer memo tables.
+// This is a performance partition only; it does not merge or reorder outcomes.
+let firstRankBranchEv=0,firstRankBranchInsurance=0,firstRankBranchCount=0;
+for(let first=0;first<10;first++) if(fourHandCounts[first]>0) {
+  const branchArgs=[...fourHandArgs,String(first),'-1'];
+  const branch=JSON.parse(execFileSync('/tmp/split-solver-native',branchArgs,{encoding:'utf8'}));
+  firstRankBranchEv+=branch.ev;
+  firstRankBranchInsurance+=branch.insuranceProbability;
+  firstRankBranchCount++;
+}
+assert.equal(firstRankBranchCount,fourHandCounts.filter(count=>count>0).length,
+  'Every physically available first replacement rank must be represented once');
+assert.ok(Math.abs(firstRankBranchEv-fourHandNative.ev)<1e-10,
+  'First-rank partition EVs must sum to full exact EV: '+firstRankBranchEv+' vs '+fourHandNative.ev);
+assert.ok(Math.abs(firstRankBranchInsurance-fourHandNative.insuranceProbability)<1e-10,
+  'First-rank partition insurance probabilities must sum to full exact result');
+console.log('Native four-hand first-rank decomposition matches exact EV across',firstRankBranchCount,'partitions:',firstRankBranchEv);
+
 
 
