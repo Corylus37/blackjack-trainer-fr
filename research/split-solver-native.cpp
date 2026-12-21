@@ -318,8 +318,10 @@ static bool selfTestMemoClear() {
 
 class SplitSolver {
 public:
-    SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0)
+    SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0,
+                int firstRankOnly=-1,int secondRankOnly=-1)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
+          firstRankOnly_(firstRankOnly), secondRankOnly_(secondRankOnly),
           stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:32000000)))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
@@ -334,7 +336,7 @@ public:
         Result total{};
         std::size_t peakPlayerStates=0,discardedPlayerStates=0;
         peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
-        for(int first=0;first<10;first++) if(cs_[first]>0) {
+        for(int first=0;first<10;first++) if(cs_[first]>0&&(firstRankOnly_<0||first==firstRankOnly_)) {
             const Result totalBefore=total;
             const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
@@ -367,7 +369,7 @@ public:
             };
             clearMemo();
             try {
-                for(int second=0;second<10;second++) if(cs_[second]>0) {
+                for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                     evaluateSecond(second,probability);
                 }
@@ -430,6 +432,7 @@ private:
     Counts cs_;
     Counts initialCounts_;
     Rules rules_;
+    int firstRankOnly_=-1,secondRankOnly_=-1;
     std::size_t stateLimit_;
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
@@ -1007,9 +1010,21 @@ int main(int argc,char** argv) {
         cs[up==10?9:up-1]--;
         if(cs[pair==10?9:pair-1]<0||cs[up==10?9:up-1]<0){std::cerr<<"invalid shoe\n";return 2;}
     }
+    int firstRankOnly=-1,secondRankOnly=-1;
+    if(customCounts&&argc>=24) {
+        firstRankOnly=std::atoi(argv[22]);
+        secondRankOnly=std::atoi(argv[23]);
+    } else if(!customCounts&&argc>=7&&std::strcmp(argv[4],"--branch")==0) {
+        firstRankOnly=std::atoi(argv[5]);
+        secondRankOnly=std::atoi(argv[6]);
+    }
+    if(firstRankOnly<-1||firstRankOnly>9||secondRankOnly<-1||secondRankOnly>9) {
+        std::cerr<<"invalid root branch rank\\n";
+        return 2;
+    }
     const auto start=std::chrono::steady_clock::now();
     try {
-        SplitSolver solver(pair,up,cs,rules);
+        SplitSolver solver(pair,up,cs,rules,0,firstRankOnly,secondRankOnly);
         const Result result=solver.solve();
         const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
         std::cout.precision(17);
