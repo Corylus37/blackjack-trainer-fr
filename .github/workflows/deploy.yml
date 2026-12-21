@@ -9,6 +9,10 @@ permissions:
   contents: read
   pages: write
   id-token: write
+# Keep only the newest complete validation attempt for a given PR.
+concurrency:
+  group: blackjack-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 # Do not let a new PR commit cancel a long-running research diagnostic.
 # Cancellation is scoped per job: ordinary tests/deploys can be superseded,
 # while the bounded native diagnostic is allowed to finish.
