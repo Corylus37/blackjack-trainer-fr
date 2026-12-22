@@ -111,7 +111,7 @@ jobs:
       actions: read
       contents: read
     env:
-      SPLIT_RESUME_RUN_ID: ''
+      SPLIT_RESUME_RUN_ID: '50917559241'
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
@@ -134,7 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           result_file="branch-results/first-rank-${{ matrix.first_rank }}.json"
-          if [[ -s "$result_file" ]] && node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]); const counts=[24,24,24,24,24,23,24,22,24,96]; if(r.firstRank!==rank || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-counts[rank]/309)>1e-12) process.exit(1);' "$result_file" "${{ matrix.first_rank }}"; then
+          if [[ -s "$result_file" ]] && node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]); const counts=[24,24,24,24,24,23,24,22,24,96]; if(r.firstRank!==rank || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-counts[rank]/309)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$result_file" "${{ matrix.first_rank }}"; then
             echo "Reusing validated completed partition ${{ matrix.first_rank }} from the previous run."
           else
             rm -f "$result_file"
