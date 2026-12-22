@@ -241,38 +241,67 @@ jobs:
       actions: read
       contents: read
     env:
-      SPLIT_RESUME_RUN_ID: '51045467918'
+      SPLIT_RESUME_RUN_ID_1: '51160823017'
+      SPLIT_RESUME_RUN_ID_2: '51160874874'
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
       - name: Prepare branch results
-        run: mkdir -p branch-results
-      - name: Restore completed partitions from a previous run
-        if: env.SPLIT_RESUME_RUN_ID != ''
+        run: mkdir -p branch-results resume/run-1 resume/run-2
+      - name: Restore completed partitions from the first prior run
+        if: env.SPLIT_RESUME_RUN_ID_1 != ''
         uses: actions/download-artifact@v4
         with:
           pattern: split-branch-*
           merge-multiple: true
-          run-id: ${{ env.SPLIT_RESUME_RUN_ID }}
+          run-id: ${{ env.SPLIT_RESUME_RUN_ID_1 }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: branch-results
-      - name: Reuse completed full partition or solve exact second-card group
+          path: resume/run-1
+      - name: Restore completed partitions from the second prior run
+        if: env.SPLIT_RESUME_RUN_ID_2 != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: split-branch-*
+          merge-multiple: true
+          run-id: ${{ env.SPLIT_RESUME_RUN_ID_2 }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: resume/run-2
+      - name: Reuse completed partitions or solve missing exact second-card groups
         env:
           LC_ALL: C
         run: |
           set -euo pipefail
           rank="${{ matrix.first_rank }}"
+          validate_full() {
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]); const counts=[24,24,24,24,24,23,24,22,24,96]; if(r.firstRank!==rank || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-counts[rank]/309)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$1" "$rank"
+          }
           if [[ "${{ matrix.full_partition }}" == "true" ]]; then
             result_file="branch-results/first-rank-${rank}.json"
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]); const counts=[24,24,24,24,24,23,24,22,24,96]; if(r.firstRank!==rank || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-counts[rank]/309)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$result_file" "$rank"
+            for source in resume/run-1 resume/run-2; do
+              candidate="$source/first-rank-${rank}.json"
+              if [[ -s "$candidate" ]] && validate_full "$candidate"; then cp "$candidate" "$result_file"; break; fi
+            done
+            [[ -s "$result_file" ]] || { echo "No valid saved full partition for rank $rank" >&2; exit 1; }
+            validate_full "$result_file"
             echo "Reusing validated completed first-card partition $rank."
           else
             first="${{ matrix.second_start }}"
             last="${{ matrix.second_end }}"
             result_file="branch-results/first-rank-${rank}-second-${first}-${last}.json"
-            /tmp/split-solver-native 6 8 6 --branch-group "$rank" "$first" "$last" > "$result_file"
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]), start=Number(process.argv[3]), end=Number(process.argv[4]); const counts=[24,24,24,24,24,23,24,22,24,96], remaining=[...counts]; remaining[rank]--; const mass=counts[rank]/309*remaining.slice(start,end+1).reduce((a,b)=>a+b,0)/308; if(r.firstRank!==rank || r.secondRankMin!==start || r.secondRankMax!==end || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-mass)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$result_file" "$rank" "$first" "$last"
+            validate_group() {
+              node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]), start=Number(process.argv[3]), end=Number(process.argv[4]); const counts=[24,24,24,24,24,23,24,22,24,96], remaining=[...counts]; remaining[rank]--; const mass=counts[rank]/309*remaining.slice(start,end+1).reduce((a,b)=>a+b,0)/308; if(r.firstRank!==rank || r.secondRankMin!==start || r.secondRankMax!==end || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-mass)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$1" "$rank" "$first" "$last"
+            }
+            for source in resume/run-1 resume/run-2; do
+              candidate="$source/first-rank-${rank}-second-${first}-${last}.json"
+              if [[ -s "$candidate" ]] && validate_group "$candidate"; then cp "$candidate" "$result_file"; break; fi
+            done
+            if [[ ! -s "$result_file" ]]; then
+              /tmp/split-solver-native 6 8 6 --branch-group "$rank" "$first" "$last" > "$result_file"
+            else
+              echo "Reusing saved exact second-card group $rank/$first-$last."
+            fi
+            validate_group "$result_file"
           fi
       - name: Upload completed exact branch contribution
         if: always()
