@@ -321,9 +321,9 @@ static bool selfTestMemoClear() {
 class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0,
-                int firstRankOnly=-1,int secondRankOnly=-1)
+                int firstRankOnly=-1,int secondRankMin=-1,int secondRankMax=-1)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          firstRankOnly_(firstRankOnly), secondRankOnly_(secondRankOnly),
+          firstRankOnly_(firstRankOnly), secondRankMin_(secondRankMin), secondRankMax_(secondRankMax),
           stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:64000000)))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
@@ -344,9 +344,12 @@ public:
             const Result totalBefore=total;
             const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
-            rootProbabilityMass_+=pFirst;
             CardCountGuard firstCard(cs_[first]);
             const int leftAfterFirst=left-1;
+            double selectedSecondMass=0.0;
+            for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankMin_<0||(second>=secondRankMin_&&second<=secondRankMax_)))
+                selectedSecondMass+=static_cast<double>(cs_[second])/leftAfterFirst;
+            rootProbabilityMass_+=pFirst*selectedSecondMass;
             auto evaluateSecond=[&](int second,double probability,bool isolateOutcomes=false) {
                 CardCountGuard secondCard(cs_[second]);
                 const bool aceSplit=pairValue_==1;
@@ -374,7 +377,7 @@ public:
             };
             clearMemo();
             try {
-                for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
+                for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankMin_<0||(second>=secondRankMin_&&second<=secondRankMax_))) {
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                     evaluateSecond(second,probability);
                 }
@@ -390,7 +393,7 @@ public:
                     const std::size_t groupAttemptStart=totalPlayerStates_;
                     int groupIndex=0;
                     try {
-                        for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
+                        for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankMin_<0||(second>=secondRankMin_&&second<=secondRankMax_))) {
                             if(groupIndex%groupSize==0)clearMemo();
                             const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                             evaluateSecond(second,probability,true);
@@ -439,7 +442,7 @@ private:
     Counts initialCounts_;
     Rules rules_;
     // Optional root-card filters support exact decomposition and independent branch tests.
-    int firstRankOnly_=-1,secondRankOnly_=-1;
+    int firstRankOnly_=-1,secondRankMin_=-1,secondRankMax_=-1;
     std::size_t stateLimit_;
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
@@ -1032,25 +1035,32 @@ int main(int argc,char** argv) {
         cs[up==10?9:up-1]--;
         if(cs[pair==10?9:pair-1]<0||cs[up==10?9:up-1]<0){std::cerr<<"invalid shoe\n";return 2;}
     }
-    int firstRankOnly=-1,secondRankOnly=-1;
+    int firstRankOnly=-1,secondRankMin=-1,secondRankMax=-1;
     if(customCounts&&argc>=24) {
         firstRankOnly=std::atoi(argv[22]);
-        secondRankOnly=std::atoi(argv[23]);
+        const int secondRank=std::atoi(argv[23]);
+        if(secondRank>=0)secondRankMin=secondRankMax=secondRank;
     } else if(!customCounts&&argc>=7&&std::strcmp(argv[4],"--branch")==0) {
         firstRankOnly=std::atoi(argv[5]);
-        secondRankOnly=std::atoi(argv[6]);
+        const int secondRank=std::atoi(argv[6]);
+        if(secondRank>=0)secondRankMin=secondRankMax=secondRank;
+    } else if(!customCounts&&argc>=8&&std::strcmp(argv[4],"--branch-group")==0) {
+        firstRankOnly=std::atoi(argv[5]);
+        secondRankMin=std::atoi(argv[6]);
+        secondRankMax=std::atoi(argv[7]);
     }
-    if(firstRankOnly<-1||firstRankOnly>9||secondRankOnly<-1||secondRankOnly>9) {
-        std::cerr<<"invalid root branch rank\\n";
+    if(firstRankOnly<-1||firstRankOnly>9||secondRankMin<-1||secondRankMin>9||secondRankMax<-1||secondRankMax>9
+        ||((secondRankMin<0)!=(secondRankMax<0))||(secondRankMin>=0&&secondRankMin>secondRankMax)) {
+        std::cerr<<"invalid root branch rank range\\n";
         return 2;
     }
     const auto start=std::chrono::steady_clock::now();
     try {
-        SplitSolver solver(pair,up,cs,rules,0,firstRankOnly,secondRankOnly);
+        SplitSolver solver(pair,up,cs,rules,0,firstRankOnly,secondRankMin,secondRankMax);
         const Result result=solver.solve();
         const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
         std::cout.precision(17);
-        std::cout<<"{\"firstRank\":"<<firstRankOnly<<",\"rootProbabilityMass\":"<<solver.rootProbabilityMass()<<",\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
+        std::cout<<"{\"firstRank\":"<<firstRankOnly<<",\"secondRankMin\":"<<secondRankMin<<",\"secondRankMax\":"<<secondRankMax<<",\"rootProbabilityMass\":"<<solver.rootProbabilityMass()<<",\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
                  <<",\"totalPlayerStates\":"<<solver.totalPlayerStates()<<",\"peakMemoStates\":"<<solver.peakPlayerStates()<<",\"peakMemoAllocatedBytes\":"<<solver.peakMemoAllocatedBytes()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
