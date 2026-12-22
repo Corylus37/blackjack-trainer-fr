@@ -99,19 +99,149 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        first_rank: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        include:
+        - first_rank: 3
+          second_group: full
+          second_start: 0
+          second_end: 9
+          full_partition: true
+        - first_rank: 4
+          second_group: full
+          second_start: 0
+          second_end: 9
+          full_partition: true
+        - first_rank: 5
+          second_group: full
+          second_start: 0
+          second_end: 9
+          full_partition: true
+        - first_rank: 6
+          second_group: full
+          second_start: 0
+          second_end: 9
+          full_partition: true
+        - first_rank: 8
+          second_group: full
+          second_start: 0
+          second_end: 9
+          full_partition: true
+        - first_rank: 9
+          second_group: full
+          second_start: 0
+          second_end: 9
+          full_partition: true
+        - first_rank: 0
+          second_group: 0
+          second_start: 0
+          second_end: 1
+          full_partition: false
+        - first_rank: 0
+          second_group: 1
+          second_start: 2
+          second_end: 3
+          full_partition: false
+        - first_rank: 0
+          second_group: 2
+          second_start: 4
+          second_end: 5
+          full_partition: false
+        - first_rank: 0
+          second_group: 3
+          second_start: 6
+          second_end: 7
+          full_partition: false
+        - first_rank: 0
+          second_group: 4
+          second_start: 8
+          second_end: 9
+          full_partition: false
+        - first_rank: 1
+          second_group: 0
+          second_start: 0
+          second_end: 1
+          full_partition: false
+        - first_rank: 1
+          second_group: 1
+          second_start: 2
+          second_end: 3
+          full_partition: false
+        - first_rank: 1
+          second_group: 2
+          second_start: 4
+          second_end: 5
+          full_partition: false
+        - first_rank: 1
+          second_group: 3
+          second_start: 6
+          second_end: 7
+          full_partition: false
+        - first_rank: 1
+          second_group: 4
+          second_start: 8
+          second_end: 9
+          full_partition: false
+        - first_rank: 2
+          second_group: 0
+          second_start: 0
+          second_end: 1
+          full_partition: false
+        - first_rank: 2
+          second_group: 1
+          second_start: 2
+          second_end: 3
+          full_partition: false
+        - first_rank: 2
+          second_group: 2
+          second_start: 4
+          second_end: 5
+          full_partition: false
+        - first_rank: 2
+          second_group: 3
+          second_start: 6
+          second_end: 7
+          full_partition: false
+        - first_rank: 2
+          second_group: 4
+          second_start: 8
+          second_end: 9
+          full_partition: false
+        - first_rank: 7
+          second_group: 0
+          second_start: 0
+          second_end: 1
+          full_partition: false
+        - first_rank: 7
+          second_group: 1
+          second_start: 2
+          second_end: 3
+          full_partition: false
+        - first_rank: 7
+          second_group: 2
+          second_start: 4
+          second_end: 5
+          full_partition: false
+        - first_rank: 7
+          second_group: 3
+          second_start: 6
+          second_end: 7
+          full_partition: false
+        - first_rank: 7
+          second_group: 4
+          second_start: 8
+          second_end: 9
+          full_partition: false
     concurrency:
-      group: native-four-hand-${{ github.event.pull_request.number || github.ref }}-${{ matrix.first_rank }}
+      group: native-four-hand-${{ github.event.pull_request.number || github.ref }}-${{ matrix.first_rank }}-${{ matrix.second_group }}
       cancel-in-progress: false
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-') && github.head_ref != 'research/native-split-progress'
-    name: Diagnostic natif quatre mains (rang ${{ matrix.first_rank }})
+    name: Diagnostic natif quatre mains (rang ${{ matrix.first_rank }}, groupe ${{ matrix.second_group }})
     runs-on: ubuntu-latest
     timeout-minutes: 360
     permissions:
       actions: read
       contents: read
     env:
-      SPLIT_RESUME_RUN_ID: '50917559241'
+      SPLIT_RESUME_RUN_ID: '51045467918'
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
@@ -127,25 +257,29 @@ jobs:
           run-id: ${{ env.SPLIT_RESUME_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: branch-results
-      - name: Solve exact first-card partition ${{ matrix.first_rank }}
-        timeout-minutes: 350
+      - name: Reuse completed full partition or solve exact second-card group
         env:
           LC_ALL: C
         run: |
           set -euo pipefail
-          result_file="branch-results/first-rank-${{ matrix.first_rank }}.json"
-          if [[ -s "$result_file" ]] && node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]); const counts=[24,24,24,24,24,23,24,22,24,96]; if(r.firstRank!==rank || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-counts[rank]/309)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$result_file" "${{ matrix.first_rank }}"; then
-            echo "Reusing validated completed partition ${{ matrix.first_rank }} from the previous run."
+          rank="${{ matrix.first_rank }}"
+          if [[ "${{ matrix.full_partition }}" == "true" ]]; then
+            result_file="branch-results/first-rank-${rank}.json"
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]); const counts=[24,24,24,24,24,23,24,22,24,96]; if(r.firstRank!==rank || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-counts[rank]/309)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$result_file" "$rank"
+            echo "Reusing validated completed first-card partition $rank."
           else
-            rm -f "$result_file"
-            /tmp/split-solver-native 6 8 6 --branch "${{ matrix.first_rank }}" -1 > "$result_file"
+            first="${{ matrix.second_start }}"
+            last="${{ matrix.second_end }}"
+            result_file="branch-results/first-rank-${rank}-second-${first}-${last}.json"
+            /tmp/split-solver-native 6 8 6 --branch-group "$rank" "$first" "$last" > "$result_file"
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const rank=Number(process.argv[2]), start=Number(process.argv[3]), end=Number(process.argv[4]); const counts=[24,24,24,24,24,23,24,22,24,96], remaining=[...counts]; remaining[rank]--; const mass=counts[rank]/309*remaining.slice(start,end+1).reduce((a,b)=>a+b,0)/308; if(r.firstRank!==rank || r.secondRankMin!==start || r.secondRankMax!==end || !Number.isFinite(r.ev) || !Number.isFinite(r.rootProbabilityMass) || Math.abs(r.rootProbabilityMass-mass)>1e-12 || !Number.isSafeInteger(r.totalPlayerStates) || r.totalPlayerStates<=0 || r.playerStates!==r.totalPlayerStates || r.discardedPlayerStates!==0 || !Number.isSafeInteger(r.dealerCompositions) || r.dealerCompositions<=0) process.exit(1);' "$result_file" "$rank" "$first" "$last"
           fi
       - name: Upload completed exact branch contribution
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: split-branch-${{ matrix.first_rank }}
-          path: branch-results/first-rank-${{ matrix.first_rank }}.json
+          name: split-branch-${{ matrix.first_rank }}-${{ matrix.second_group }}
+          path: ${{ matrix.full_partition && format('branch-results/first-rank-{0}.json', matrix.first_rank) || format('branch-results/first-rank-{0}-second-{1}-{2}.json', matrix.first_rank, matrix.second_start, matrix.second_end) }}
           retention-days: 1
   native-four-hand-aggregate:
     needs: native-four-hand-diagnostic
@@ -163,7 +297,7 @@ jobs:
           path: results
           pattern: split-branch-*
           merge-multiple: true
-      - name: Verify and aggregate all 10 first-rank partitions
+      - name: Verify and aggregate all ordered first/second-rank partitions
         run: node research/aggregate-split-branches.js results
 
   deploy:
