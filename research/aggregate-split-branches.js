@@ -4,7 +4,7 @@ const path=require('node:path');
 const directory=process.argv[2]||'results';
 const expectedFirstRankCounts=[24,24,24,24,24,23,24,22,24,96];
 const initialCards=309;
-const files=fs.readdirSync(directory).filter(name=>/^first-rank-\d(?:-second-\d-\d)?\\.json$/.test(name)).sort();
+const files=fs.readdirSync(directory).filter(name=>/^first-rank-\d(?:-second-\d-\d)?\.json$/.test(name)).sort();
 const full=new Map();
 const groups=Array.from({length:10},()=>[]);
 let ev=0,insuranceProbability=0,rootProbabilityMass=0,totalPlayerStates=0,peakMemoStates=0,peakMemoAllocatedBytes=0;
@@ -19,8 +19,8 @@ function validateCounters(result,file) {
 }
 
 for(const file of files) {
-  const fullMatch=/^first-rank-(\d)\\.json$/.exec(file);
-  const groupMatch=/^first-rank-(\d)-second-(\d)-(\d)\\.json$/.exec(file);
+  const fullMatch=/^first-rank-(\d)\.json$/.exec(file);
+  const groupMatch=/^first-rank-(\d)-second-(\d)-(\d)\.json$/.exec(file);
   if(!fullMatch&&!groupMatch)continue;
   const result=JSON.parse(fs.readFileSync(path.join(directory,file),'utf8'));
   const rank=Number((fullMatch||groupMatch)[1]);
