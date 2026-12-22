@@ -159,21 +159,50 @@ console.log('Native solver matches JS exact finite-shoe four-hand regression:',f
 // Root replacement-card branches are independent chance outcomes. Their
 // probability-weighted contributions must sum to the unsplit exact result.
 let fourHandBranchEv=0,fourHandBranchInsurance=0,branchCount=0;
+const orderedBranchResults=new Map();
 for(let first=0;first<10;first++) if(fourHandCounts[first]>0) {
   for(let second=0;second<10;second++) if(fourHandCounts[second]-(first===second?1:0)>0) {
     const branchArgs=[...fourHandArgs,String(first),String(second)];
     const branch=JSON.parse(execFileSync('/tmp/split-solver-native',branchArgs,{encoding:'utf8'}));
+    orderedBranchResults.set(`${first},${second}`,branch);
     fourHandBranchEv+=branch.ev;
     fourHandBranchInsurance+=branch.insuranceProbability;
     branchCount++;
   }
 }
 assert.ok(branchCount>0,'Root branch decomposition must execute at least one branch');
+// Physical draws are ordered: the first replacement hand is played before
+// the second, so it can consume cards that would otherwise be available to
+// the second hand. Swapping the two root replacement ranks is not a symmetry.
+const rankOneThenTwo=orderedBranchResults.get('1,2');
+const rankTwoThenOne=orderedBranchResults.get('2,1');
+assert.ok(rankOneThenTwo&&rankTwoThenOne,'Both ordered 1/2 root branches must exist');
+assert.ok(Math.abs(rankOneThenTwo.ev-rankTwoThenOne.ev)>1e-10,
+  'Sequential finite-shoe play must preserve the observable 1/2 versus 2/1 branch difference');
 assert.ok(Math.abs(fourHandBranchEv-fourHandNative.ev)<1e-10,
   'Probability-weighted root branch EVs must sum to full exact EV: '+fourHandBranchEv+' vs '+fourHandNative.ev);
 assert.ok(Math.abs(fourHandBranchInsurance-fourHandNative.insuranceProbability)<1e-10,
   'Root branch insurance probabilities must sum to full exact result');
 console.log('Native four-hand root decomposition matches exact EV across',branchCount,'physical-card branches:',fourHandBranchEv);
+
+// A coarser exact partition by the first replacement rank keeps all ten
+// second-card outcomes in one process, sharing player/dealer memo tables.
+// This is a performance partition only; it does not merge or reorder outcomes.
+let firstRankBranchEv=0,firstRankBranchInsurance=0,firstRankBranchCount=0;
+for(let first=0;first<10;first++) if(fourHandCounts[first]>0) {
+  const branchArgs=[...fourHandArgs,String(first),'-1'];
+  const branch=JSON.parse(execFileSync('/tmp/split-solver-native',branchArgs,{encoding:'utf8'}));
+  firstRankBranchEv+=branch.ev;
+  firstRankBranchInsurance+=branch.insuranceProbability;
+  firstRankBranchCount++;
+}
+assert.equal(firstRankBranchCount,fourHandCounts.filter(count=>count>0).length,
+  'Every physically available first replacement rank must be represented once');
+assert.ok(Math.abs(firstRankBranchEv-fourHandNative.ev)<1e-10,
+  'First-rank partition EVs must sum to full exact EV: '+firstRankBranchEv+' vs '+fourHandNative.ev);
+assert.ok(Math.abs(firstRankBranchInsurance-fourHandNative.insuranceProbability)<1e-10,
+  'First-rank partition insurance probabilities must sum to full exact result');
+console.log('Native four-hand first-rank decomposition matches exact EV across',firstRankBranchCount,'partitions:',firstRankBranchEv);
 
 
 

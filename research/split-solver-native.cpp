@@ -11,9 +11,11 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <sys/resource.h>
 
 using Counts = std::array<int, 10>;
 
@@ -227,7 +229,7 @@ public:
     explicit PlayerMemo(std::size_t maxStates,bool trackInsurance) : trackInsurance_(trackInsurance) {
         std::size_t capacity=1;
         // Keep the open-addressed table below 50% occupancy at the live-state cap.
-        // The extra ~168 MiB at 32M entries avoids pathological probe chains.
+        // This deliberate slot/tag memory overhead keeps probe chains short at the live-state cap.
         while(capacity<2||capacity<maxStates*2)capacity<<=1;
         slots_.assign(capacity,0);
         epochs_.assign(capacity,0);
@@ -319,10 +321,10 @@ static bool selfTestMemoClear() {
 class SplitSolver {
 public:
     SplitSolver(int pairValue, int upcard, Counts remaining, Rules rules, std::size_t stateLimitOverride=0,
-                int firstRankOnly=-1,int secondRankOnly=-1)
+                int firstRankOnly=-1,int secondRankMin=-1,int secondRankMax=-1)
         : pairValue_(pairValue), upcard_(upcard), cs_(remaining), initialCounts_(remaining), rules_(rules),
-          firstRankOnly_(firstRankOnly), secondRankOnly_(secondRankOnly),
-          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:32000000)))),
+          firstRankOnly_(firstRankOnly), secondRankMin_(secondRankMin), secondRankMax_(secondRankMax),
+          stateLimit_(stateLimitOverride?stateLimitOverride:(cardsLeft(remaining)<30?8000000:(rules.maxHands<=2?2000000:(rules.maxHands==3?16000000:64000000)))),
           dealerRaw_(upcard), dealerAces_(upcard==1?1:0), memo_(stateLimit_,upcard==1||upcard==10) {
         buildDealerGraph();
         dealerMemoCompact_.reserve(1u<<16);
@@ -331,17 +333,23 @@ public:
     }
 
     Result solve() {
+        solveStarted_=std::chrono::steady_clock::now();
+        lastProgressReport_=0;
         const int left=cardsLeft(cs_);
         if(left<2) return {std::numeric_limits<double>::quiet_NaN(),0};
         Result total{};
         std::size_t peakPlayerStates=0,discardedPlayerStates=0;
-        peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0;
+        peakMemoStates_=0; peakMemoAllocatedBytes_=memo_.allocatedBytes(); playerStates_=0; totalPlayerStates_=0; discardedPlayerStates_=0; partitionRetries_=0; rootProbabilityMass_=0.0;
         for(int first=0;first<10;first++) if(cs_[first]>0&&(firstRankOnly_<0||first==firstRankOnly_)) {
             const Result totalBefore=total;
             const std::size_t exploredBefore=totalPlayerStates_;
             const double pFirst=static_cast<double>(cs_[first])/left;
             CardCountGuard firstCard(cs_[first]);
             const int leftAfterFirst=left-1;
+            double selectedSecondMass=0.0;
+            for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankMin_<0||(second>=secondRankMin_&&second<=secondRankMax_)))
+                selectedSecondMass+=static_cast<double>(cs_[second])/leftAfterFirst;
+            rootProbabilityMass_+=pFirst*selectedSecondMass;
             auto evaluateSecond=[&](int second,double probability,bool isolateOutcomes=false) {
                 CardCountGuard secondCard(cs_[second]);
                 const bool aceSplit=pairValue_==1;
@@ -369,7 +377,7 @@ public:
             };
             clearMemo();
             try {
-                for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
+                for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankMin_<0||(second>=secondRankMin_&&second<=secondRankMax_))) {
                     const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                     evaluateSecond(second,probability);
                 }
@@ -385,7 +393,7 @@ public:
                     const std::size_t groupAttemptStart=totalPlayerStates_;
                     int groupIndex=0;
                     try {
-                        for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankOnly_<0||second==secondRankOnly_)) {
+                        for(int second=0;second<10;second++) if(cs_[second]>0&&(secondRankMin_<0||(second>=secondRankMin_&&second<=secondRankMax_))) {
                             if(groupIndex%groupSize==0)clearMemo();
                             const double probability=pFirst*static_cast<double>(cs_[second])/leftAfterFirst;
                             evaluateSecond(second,probability,true);
@@ -422,6 +430,7 @@ public:
     std::size_t peakMemoAllocatedBytes() const { return peakMemoAllocatedBytes_; }
     std::size_t discardedPlayerStates() const { return discardedPlayerStates_; }
     std::size_t partitionRetries() const { return partitionRetries_; }
+    double rootProbabilityMass() const { return rootProbabilityMass_; }
     void setStateLimitForTesting(std::size_t limit) { stateLimit_=limit; partitionRetries_=0; }
     std::size_t dealerCompositions() const { return dealerMemoCompact_.size()+dealerMemoFull_.size(); }
     std::size_t dealerNodes() const { return dealerNodes_.size(); }
@@ -433,7 +442,7 @@ private:
     Counts initialCounts_;
     Rules rules_;
     // Optional root-card filters support exact decomposition and independent branch tests.
-    int firstRankOnly_=-1,secondRankOnly_=-1;
+    int firstRankOnly_=-1,secondRankMin_=-1,secondRankMax_=-1;
     std::size_t stateLimit_;
     int dealerRaw_, dealerAces_;
     std::vector<DealerNode> dealerNodes_;
@@ -449,6 +458,9 @@ private:
     std::size_t peakPlayerStates_=0;
     std::size_t discardedPlayerStates_=0;
     std::size_t partitionRetries_=0;
+    double rootProbabilityMass_=0.0;
+    std::chrono::steady_clock::time_point solveStarted_{};
+    std::size_t lastProgressReport_=0;
     static constexpr std::size_t maxStates_=256000000;
 
     static std::string countsKey(const std::array<std::uint8_t,10>& c) {
@@ -718,7 +730,19 @@ private:
         if(memo_.size()>=stateLimit_)throw PlayerStateBudgetExceeded();
         ++playerStates_;
         ++totalPlayerStates_;
-        if(totalPlayerStates_%5000000==0)std::cerr<<"cumulative player states: "<<totalPlayerStates_<<", live memo: "<<memo_.size()<<"\\n";
+        if(totalPlayerStates_ >= lastProgressReport_ + 25000000) {
+            lastProgressReport_ = totalPlayerStates_;
+            struct rusage usage{};
+            getrusage(RUSAGE_SELF, &usage);
+            const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+                std::chrono::steady_clock::now() - solveStarted_).count();
+            std::cerr << "PROGRESS states=" << totalPlayerStates_
+                      << " live_memo=" << memo_.size()
+                      << " peak_memo=" << peakMemoStates_
+                      << " memo_allocated_bytes=" << memo_.allocatedBytes()
+                      << " max_rss_kib=" << usage.ru_maxrss
+                      << " elapsed_seconds=" << elapsed << std::endl;
+        }
 
         Hand& active=hands[index];
         auto notePartitionRetry=[&]() {
@@ -1011,25 +1035,32 @@ int main(int argc,char** argv) {
         cs[up==10?9:up-1]--;
         if(cs[pair==10?9:pair-1]<0||cs[up==10?9:up-1]<0){std::cerr<<"invalid shoe\n";return 2;}
     }
-    int firstRankOnly=-1,secondRankOnly=-1;
+    int firstRankOnly=-1,secondRankMin=-1,secondRankMax=-1;
     if(customCounts&&argc>=24) {
         firstRankOnly=std::atoi(argv[22]);
-        secondRankOnly=std::atoi(argv[23]);
+        const int secondRank=std::atoi(argv[23]);
+        if(secondRank>=0)secondRankMin=secondRankMax=secondRank;
     } else if(!customCounts&&argc>=7&&std::strcmp(argv[4],"--branch")==0) {
         firstRankOnly=std::atoi(argv[5]);
-        secondRankOnly=std::atoi(argv[6]);
+        const int secondRank=std::atoi(argv[6]);
+        if(secondRank>=0)secondRankMin=secondRankMax=secondRank;
+    } else if(!customCounts&&argc>=8&&std::strcmp(argv[4],"--branch-group")==0) {
+        firstRankOnly=std::atoi(argv[5]);
+        secondRankMin=std::atoi(argv[6]);
+        secondRankMax=std::atoi(argv[7]);
     }
-    if(firstRankOnly<-1||firstRankOnly>9||secondRankOnly<-1||secondRankOnly>9) {
-        std::cerr<<"invalid root branch rank\\n";
+    if(firstRankOnly<-1||firstRankOnly>9||secondRankMin<-1||secondRankMin>9||secondRankMax<-1||secondRankMax>9
+        ||((secondRankMin<0)!=(secondRankMax<0))||(secondRankMin>=0&&secondRankMin>secondRankMax)) {
+        std::cerr<<"invalid root branch rank range\\n";
         return 2;
     }
     const auto start=std::chrono::steady_clock::now();
     try {
-        SplitSolver solver(pair,up,cs,rules,0,firstRankOnly,secondRankOnly);
+        SplitSolver solver(pair,up,cs,rules,0,firstRankOnly,secondRankMin,secondRankMax);
         const Result result=solver.solve();
         const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
         std::cout.precision(17);
-        std::cout<<"{\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
+        std::cout<<"{\"firstRank\":"<<firstRankOnly<<",\"secondRankMin\":"<<secondRankMin<<",\"secondRankMax\":"<<secondRankMax<<",\"rootProbabilityMass\":"<<solver.rootProbabilityMass()<<",\"ev\":"<<result.ev<<",\"insuranceProbability\":"<<result.insurance
                  <<",\"milliseconds\":"<<elapsed<<",\"playerStates\":"<<solver.playerStates()
                  <<",\"totalPlayerStates\":"<<solver.totalPlayerStates()<<",\"peakMemoStates\":"<<solver.peakPlayerStates()<<",\"peakMemoAllocatedBytes\":"<<solver.peakMemoAllocatedBytes()<<",\"discardedPlayerStates\":"<<solver.discardedPlayerStates()<<",\"partitionRetries\":"<<solver.partitionRetries()<<",\"dealerCompositions\":"<<solver.dealerCompositions()<<",\"dealerNodes\":"<<solver.dealerNodes()
                  <<",\"dealerMaxDraws\":"<<solver.dealerMaxDraws()<<"}\n";
