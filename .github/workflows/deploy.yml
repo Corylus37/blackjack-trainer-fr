@@ -232,7 +232,7 @@ jobs:
           full_partition: false
     concurrency:
       group: native-four-hand-${{ github.event.pull_request.number || github.ref }}-${{ matrix.first_rank }}-${{ matrix.second_group }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'research/native-split-') && github.head_ref != 'research/native-split-progress'
     name: Diagnostic natif quatre mains (rang ${{ matrix.first_rank }}, groupe ${{ matrix.second_group }})
     runs-on: ubuntu-latest
@@ -243,12 +243,13 @@ jobs:
     env:
       SPLIT_RESUME_RUN_ID_1: '51160823017'
       SPLIT_RESUME_RUN_ID_2: '51160874874'
+      SPLIT_RESUME_RUN_ID_3: '51161533854'
     steps:
       - uses: actions/checkout@v4
       - name: Compile native split solver
         run: g++ -O3 -std=c++17 -Wall -Wextra research/split-solver-native.cpp -o /tmp/split-solver-native
       - name: Prepare branch results
-        run: mkdir -p branch-results resume/run-1 resume/run-2
+        run: mkdir -p branch-results resume/run-1 resume/run-2 resume/run-3
       - name: Restore completed partitions from the first prior run
         if: env.SPLIT_RESUME_RUN_ID_1 != ''
         uses: actions/download-artifact@v4
@@ -267,6 +268,15 @@ jobs:
           run-id: ${{ env.SPLIT_RESUME_RUN_ID_2 }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: resume/run-2
+      - name: Restore completed partitions from the current diagnostic run
+        if: env.SPLIT_RESUME_RUN_ID_3 != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: split-branch-*
+          merge-multiple: true
+          run-id: ${{ env.SPLIT_RESUME_RUN_ID_3 }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: resume/run-3
       - name: Reuse completed partitions or solve missing exact second-card groups
         env:
           LC_ALL: C
@@ -278,7 +288,7 @@ jobs:
           }
           if [[ "${{ matrix.full_partition }}" == "true" ]]; then
             result_file="branch-results/first-rank-${rank}.json"
-            for source in resume/run-1 resume/run-2; do
+            for source in resume/run-1 resume/run-2 resume/run-3; do
               candidate="$source/first-rank-${rank}.json"
               if [[ -s "$candidate" ]] && validate_full "$candidate"; then cp "$candidate" "$result_file"; break; fi
             done
